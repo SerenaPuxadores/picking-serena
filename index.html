@@ -3837,6 +3837,9 @@ function applyReceipt(nfIdv, only){
         return; }
       if(novo>0 && !isEco(o) && !o.fase2 && canRelease(o)) startFase2(o, n, true);
       return; }
+    // encomenda que já tinha chegado e já voltou para a separação antes (ex.: nota amarrada de novo, ajuste do recebimento): não reabre o pedido
+    const jaFeito = encItems(o).every(x=>x.compra?.st==="chegou") && (o.fase2 || o.arrivedAt) && !o.encParcial;
+    if(jaFeito) return;
     patchItems(oid, items=>items.forEach(it=>{ if(it.qtyEnc>0) it.compra={...(it.compra||{}), st:"chegou", arrivedAt:n.received.at}; }));
     const o2=ORDERS.find(x=>x.id===oid); if(canRelease(o2)) startFase2(o2, n);
   });
@@ -3846,7 +3849,8 @@ function startFase2(o, n, parcial){
   const now=Date.now(), slotFor = !parcial && o.mode==="encomenda" && (o.retira||o.naLoja);
   const run=runOf(o), hasRun=!!(run.pickedAt||run.startedAt) || !!(run.storedAt && !(o.etapas||[]).some(e=>e.storedAt===run.storedAt));
   patchOrder(o.id, { fase2:true, encParcial:!!parcial, ...(o.desmRem?{desmRem:false, remPrevSt:null}:{}), ...(parcial ? {encPrev:{status:o.status, mode:o.mode, remessa:o.remessa||1, run}} : {encPrev:null, ...(hasRun?{etapas:[...(o.etapas||[]), {...run, colmeia:o.colmeia||null, res:o.res||null}]}:{})}), res1:o.res||null, res:null, status:"aguardando", queuedAt:now, arrivedAt:now, arrivedBy:ME.id||"", nfRecebida: n ? n.num : (o.nfRecebida||""),
-    tray:"", trayStatus:"", startedAt:null, pickedAt:null, pickedAtAprox:null, atMesaAt:null, ...(slotFor ? {mode:"aguarda"} : {}) });
+    tray:"", trayStatus:"", startedAt:null, pickedAt:null, pickedAtAprox:null, atMesaAt:null, ...(slotFor ? {mode:"aguarda"} : {}),
+    hist:[...(o.hist||[]), {t:now, by:ME.id||"", ev:`Voltou para a fila da separação · ${parcial?"chegou parte da encomenda":"chegou a encomenda"}${n?.num?` (NF ${n.num})`:""}`}] });
 }
 
 /* ---- tela de Recebimento (Estoque) ---- */
