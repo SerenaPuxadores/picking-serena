@@ -2413,10 +2413,11 @@ function waPaneHTML(p){
 const encItems = o => (o.items||[]).map((it,i)=>({...it, i, qtyEnc:(it.qtyEnc||0)-(it.qtyDec||0)})).filter(x=>x.qtyEnc>0); // qtyDec: aguardando Compras decidir (ajuste)
 const decPend = o => (o.items||[]).some(it=>it.qtyDec>0);
 const encArrived = o => !!o.arrivedAt || (o.mode==="parcial" && o.remessa===2);
-/* encomenda que não chegou com mais de 25 dias corridos desde a data da pré-venda */
-const pvAge = o => { const m=String(o.date||"").match(/(\d{2})\/(\d{2})\/(\d{4})/), t = m ? new Date(+m[3], +m[2]-1, +m[1]).getTime() : (o.createdAt||0); return t ? Math.max(0, Math.floor((Date.now()-t)/864e5)) : 0; };
+/* encomenda que não chegou com mais de 25 dias corridos desde a inclusão da pré-venda no picking (e-commerce: importação da Magazord) */
+const pvInAt = o => +o.importedAt || +o.createdAt || 0;
+const pvAge = o => { const t=pvInAt(o); if(!t) return 0; const d0=new Date(t), h=new Date(); return Math.max(0, Math.round((new Date(h.getFullYear(),h.getMonth(),h.getDate()) - new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()))/864e5)); };
 const late25 = o => !encArrived(o) && encItems(o).some(x=>compraSt(o.items[x.i]||x)!=="chegou") && pvAge(o)>25;
-const late25Chip = o => late25(o) ? `<span class="chip late25" title="A pré-venda é de ${esc(o.date||new Date(o.createdAt||0).toLocaleDateString("pt-BR"))} e a encomenda ainda não chegou">+25 dias · ${pvAge(o)} dias sem chegar</span>` : "";
+const late25Chip = o => late25(o) ? `<span class="chip late25" title="Incluída no picking em ${new Date(pvInAt(o)).toLocaleDateString("pt-BR")} e a encomenda ainda não chegou">+25 dias · ${pvAge(o)} dias sem chegar</span>` : "";
 const encOpen = o => !["enviado","excluido","analise_compras"].includes(o.status) && encItems(o).length>0 && !encArrived(o);
 const toDecide = o => o.status==="analise_compras" || (decPend(o) && !["enviado","excluido"].includes(o.status));
 const canRelease = o => (o.status==="desmembrar" && o.desmRem) || (o.status==="pronto_envio" && !!o.colmeia && !o.fase2 && !o.arrivedAt && !grpId(o) && o.mode!=="parcial") || o.status==="na_colmeia" || o.status==="encomenda" || o.status==="enc_pendente" || (o.status==="pronto_envio" && o.mode==="parcial" && o.remessa!==2);

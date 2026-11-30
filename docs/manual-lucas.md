@@ -279,7 +279,7 @@ Aba **Compras**. Abas internas (todas com paginação):
 - **Pedidos ao fornecedor**: dois submenus, **Importados** (pedidos de compra importados) e **WhatsApp** (pedidos informados pelo WhatsApp, ver 7.6). A aba mostra a etiqueta verde "N WhatsApp" quando há pedido do WhatsApp a lançar.
 - **Concluídas**: encomendas que já chegaram.
 
-**Selo +25 dias**: pré-venda cuja encomenda ainda não chegou e que já passou de **25 dias corridos desde a data da pré-venda** ganha o selo vermelho **"+25 dias · N dias sem chegar"** nos cards de **Em aberto** e nas linhas de **Aguardando chegada**. A aba **Em aberto** mostra quantas estão assim (ex.: "3 +25d"). É só um aviso para cobrar o fornecedor: não muda nada no pedido.
+**Selo +25 dias**: pré-venda cuja encomenda ainda não chegou e que já passou de **25 dias corridos desde que a pré-venda entrou no picking** (data da inclusão no sistema; no e-commerce, a importação da Magazord; não é a data impressa na pré-venda) ganha o selo vermelho **"+25 dias · N dias sem chegar"** nos cards de **Em aberto** e nas linhas de **Aguardando chegada**. A aba **Em aberto** mostra quantas estão assim (ex.: "3 +25d"). É só um aviso para cobrar o fornecedor: não muda nada no pedido.
 
 Compras recebe **aviso no sistema (som + mensagem)** e **notificação no celular** (com o sino ligado) quando chega pedido "Tem encomenda" para decidir ou envio parcial com encomenda.
 
