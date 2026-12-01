@@ -2,7 +2,7 @@
 
 Base de conhecimento do assistente **Lucas**. Descreve como o sistema funciona hoje, tela por tela e passo a passo. Sempre que uma atualização for publicada, este manual é atualizado junto.
 
-Última atualização: 01/12/2026 (pré-venda da colmeia amarrada sozinha com a pré-venda da encomenda; aviso ao enviar da colmeia sem ela).
+Última atualização: 01/12/2026 (aviso antes de enviar/entregar pré-venda que aguarda a encomenda de outra; saída da colmeia no histórico; bipe na tela "Buscar na colmeia").
 
 ---
 
@@ -261,7 +261,8 @@ Botões no pedido: **Cliente irá retirar** ou **Enviar**.
 1. Abre a tela **Vá até a colmeia**: bipe a etiqueta da colmeia (leitor ou câmera). Colmeia errada é recusada.
 2. Aparecem todos os itens do pedido para conferir com o cliente.
 3. Toque em **Confirmar: cliente retirou** (ou **Confirmar envio**). A colmeia fica livre e o pedido é finalizado.
-- **Pré-venda que aguarda outra** (cadastrada com "A encomenda está em outra pré-venda"): se a outra ainda não foi guardada na mesma colmeia, a tela mostra em vermelho **"Atenção: esta pré-venda aguarda a #X (a da encomenda)"** e o botão vira **Enviar sem a #X** (ou **Cliente vai levar sem a #X**). Só sai depois de tocar de novo para confirmar.
+- **Pré-venda que aguarda outra** (cadastrada com "A encomenda está em outra pré-venda", ou ligada pelo sistema à pré-venda da encomenda): ao tocar em **Enviar** ou **Cliente irá retirar** abre, antes de tudo, o aviso vermelho **"Não envie a #Y separada"**, explicando que ela aguarda a encomenda da #X e que as duas devem sair juntas. **Voltar** (destacado) cancela; **Enviar sem a #X** (ou **Cliente vai levar sem a #X**) só deve ser usado se o Comercial confirmou. O mesmo aviso aparece em **Foi enviado / Cliente retirou** da conferência de colmeia parada e na tela do QR code no celular. Se sair assim mesmo, o histórico registra "saiu SEM a #X (encomenda), confirmado mesmo com o aviso".
+- **Toda saída da colmeia fica no histórico** do pedido ("Saída da colmeia C6: enviado", com quem fez; pelo QR code, em nome de quem gerou o QR).
 - Se a encomenda ainda não chegou, o aviso diz que o cliente leva só o que está na colmeia; o pedido vira **envio parcial** e a encomenda continua em aberto em Compras ("1º envio feito · aguardando encomenda"). Quando a encomenda chegar, sai o 2º envio.
 
 **Comercial e Compras no computador**: ao tocar em Cliente irá retirar/Enviar abre um **QR code**. Aponte o celular: o processo abre direto, **sem precisar entrar no sistema** no celular. O link serve só para aquele pedido, uma vez, por 2 horas, e a liberação fica registrada no nome de quem gerou o QR. Também dá para usar **Fazer neste aparelho**. Separação, Estoque e Administrador vão direto para a tela de bipar.
