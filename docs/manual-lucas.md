@@ -2,7 +2,7 @@
 
 Base de conhecimento do assistente **Lucas**. Descreve como o sistema funciona hoje, tela por tela e passo a passo. Sempre que uma atualização for publicada, este manual é atualizado junto.
 
-Última atualização: 26/11/2026 (Compras: pedidos ao fornecedor pelo WhatsApp e planilha das encomendas).
+Última atualização: 01/12/2026 (pré-venda da colmeia amarrada sozinha com a pré-venda da encomenda; aviso ao enviar da colmeia sem ela).
 
 ---
 
@@ -247,7 +247,10 @@ Quem pode cadastrar: Separação, Conferente, Comercial, **Financeiro**, Supervi
 ### 6.2b Mais de uma pré-venda na mesma colmeia
 Uma colmeia pode guardar **mais de uma pré-venda** (ex.: pré-venda desmembrada pelo Financeiro). Ao bipar (ou escolher no computador) uma colmeia que já tem pedido, o sistema avisa "A colmeia A1 já tem a pré-venda X. As duas vão ficar juntas" e pede **Salvar junto**. No mapa, a colmeia mostra no canto a **quantidade** de pré-vendas; ao tocar, aparecem todas, cada uma com seus itens. Cada pré-venda continua sendo um pedido próprio (sai, é enviada ou volta para Compras separadamente). Quando o sistema escolhe a colmeia sozinho, ele continua usando uma livre.
 
-**Juntar com outra pré-venda na colmeia**: quando a encomenda de um cliente está numa pré-venda e as peças da loja estão em outra que já está na colmeia (ex.: #34732 com a encomenda e #36780 na colmeia C6), a pré-venda da encomenda mostra a etiqueta **Juntar com #X · colmeia**. Quando a encomenda chega e é separada, a tela avisa "Juntar com a #X · no fim, guarde na colmeia ...", e no fim o separador guarda na mesma colmeia (mesmo se for envio). Ao guardar, as duas ficam **prontas** juntas na colmeia para Enviar ou Cliente irá retirar. Essa ligação é feita pelo administrador do sistema.
+**Juntar com outra pré-venda na colmeia**: quando a encomenda de um cliente está numa pré-venda e as peças da loja estão em outra que já está na colmeia (ex.: #34732 com a encomenda e #36780 na colmeia C6), a pré-venda da encomenda mostra a etiqueta **Juntar com #X · colmeia**. Quando a encomenda chega e é separada, a tela avisa "Juntar com a #X · no fim, guarde na colmeia ...", e no fim o separador guarda na mesma colmeia (mesmo se for envio). Ao guardar, as duas ficam **prontas** juntas na colmeia para Enviar ou Cliente irá retirar.
+- **Ligação automática (a partir de 01/12/2026)**: quando a pré-venda da colmeia foi cadastrada com **"A encomenda está em outra pré-venda"** e o nº dela, e essa outra pré-venda sobe no picking (Comercial importando o PDF, Compras cadastrando na amarração da nota ou em **Adicionar pré-venda**), a tela já mostra em vermelho **"Esta pré-venda será amarrada com a #X, que está na colmeia Y"**. Ao enviar/salvar abre a janela **Pré-venda amarrada** e as duas ficam ligadas sozinhas (fica no histórico das duas). Só amarra se for o **mesmo cliente**; se o número apontar para pré-venda de outro cliente, o aviso pede para conferir o número e não amarra.
+- Se a colmeia for cadastrada **depois** que a outra pré-venda já está no picking, a ligação também é feita na hora. Se a outra **já foi separada e está pronta para envio fora da colmeia**, abre o aviso para juntar as peças dela com a colmeia antes de enviar.
+- O administrador ainda pode ligar à mão quando o nº não foi informado no cadastro da colmeia.
 
 ### 6.2a Mudar um pedido de colmeia
 No **mapa das colmeias** os quadradinhos mostram só a posição (A1, B2…) e a cor da situação (livre, amarelo = aguarda encomenda, verde = pronto para retirar ou enviar). Só fica colorida a colmeia que tem peça guardada: não existe colmeia reservada, o separador escolhe onde guardar na hora (uma livre ou junto com outra pré-venda); **toque numa colmeia ocupada** para ver o pedido e os itens (mesma janela de quando bipa a colmeia).
@@ -258,6 +261,7 @@ Botões no pedido: **Cliente irá retirar** ou **Enviar**.
 1. Abre a tela **Vá até a colmeia**: bipe a etiqueta da colmeia (leitor ou câmera). Colmeia errada é recusada.
 2. Aparecem todos os itens do pedido para conferir com o cliente.
 3. Toque em **Confirmar: cliente retirou** (ou **Confirmar envio**). A colmeia fica livre e o pedido é finalizado.
+- **Pré-venda que aguarda outra** (cadastrada com "A encomenda está em outra pré-venda"): se a outra ainda não foi guardada na mesma colmeia, a tela mostra em vermelho **"Atenção: esta pré-venda aguarda a #X (a da encomenda)"** e o botão vira **Enviar sem a #X** (ou **Cliente vai levar sem a #X**). Só sai depois de tocar de novo para confirmar.
 - Se a encomenda ainda não chegou, o aviso diz que o cliente leva só o que está na colmeia; o pedido vira **envio parcial** e a encomenda continua em aberto em Compras ("1º envio feito · aguardando encomenda"). Quando a encomenda chegar, sai o 2º envio.
 
 **Comercial e Compras no computador**: ao tocar em Cliente irá retirar/Enviar abre um **QR code**. Aponte o celular: o processo abre direto, **sem precisar entrar no sistema** no celular. O link serve só para aquele pedido, uma vez, por 2 horas, e a liberação fica registrada no nome de quem gerou o QR. Também dá para usar **Fazer neste aparelho**. Separação, Estoque e Administrador vão direto para a tela de bipar.

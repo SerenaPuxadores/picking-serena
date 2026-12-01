@@ -1352,7 +1352,7 @@ const reenvioTag = o => (o.reenvio ? ` <span class="chip enc" title="Esta pré-v
 const remTag = o => o?.remDe ? ` <span class="chip enc" title="Remessa da pré-venda #${esc(o.remDeNum||"")}: vai para a colmeia e sai junto com as demais">Remessa ${o.remN||""} · #${esc(o.remDeNum||"")}</span>`
   : o?.rems?.length ? ` <span class="chip enc" title="Remessas desmembradas desta pré-venda">Remessas: ${o.rems.map(r=>"#"+esc(r.num)).join(", ")}</span>` : "";
 const envTag = o => remTag(o) + (o?.envio1De ? ` <span class="chip envtag" title="Pré-venda desmembrada da #${esc(o.envio1Num||"")}: itens da loja. A encomenda segue na #${esc(o.envio1Num||"")}.">Com Encomenda - 1° Envio</span>`
-  : o?.envio1 ? ` <span class="chip enc" title="Pré-venda desmembrada: o 1º envio saiu como #${esc(o.envio1.num)}">1º envio: #${esc(o.envio1.num)}</span>` : "") + (o?.juntar ? ` <span class="chip enc" title="Na separação, guarde junto com a #${esc(o.juntar.num)} na colmeia dela">Juntar com #${esc(o.juntar.num)}${juntaDest(o)?" · "+esc(juntaDest(o).colmeia.slice(3)):""}</span>` : "");
+  : o?.envio1 ? ` <span class="chip enc" title="Pré-venda desmembrada: o 1º envio saiu como #${esc(o.envio1.num)}">1º envio: #${esc(o.envio1.num)}</span>` : "") + (juntarRef(o) ? ` <span class="chip enc" title="Na separação, guarde junto com a #${esc(juntarRef(o).num)} na colmeia dela">Juntar com #${esc(juntarRef(o).num)}${juntaDest(o)?" · "+esc(juntaDest(o).colmeia.slice(3)):""}</span>` : "");
 function parsePresale(raw){
   // raw: lista de textos de uma página, ou lista de páginas (PDF com mais de uma página)
   const pages = (Array.isArray(raw[0]) ? raw : [raw]).map(pg=>pg.filter(c=>c.s && c.s.trim()).map(c=>({s:c.s.trim(), x:c.x, y:c.y, w:c.w, cx:c.x+c.w/2})));
@@ -1467,7 +1467,50 @@ const usesHive = o => o.status!=="enviado" && o.status!=="excluido" && !!o.colme
 const grpId = o => o?.remDe || (o?.rems?.length ? o.id : null);
 const grpMembers = g => ORDERS.filter(x=>x.id===g || x.remDe===g);
 const grpHive = o => { const g=grpId(o); return g ? grpMembers(g).find(x=>x.id!==o.id && x.colmeia && ["na_colmeia","pronto_envio"].includes(x.status) && x.status!=="enviado") || null : null; };
-const juntaDest = o => { const j=o?.juntar?.oid ? ORDERS.find(x=>x.id===o.juntar.oid) : null; return j && usesHive(j) ? j : grpHive(o); };
+/* Pré-venda cadastrada na colmeia que aguarda outra (a da encomenda, o.aguardaOutraPv + o.outraPv): quando a outra sobe no picking
+   (Comercial, Compras na amarração ou adicionada por Compras), ela é amarrada sozinha com a da colmeia (o.juntar) e o separador guarda junto.
+   Só amarra se for do mesmo cliente; de outro cliente, avisa para conferir o número. */
+const pvNumOf = v => String(v||"").trim().replace(/^(PV-|CD-|Nº\s*|#)/i,"");
+const cliNorm = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Z0-9]/gi,"").toUpperCase();
+const mesmoCli = (a,b) => a.clientCode && b.clientCode ? String(a.clientCode)===String(b.clientCode) : !!cliNorm(a.client) && cliNorm(a.client)===cliNorm(b.client);
+const hiveAguardaAll = (num, exceptId) => ORDERS.filter(x=>x.id!==exceptId && x.aguardaOutraPv && usesHive(x) && pvNumOf(x.outraPv)===pvNumOf(num));
+const hiveAguarda = o => o && !o.aguardaOutraPv && !["enviado","excluido"].includes(o.status) ? hiveAguardaAll(o.num, o.id).filter(x=>mesmoCli(x,o)) : [];
+const juntarRef = o => o?.juntar || (hiveAguarda(o)[0] ? {oid:hiveAguarda(o)[0].id, num:hiveAguarda(o)[0].num, auto:true} : null);
+const juntaDest = o => { const j=o?.juntar?.oid ? ORDERS.find(x=>x.id===o.juntar.oid) : null; return j && usesHive(j) ? j : hiveAguarda(o)[0] || grpHive(o); };
+/* Aviso para quem sobe a pré-venda (Comercial ou Compras): mostra que ela vai ser amarrada com a pré-venda que está na colmeia. */
+function juntarAvisoHTML(num, client, clientCode){
+  if(!pvNumOf(num)) return "";
+  const l=hiveAguardaAll(num, null); if(!l.length) return "";
+  const me={client, clientCode};
+  return l.map(x=> mesmoCli(x,me)
+    ? `<div class="hintbox warnbox"><b>Esta pré-venda será amarrada com a #${esc(x.num)}, que está na colmeia ${esc(x.colmeia.slice(3))}</b> aguardando a encomenda. Quando as peças forem separadas, o separador guarda junto na ${esc(x.colmeia.slice(3))} e as duas saem juntas.</div>`
+    : `<div class="hintbox warnbox"><b>A #${esc(x.num)} na colmeia ${esc(x.colmeia.slice(3))} aguarda a pré-venda ${esc(pvNumOf(num))}, mas é de outro cliente (${esc(x.client)})</b>. Não será amarrada: confira o número com quem cadastrou a colmeia.</div>`).join("");
+}
+/* Na criação de um pedido: amarra com a pré-venda da colmeia que aguardava este número (e registra nas duas) */
+function autoJuntar(o){
+  if(o.juntar || o.aguardaOutraPv || o.hiveManual || ["enviado","excluido"].includes(o.status)) return null;
+  const x=hiveAguarda(o)[0]; if(!x) return null;
+  const now=Date.now();
+  o.juntar={oid:x.id, num:x.num, auto:true};
+  o.hist=[...(o.hist||[]), {t:now, by:ME.id||"", ev:`Amarrada com a #${x.num}, que está na colmeia ${x.colmeia.slice(3)} aguardando esta pré-venda · na separação, guardar junto`}];
+  return x;
+}
+/* Pré-venda da colmeia cadastrada depois da outra: se a outra já está no picking, amarra a outra; se já foi separada fora da colmeia, avisa */
+function juntarOutraExistente(o){
+  if(!o.aguardaOutraPv || !pvNumOf(o.outraPv)) return "";
+  const x=ORDERS.filter(y=>y.id!==o.id && pvNumOf(y.num)===pvNumOf(o.outraPv) && !["enviado","excluido"].includes(y.status) && mesmoCli(y,o)).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))[0];
+  if(!x) return ""; const now=Date.now(), cm=(o.colmeia||"").slice(3);
+  if(x.status==="pronto_envio" && !x.colmeia){
+    patchOrder(x.id, {hist:[...(x.hist||[]), {t:now, by:ME.id||"", ev:`A #${o.num} (itens da loja) está na colmeia ${cm||"—"} aguardando esta pré-venda · juntar antes de enviar`}]});
+    return `A #${x.num} já foi separada e está pronta para envio fora da colmeia. Junte as peças dela com a colmeia ${cm||""} antes de enviar.`; }
+  if(!x.juntar) patchOrder(x.id, {juntar:{oid:o.id, num:o.num, auto:true}, hist:[...(x.hist||[]), {t:now, by:ME.id||"", ev:`Amarrada com a #${o.num}, cadastrada na colmeia ${cm||"—"} aguardando esta pré-venda · na separação, guardar junto`}]});
+  return `A #${x.num} já está no picking e foi amarrada: quando for separada, vai para a colmeia ${cm||""} junto.`;
+}
+function avisoJuntar(t){ const ov=document.createElement("div"); ov.className="modal";
+  ov.innerHTML=`<div class="mbox" role="dialog" aria-modal="true" aria-label="Pré-venda amarrada"><h2>Pré-venda amarrada</h2><p>${t}</p><button class="btn primary" id="ajOk">Entendi</button></div>`;
+  const close=()=>{ ov.remove(); if(pendingRender){ pendingRender=false; render(); } };
+  ov.querySelector("#ajOk").onclick=close; ov.onclick=e=>{ if(e.target===ov) close(); };
+  document.body.appendChild(ov); }
 const encMv = it => +it?.encMoved||0; // peças da encomenda já passadas para uma remessa
 const toHive = o => !!juntaDest(o) || !!o.remDe || (!!o.rems?.length && !!o.fase2) || (o.fase2 ? (!isEco(o) && (o.encParcial || o.retira || o.naLoja)) : (o.mode==="aguarda" || (!isEco(o) && o.retira && !o.naLoja))); // encomenda que chegou para cliente retirar: vai para a colmeia
 function normalize(o){ // compatibilidade com pedidos gravados na versão anterior
@@ -1596,7 +1639,13 @@ function queueWrite(id, fn){
   return writeQ[id];
 }
 function saveOrder(o){
-  const i = ORDERS.findIndex(x=>x.id===o.id); i<0 ? ORDERS.push(o) : (ORDERS[i]=o);
+  const i = ORDERS.findIndex(x=>x.id===o.id);
+  let aviso="";
+  if(i<0){ const x=autoJuntar(o); // pedido novo: amarra com a pré-venda da colmeia que aguardava este número
+    if(x){ patchOrder(x.id, {hist:[...(x.hist||[]), {t:Date.now(), by:ME.id||"", ev:`A pré-venda da encomenda #${o.num} entrou no picking e foi amarrada · o separador guarda junto nesta colmeia`}]});
+      aviso=`A pré-venda <b>#${esc(o.num)}</b> foi amarrada com a <b>#${esc(x.num)}</b>, que está na <b>colmeia ${esc(x.colmeia.slice(3))}</b>. Quando ela for separada, o separador guarda junto na ${esc(x.colmeia.slice(3))} e as duas saem juntas.`; } }
+  i<0 ? ORDERS.push(o) : (ORDERS[i]=o);
+  if(aviso) setTimeout(()=>avisoJuntar(aviso), 50);
   if(col) queueWrite(o.id, ()=>col.doc(o.id).set(JSON.parse(JSON.stringify(o))));
   rerender();
 }
@@ -1830,6 +1879,7 @@ function draftHTML(d){
     ${hasRole("admin") ? `<div class="hieadd dadd"><input class="tin" id="daCode" list="daProd" placeholder="Adicionar item: SKU ou descrição" autocomplete="off"><datalist id="daProd">${Object.values(PRODUCTS).slice(0,4000).map(p=>`<option value="${esc(p.code)}">${esc(p.name)}</option>`).join("")}</datalist>
       <input class="tin r" id="daQty" type="number" min="1" step="1" value="1" aria-label="Quantidade"><button type="button" class="mini" id="daAdd">Adicionar item</button>
       <small class="muted-s">Administrador: dá para ajustar a quantidade, excluir (×) ou adicionar itens antes de enviar.</small></div>` : ""}</div>
+    ${juntarAvisoHTML(d.num, d.client, d.clientCode)}
     ${state.draftErr ? `<div class="err">${esc(state.draftErr)}</div>` : ""}
     <div class="sumbar">
       <div class="totals" id="totals">${totalsHTML(tot, d)}</div>
@@ -1987,6 +2037,7 @@ function openHiveNew(){
         ...(sel ? {status:fin, colmeia:sel, storedAt:now} : {status:"aguarda_colmeia", hvNext:fin, colmeia:null}),
         v2:true, items, remessa:1, createdAt:now, createdBy:ME.id||"", canal:"consultiva",
         hiveManual:true, transportadora:carrierFromObs(obs)||"", ...(sl.again?{reenvio:sl.again, reenvioDe:sl.last?.id||""}:{}), ...(f.why==="encomenda" && f.outra ? {aguardaOutraPv:true, outraPv:f.outraNum.trim().replace(/^(PV-|Nº\s*)/i,"")} : {}) });
+      { const m=juntarOutraExistente(ORDERS.find(x=>x.id===id)||{}); if(m) setTimeout(()=>avisoJuntar(esc(m)), 80); } // a pré-venda da encomenda já está no picking
       if(sel){ toast(`Pré-venda ${num} na colmeia ${sel.slice(3)}`); close(); return; }
       ov.remove(); askHvLoc(id);
     };
@@ -2286,13 +2337,16 @@ function renderHvOut(){
     : `<div class="product">
         <div class="eyebrow">Colmeia ${esc(cm)} confirmada · confira com o cliente</div>
         ${items.length ? `<div class="hvitems hvout">${items.map(it=>hvItemHTML(o,it,false)).join("")}</div>` : `<div class="muted-s">Pedido cadastrado sem itens${o.obs?" · "+esc(o.obs):""}.</div>`}
+        ${o.aguardaOutraPv ? `<div class="hintbox warnbox"><b>Atenção: esta pré-venda aguarda a #${esc(o.outraPv||"?")} (a da encomenda), que ainda não foi guardada nesta colmeia.</b> As duas deveriam sair juntas. ${u.forceOut?"Toque de novo para confirmar que vai sair sem ela.":"Confira onde está a #"+esc(o.outraPv||"")+" antes de continuar."}</div>` : ""}
         ${pend ? `<div class="hintbox">A encomenda deste pedido ainda não chegou. ${ret?"O cliente leva":"Vão"} só as peças da colmeia; a encomenda continua em aberto em Compras.</div>` : ""}
-        <button class="btn primary" id="hoOk">${ret?"Confirmar: cliente retirou":"Confirmar envio"}</button>
+        <button class="btn primary" id="hoOk">${o.aguardaOutraPv && !u.forceOut ? (ret?"Cliente vai levar sem a #"+esc(o.outraPv||"outra"):"Enviar sem a #"+esc(o.outraPv||"outra")) : ret?"Confirmar: cliente retirou":"Confirmar envio"}</button>
         <button class="btn ghost" id="hoNo">Cancelar</button></div>`}`;
   const cancel = HV_TK ? ()=>tkFinish(true, "Cancelado", "Nada foi alterado. O pedido continua na colmeia "+cm+".") : endHvOut;
   document.getElementById("back").onclick=cancel;
   const sim=document.getElementById("sim"); if(sim) sim.onclick=()=>handleScan(o.colmeia);
-  const ok=document.getElementById("hoOk"); if(ok) ok.onclick = HV_TK ? async ()=>{ ok.disabled=true; ok.textContent="Confirmando…";
+  const ok=document.getElementById("hoOk");
+  if(ok && o.aguardaOutraPv && !u.forceOut){ ok.onclick=()=>{ u.forceOut=true; render(); }; } // aguarda outra pré-venda: pede uma 2ª confirmação
+  else if(ok) ok.onclick = HV_TK ? async ()=>{ ok.disabled=true; ok.textContent="Confirmando…";
       try{ const r=await window.psHive.confirm(HV_TK, o.colmeia);
         if(!r || r.error) return tkFinish(false, "Não foi possível confirmar", r?.error||"Tente de novo.");
         tkFinish(true, ret?"Retirada confirmada":"Envio confirmado", `Pedido #${o.num} ${ret?"retirado":"enviado"} · colmeia ${cm} liberada${r.result==="parcial"?" · a encomenda segue em Compras":""}.`);
@@ -3015,6 +3069,7 @@ function openPurchaseImport(){
       <div class="hnpdf"><label class="mini tup">${V.busy?"Lendo PDF…":p?"Trocar PDF":"Escolher PDF da pré-venda"}<input type="file" id="pvPdf" accept="application/pdf,.pdf" hidden></label>${p?`<span class="muted-s">Pré-venda <b>${esc(p.num)}</b> · ${esc(p.client)} · ${p.items.length} itens</span>`:`<span class="muted-s">o mesmo PDF que o comercial importa</span>`}</div>
       ${p ? `<div class="cptwrap"><table class="cptab"><thead><tr><th>Código</th><th>Item</th><th class="r">Qtd</th><th class="r">Encomendar</th></tr></thead><tbody>${p.items.map((it,i)=>`<tr><td class="mono">${esc(it.code)}</td><td>${esc(it.name)}</td><td class="r tnum">${it.qty}</td><td class="r"><input class="tinput r" type="number" min="0" max="${it.qty}" data-pve="${i}" value="${V.enc[i]??it.qty}" style="width:80px"></td></tr>`).join("")}</tbody></table></div>
         <small class="muted-s">${(()=>{ const e=p.items.reduce((s,it,i)=>s+Math.min(it.qty,+(V.enc[i]??it.qty)||0),0), t=p.items.reduce((s,it)=>s+it.qty,0); return !e ? "Nada marcado para encomendar." : e===t ? "Encomenda total: não passa pela separação nem usa colmeia." : "Encomenda parcial: as peças da loja vão para a separação e ficam numa colmeia."; })()}</small>
+        ${juntarAvisoHTML(p.num, p.client, p.clientCode)}
         <div class="pvact"><button class="btn primary cpbtn" id="pvSave">Adicionar pré-venda ${esc(p.num)}</button></div>` : ""}
       ${V.err?`<div class="merr">${esc(V.err)}</div>`:""}</div>`; };
   const bindPv = () => { const g=id=>ov.querySelector("#"+id);
@@ -3436,6 +3491,7 @@ function openPvEnc(done){
       ${tab==="pdf" ? `<div class="hnpdf" style="margin-top:10px"><label class="mini tup">${busy?"Lendo PDF…":p?"Trocar PDF":"Escolher o PDF da pré-venda"}<input type="file" id="peFile" accept="application/pdf,.pdf" hidden></label><span class="muted-s">${p?`Pré-venda ${esc(p.num)} · ${p.items.length} itens lidos`:"O sistema lê o número, o cliente e os itens."}</span></div>` : ""}
       ${tab==="man" || p ? `<div class="hnf" style="margin-top:10px"><label><span>Nº da pré-venda</span><input class="tinput" id="peNum" inputmode="numeric" value="${esc(f.num)}"></label><label><span>Cliente</span><input class="tinput" id="peCli" value="${esc(f.cli)}"></label></div>
         <label class="hnl"><span>Observação</span><input class="tinput" id="peObs" value="${esc(f.obs)}" placeholder="Opcional"></label>` : ""}
+      ${juntarAvisoHTML(f.num, f.cli, p&&p.num===pvNumOf(f.num)?p.clientCode:"")}
       ${tab==="pdf" && p ? `<div class="hnenc"><div class="hnench"><span>Quantas peças de cada item são encomenda?</span><button type="button" class="mini" id="peAll">Marcar todas</button></div>
           <div class="hnencl">${p.items.map((it,i)=>{ const e=f.rows[i]?.enc||0; return `<div class="hnenci ${e?"on":""}"><span class="grow"><b class="mono">${esc(it.code)}</b> ${esc(it.name)}<small>${it.qty} pç na pré-venda${e&&e<it.qty?` · ${it.qty-e} pç do estoque`:e?"":" · do estoque"}</small></span>
             <span class="encin"><input type="number" min="0" max="${it.qty}" step="1" value="${e}" data-pee="${i}" aria-label="Peças de encomenda de ${esc(it.code)}"><label><input type="checkbox" data-peall="${i}" ${e===it.qty?"checked":""}>todas</label></span></div>`; }).join("")}</div></div>` : ""}
@@ -3459,7 +3515,7 @@ function openPvEnc(done){
     if(g("peFile")) g("peFile").onchange=async e=>{ const file=e.target.files[0]; if(!file) return; busy=true; err=""; draw();
       try{ p=await readPresalePdf(file); f.num=p.num||""; f.cli=p.client||""; f.obs=p.obs||""; f.rows=p.items.map(it=>({enc:it.qty})); }catch(x){ p=null; err="Não reconheci este PDF como uma pré-venda, orçamento ou condicional. Use Digitar."; }
       busy=false; draw(); };
-    if(g("peNum")){ g("peNum").oninput=e=>f.num=e.target.value; g("peCli").oninput=e=>f.cli=e.target.value; g("peObs").oninput=e=>f.obs=e.target.value; }
+    if(g("peNum")){ g("peNum").oninput=e=>f.num=e.target.value; g("peCli").oninput=e=>f.cli=e.target.value; g("peNum").onchange=g("peCli").onchange=()=>draw(); g("peObs").oninput=e=>f.obs=e.target.value; }
     ov.querySelectorAll("[data-pee]").forEach(inp=>inp.onchange=()=>{ const i=+inp.dataset.pee; f.rows[i].enc=Math.max(0,Math.min(p.items[i].qty,Math.round(+inp.value||0))); draw(); });
     ov.querySelectorAll("[data-peall]").forEach(cb=>cb.onchange=()=>{ const i=+cb.dataset.peall; f.rows[i].enc=cb.checked?p.items[i].qty:0; draw(); });
     if(g("peAll")) g("peAll").onclick=()=>{ p.items.forEach((it,i)=>f.rows[i].enc=it.qty); draw(); };
