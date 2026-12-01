@@ -5783,7 +5783,7 @@ function feedback(ok){
   try{ audioCtx ||= new (window.AudioContext||window.webkitAudioContext)(); const o=audioCtx.createOscillator(), g=audioCtx.createGain();
     o.frequency.value = ok?1760:220; o.type = ok?"sine":"square"; g.gain.value=.08; o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+(ok?.09:.25)); }catch(e){}
 }
-const SCAN_VIEWS = ["pick","store","tray","mesa","done","trays","unstore","hvout","adjust","hvloc","hvmove","vinc"];
+const SCAN_VIEWS = ["pick","store","tray","mesa","done","trays","unstore","hvout","adjust","hvloc","hvmove","vinc","cmout"];
 const libs = {};
 function loadLib(key, src){ return libs[key] ||= new Promise((ok,ko)=>{ const s=document.createElement("script"); s.src=src; s.onload=ok; s.onerror=()=>{ delete libs[key]; ko(new Error("lib")); }; document.head.appendChild(s); }); }
 const ensureBarcode = () => window.JsBarcode ? Promise.resolve() : loadLib("jsb","https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js");
