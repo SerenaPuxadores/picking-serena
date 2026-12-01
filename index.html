@@ -2242,6 +2242,8 @@ function hiveHTML(target, pick){
 // saída da colmeia: o cliente retirou ou as peças foram enviadas (transportadora)
 function colmeiaSaida(o, how){
   const cm=(o.colmeia||"").slice(3), now=Date.now(), txt = how==="enviado" ? "enviado" : "retirado";
+  { const sem=aguardaOutraAberta(o) ? pvNumOf(o.outraPv) : "";
+    patchOrder(o.id,{...(sem?{aguardaOutraPv:false, saiuSemOutra:sem}:{}), hist:[...(o.hist||[]), {t:now, by:ME.id||"", ev:`Saída da colmeia ${cm}: ${how==="enviado"?"enviado":"cliente retirou"}${sem?` · ATENÇÃO: saiu SEM a #${sem} (encomenda), confirmado mesmo com o aviso`:""}`}]}); }
   if((o.remessa||1)!==2 && hasEnc(o) && !encArrived(o)){ // saíram as peças da colmeia; a encomenda continua em Compras (vira envio parcial)
     patchOrder(o.id,{status:"enc_pendente", colmeia:null, ...(o.mode!=="parcial"?{mode:"parcial", modeOrig:o.mode}:{}), sentAt1:now, saida1:how, saida1By:ME.id||""}); toast(`1º envio do ${o.num} concluído`); }
   else { patchOrder(o.id,{status:"enviado", sentAt:now, saida:how, saidaBy:ME.id||""}); toast(`Pedido ${o.num} concluído`); }
@@ -2251,11 +2253,22 @@ function colmeiaSaida(o, how){
 // quem pode dar saída da colmeia: separação, estoque, comercial e compras. Comercial e Compras (no computador) recebem um QR code para fazer no celular
 const canHvOut = () => can("mesa")||can("coleta")||can("estoque")||can("comercial")||can("compras");
 const hvOutByQR = () => !(can("mesa")||can("coleta")||can("estoque")) && innerWidth>=700; // no celular, faz direto
+/* Pré-venda que aguarda a encomenda de outra (#X): não deve sair separada. Pede confirmação antes de qualquer saída */
+const aguardaOutraAberta = o => !!o?.aguardaOutraPv && !!pvNumOf(o.outraPv);
+async function confirmSaiSemOutra(o, how){
+  if(!aguardaOutraAberta(o)) return true;
+  const x=pvNumOf(o.outraPv), ret=how!=="enviado";
+  return !!(await askModal({title:`Não ${ret?"entregue":"envie"} a #${o.num} separada`, tone:"bad", safeNo:true, cancelText:"Voltar",
+    okText: ret?`Cliente vai levar sem a #${x}`:`Enviar sem a #${x}`,
+    text:`A pré-venda <b>#${esc(o.num)}</b> está aguardando a encomenda da <b>#${esc(x)}</b>: as duas devem sair <b>juntas</b>. Quando a encomenda chegar, o separador junta as peças e finaliza a #${esc(x)} com estas.<br><br>Só continue se o Comercial confirmou que ${ret?"o cliente vai levar":"vai ser enviada"} agora, sem a #${esc(x)}. Fica registrado no histórico.`}));
+}
 async function askHvOut(oid, how){ const o=ORDERS.find(x=>x.id===oid); if(!o || !o.colmeia) return;
-  if(!hvOutByQR() || !window.psHive) return startHvOut(oid, how);
+  if(!(await confirmSaiSemOutra(o, how))) return;
+  const fo=aguardaOutraAberta(o); // já confirmou que sai sem a outra: a tela de saída não pergunta de novo
+  if(!hvOutByQR() || !window.psHive) return startHvOut(oid, how, fo);
   let t; try{ t = await window.psHive.create(oid, how); }catch(e){ toast("Falha ao gerar o QR code"); return; }
   openPhoneQR(APP_URL + "#cm=" + t, `O pedido <b>#${esc(o.num)}</b> abre no celular para você ir até a colmeia <b>${esc(o.colmeia.slice(3))}</b>, bipar a etiqueta, conferir os itens e confirmar ${how==="enviado"?"o envio":"a retirada"}.
-    <br><small class="muted-s">Não precisa entrar no sistema pelo celular. O link serve só para este pedido, uma vez, por 2 horas, e a liberação fica registrada no seu nome.</small>`, ()=>startHvOut(oid, how));
+    <br><small class="muted-s">Não precisa entrar no sistema pelo celular. O link serve só para este pedido, uma vez, por 2 horas, e a liberação fica registrada no seu nome.</small>`, ()=>startHvOut(oid, how, fo));
 }
 /* ---- Modo link do celular (#cm=código): só a conferência da colmeia, sem login ---- */
 const HV_TK = window.psHive?.token || null;
@@ -2318,8 +2331,8 @@ function renderTk(){
   app.innerHTML = tkShell(`<div class="product tkend ${k.step==="done"?"ok":""}"><div class="tkic">${k.step==="done"?"✓":"!"}</div><h2>${esc(k.title||(k.step==="err"?"Não foi possível abrir":""))}</h2><p>${esc(k.msg||"")}</p><small class="muted-s">Pode fechar esta página.</small></div>`);
 }
 function tkFinish(ok, title, msg){ const k=state.tk; k.step=ok?"done":"err"; k.title=title; k.msg=msg; state.hvOut=null; state.view="orders"; render(); }
-function startHvOut(oid, how){ const o=ORDERS.find(x=>x.id===oid); if(!o || !o.colmeia) return;
-  state.hvOut={oid, how, step:"hive", back:state.sector}; state.sector="colmeias"; state.view="hvout"; render(); scrollTo(0,0); }
+function startHvOut(oid, how, forceOut){ const o=ORDERS.find(x=>x.id===oid); if(!o || !o.colmeia) return;
+  state.hvOut={oid, how, step:"hive", back:state.sector, ...(forceOut?{forceOut:true}:{})}; state.sector="colmeias"; state.view="hvout"; render(); scrollTo(0,0); }
 function endHvOut(){ const back=state.hvOut?.back; state.hvOut=null; state.view="orders"; if(back && back!=="colmeias") state.sector=back; render(); scrollTo(0,0); }
 function renderHvOut(){
   const u=state.hvOut, o=u && ORDERS.find(x=>x.id===u.oid);
@@ -5374,7 +5387,8 @@ function openStaleCheck(hv){
     ov.querySelector("#stNo").onclick=close;
     ov.querySelectorAll("[data-stok]").forEach(b=>b.onclick=()=>{ const o=ORDERS.find(x=>x.id===b.dataset.stok); if(!o) return; const now=Date.now();
       patchOrder(o.id,{staleOkAt:now, hist:[...(o.hist||[]), {t:now, by:ME.id||"", ev:`Conferido: continua na colmeia ${hv.slice(3)}`}]}); o.staleOkAt=now; feedback(true); toast(`#${o.num} conferido`); draw(); });
-    ov.querySelectorAll("[data-stout]").forEach(b=>b.onclick=()=>{ const o=ORDERS.find(x=>x.id===b.dataset.stout); if(!o) return; const now=Date.now();
+    ov.querySelectorAll("[data-stout]").forEach(b=>b.onclick=async ()=>{ const o=ORDERS.find(x=>x.id===b.dataset.stout); if(!o) return;
+      if(aguardaOutraAberta(o)){ ov.style.display="none"; const go=await confirmSaiSemOutra(o, b.dataset.how); ov.style.display=""; if(!go) return; } const now=Date.now();
       patchOrder(o.id,{hist:[...(o.hist||[]), {t:now, by:ME.id||"", ev:`Conferência da colmeia ${hv.slice(3)}: pedido não estava mais lá (${b.dataset.how==="enviado"?"foi enviado":"cliente retirou"}) · saída registrada depois`}]});
       colmeiaSaida(o, b.dataset.how); o.status="enviado"; feedback(true); setTimeout(draw, 50); }); };
   draw(); return true;
