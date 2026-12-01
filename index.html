@@ -2242,7 +2242,7 @@ function hiveHTML(target, pick){
 // saída da colmeia: o cliente retirou ou as peças foram enviadas (transportadora)
 function colmeiaSaida(o, how){
   const cm=(o.colmeia||"").slice(3), now=Date.now(), txt = how==="enviado" ? "enviado" : "retirado";
-  { const sem=aguardaOutraAberta(o) ? pvNumOf(o.outraPv) : "";
+  { const sem=outraNum(o);
     patchOrder(o.id,{...(sem?{aguardaOutraPv:false, saiuSemOutra:sem}:{}), hist:[...(o.hist||[]), {t:now, by:ME.id||"", ev:`Saída da colmeia ${cm}: ${how==="enviado"?"enviado":"cliente retirou"}${sem?` · ATENÇÃO: saiu SEM a #${sem} (encomenda), confirmado mesmo com o aviso`:""}`}]}); }
   if((o.remessa||1)!==2 && hasEnc(o) && !encArrived(o)){ // saíram as peças da colmeia; a encomenda continua em Compras (vira envio parcial)
     patchOrder(o.id,{status:"enc_pendente", colmeia:null, ...(o.mode!=="parcial"?{mode:"parcial", modeOrig:o.mode}:{}), sentAt1:now, saida1:how, saida1By:ME.id||""}); toast(`1º envio do ${o.num} concluído`); }
@@ -2254,13 +2254,16 @@ function colmeiaSaida(o, how){
 const canHvOut = () => can("mesa")||can("coleta")||can("estoque")||can("comercial")||can("compras");
 const hvOutByQR = () => !(can("mesa")||can("coleta")||can("estoque")) && innerWidth>=700; // no celular, faz direto
 /* Pré-venda que aguarda a encomenda de outra (#X): não deve sair separada. Pede confirmação antes de qualquer saída */
-const aguardaOutraAberta = o => !!o?.aguardaOutraPv && !!pvNumOf(o.outraPv);
+// também vale para a remessa (pré-venda desmembrada por Compras) guardada na colmeia aguardando o resto da encomenda da original
+const remAguarda = o => !!o?.remDe && o.status==="na_colmeia";
+const outraNum = o => o?.aguardaOutraPv && pvNumOf(o.outraPv) ? pvNumOf(o.outraPv) : remAguarda(o) ? pvNumOf(o.remDe) : "";
+const aguardaOutraAberta = o => !!outraNum(o);
 async function confirmSaiSemOutra(o, how){
   if(!aguardaOutraAberta(o)) return true;
-  const x=pvNumOf(o.outraPv), ret=how!=="enviado";
+  const x=outraNum(o), ret=how!=="enviado";
   return !!(await askModal({title:`Não ${ret?"entregue":"envie"} a #${o.num} separada`, tone:"bad", safeNo:true, cancelText:"Voltar",
     okText: ret?`Cliente vai levar sem a #${x}`:`Enviar sem a #${x}`,
-    text:`A pré-venda <b>#${esc(o.num)}</b> está aguardando a encomenda da <b>#${esc(x)}</b>: as duas devem sair <b>juntas</b>. Quando a encomenda chegar, o separador junta as peças e finaliza a #${esc(x)} com estas.<br><br>Só continue se o Comercial confirmou que ${ret?"o cliente vai levar":"vai ser enviada"} agora, sem a #${esc(x)}. Fica registrado no histórico.`}));
+    text:`A pré-venda <b>#${esc(o.num)}</b> ${remAguarda(o)?`é a ${o.remN?esc(o.remN)+"ª ":""}remessa da <b>#${esc(x)}</b> e está aguardando o resto da encomenda`:`está aguardando a encomenda da <b>#${esc(x)}</b>`}: as duas devem sair <b>juntas</b>. Quando a encomenda chegar, o separador junta as peças e finaliza a #${esc(x)} com estas.<br><br>Só continue se o Comercial confirmou que ${ret?"o cliente vai levar":"vai ser enviada"} agora, sem a #${esc(x)}. Fica registrado no histórico.`}));
 }
 async function askHvOut(oid, how){ const o=ORDERS.find(x=>x.id===oid); if(!o || !o.colmeia) return;
   if(!(await confirmSaiSemOutra(o, how))) return;
@@ -2350,15 +2353,15 @@ function renderHvOut(){
     : `<div class="product">
         <div class="eyebrow">Colmeia ${esc(cm)} confirmada · confira com o cliente</div>
         ${items.length ? `<div class="hvitems hvout">${items.map(it=>hvItemHTML(o,it,false)).join("")}</div>` : `<div class="muted-s">Pedido cadastrado sem itens${o.obs?" · "+esc(o.obs):""}.</div>`}
-        ${o.aguardaOutraPv ? `<div class="hintbox warnbox"><b>Atenção: esta pré-venda aguarda a #${esc(o.outraPv||"?")} (a da encomenda), que ainda não foi guardada nesta colmeia.</b> As duas deveriam sair juntas. ${u.forceOut?"Toque de novo para confirmar que vai sair sem ela.":"Confira onde está a #"+esc(o.outraPv||"")+" antes de continuar."}</div>` : ""}
+        ${aguardaOutraAberta(o) ? `<div class="hintbox warnbox"><b>Atenção: esta pré-venda aguarda a #${esc(outraNum(o))} (a da encomenda), que ainda não foi guardada nesta colmeia.</b> As duas deveriam sair juntas. ${u.forceOut?"Toque de novo para confirmar que vai sair sem ela.":"Confira onde está a #"+esc(outraNum(o))+" antes de continuar."}</div>` : ""}
         ${pend ? `<div class="hintbox">A encomenda deste pedido ainda não chegou. ${ret?"O cliente leva":"Vão"} só as peças da colmeia; a encomenda continua em aberto em Compras.</div>` : ""}
-        <button class="btn primary" id="hoOk">${o.aguardaOutraPv && !u.forceOut ? (ret?"Cliente vai levar sem a #"+esc(o.outraPv||"outra"):"Enviar sem a #"+esc(o.outraPv||"outra")) : ret?"Confirmar: cliente retirou":"Confirmar envio"}</button>
+        <button class="btn primary" id="hoOk">${aguardaOutraAberta(o) && !u.forceOut ? (ret?"Cliente vai levar sem a #"+esc(outraNum(o)):"Enviar sem a #"+esc(outraNum(o))) : ret?"Confirmar: cliente retirou":"Confirmar envio"}</button>
         <button class="btn ghost" id="hoNo">Cancelar</button></div>`}`;
   const cancel = HV_TK ? ()=>tkFinish(true, "Cancelado", "Nada foi alterado. O pedido continua na colmeia "+cm+".") : endHvOut;
   document.getElementById("back").onclick=cancel;
   const sim=document.getElementById("sim"); if(sim) sim.onclick=()=>handleScan(o.colmeia);
   const ok=document.getElementById("hoOk");
-  if(ok && o.aguardaOutraPv && !u.forceOut){ ok.onclick=()=>{ u.forceOut=true; render(); }; } // aguarda outra pré-venda: pede uma 2ª confirmação
+  if(ok && aguardaOutraAberta(o) && !u.forceOut){ ok.onclick=()=>{ u.forceOut=true; render(); }; } // aguarda outra pré-venda: pede uma 2ª confirmação
   else if(ok) ok.onclick = HV_TK ? async ()=>{ ok.disabled=true; ok.textContent="Confirmando…";
       try{ const r=await window.psHive.confirm(HV_TK, o.colmeia);
         if(!r || r.error) return tkFinish(false, "Não foi possível confirmar", r?.error||"Tente de novo.");

@@ -43,7 +43,7 @@ begin
   return jsonb_build_object('how', t.how, 'by', nm, 'order', jsonb_build_object(
     'id', o->'id', 'num', o->'num', 'client', o->'client', 'colmeia', o->'colmeia', 'status', o->'status', 'mode', o->'mode',
     'remessa', o->'remessa', 'arrivedAt', o->'arrivedAt', 'retira', o->'retira', 'obs', o->'obs', 'hiveManual', o->'hiveManual',
-    'aguardaOutraPv', o->'aguardaOutraPv', 'outraPv', o->'outraPv',
+    'aguardaOutraPv', o->'aguardaOutraPv', 'outraPv', o->'outraPv', 'remDe', o->'remDe', 'remN', o->'remN',
     'items', coalesce((select jsonb_agg(jsonb_build_object('code', i->'code', 'name', i->'name', 'ean', i->'ean', 'qty', i->'qty',
       'qtyEnc', coalesce(i->'qtyEnc','0'::jsonb), 'eta', i->'eta', 'compra', i->'compra')) from jsonb_array_elements(coalesce(o->'items','[]'::jsonb)) i), '[]'::jsonb)));
 end $$;
@@ -71,7 +71,8 @@ begin
     res := 'final';
   end if;
   -- histórico da saída; pré-venda que aguardava a encomenda de outra e saiu sem ela fica marcada
-  sem := case when coalesce((o->>'aguardaOutraPv')::boolean, false) then nullif(regexp_replace(coalesce(o->>'outraPv',''), '^(PV-|CD-|#)', '', 'i'), '') end;
+  sem := case when coalesce((o->>'aguardaOutraPv')::boolean, false) then nullif(regexp_replace(coalesce(o->>'outraPv',''), '^(PV-|CD-|#)', '', 'i'), '')
+              when o->>'remDe' is not null and o->>'status' = 'na_colmeia' then nullif(regexp_replace(o->>'remDe', '^(PV-|CD-|#)', '', 'i'), '') end;
   ev := 'Saída da colmeia ' || substr(o->>'colmeia', 4) || ': ' || case when t.how = 'enviado' then 'enviado' else 'cliente retirou' end || ' (QR code)'
         || case when sem is not null then ' · ATENÇÃO: saiu SEM a #' || sem || ' (encomenda), confirmado mesmo com o aviso' else '' end;
   patch := patch || jsonb_build_object('hist', coalesce(o->'hist','[]'::jsonb) || jsonb_build_array(jsonb_build_object('t', now_ms, 'by', t.created_by::text, 'ev', ev)));

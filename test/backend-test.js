@@ -207,7 +207,7 @@ document.documentElement.classList.add("ps-test"); // no teste os botões "Simul
       (DB.hive_tokens ||= {})[t] = { oid, how, created_by: meId, expires_at: Date.now() + 2*3600e3 }; save(); return t; },
     async info(t){ const [k, err] = tokOk(t); if(err) return { error: err };
       const o = DB.orders[k.oid]; if(!o) return { error:"Pedido não encontrado." }; if(!o.colmeia) return { error:"Este pedido não está mais na colmeia." };
-      return { how:k.how, by: DB.users[k.created_by]?.name || "", order: { id:o.id, num:o.num, client:o.client, colmeia:o.colmeia, status:o.status, mode:o.mode, remessa:o.remessa, arrivedAt:o.arrivedAt||null, retira:o.retira, obs:o.obs, hiveManual:o.hiveManual, aguardaOutraPv:o.aguardaOutraPv, outraPv:o.outraPv,
+      return { how:k.how, by: DB.users[k.created_by]?.name || "", order: { id:o.id, num:o.num, client:o.client, colmeia:o.colmeia, status:o.status, mode:o.mode, remessa:o.remessa, arrivedAt:o.arrivedAt||null, retira:o.retira, obs:o.obs, hiveManual:o.hiveManual, aguardaOutraPv:o.aguardaOutraPv, outraPv:o.outraPv, remDe:o.remDe, remN:o.remN,
         items:(o.items||[]).map(i=>({ code:i.code, name:i.name, ean:i.ean, qty:i.qty, qtyEnc:i.qtyEnc||0, eta:i.eta, compra:i.compra })) } }; },
     async confirm(t, cm){ const [k, err] = tokOk(t); if(err) return { error: err };
       const o = DB.orders[k.oid]; if(!o || !o.colmeia) return { error:"Este pedido não está mais na colmeia." };
