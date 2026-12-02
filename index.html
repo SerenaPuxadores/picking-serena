@@ -1351,27 +1351,30 @@ function pvSlot(p){ const base=pvId(p);
   return {id:`${base}-${Date.now()}`, prev:null, again:2, last:null}; }
 const reenvioTag = o => (o.reenvio ? ` <span class="chip enc" title="Esta pré-venda já tinha sido entregue; este é um novo pedido com o mesmo número">${o.reenvio}ª entrega</span>` : "") + envTag(o);
 /* Envio parcial desmembrado: a pré-venda nova (itens da loja) é o 1º envio; a original fica com a encomenda */
-const remTag = o => o?.remDe ? ` <span class="chip vinc" title="${esc(remRefTxt(o))}">${o.remN?esc(o.remN)+"ª ":""}remessa · original #${esc(o.remDeNum||pvNumOf(o.remDe))}</span>`
-  : o?.rems?.length ? ` <span class="chip vinc" title="Pré-venda original: as remessas foram desmembradas dela e saem todas juntas">Original · ${o.rems.map(r=>`${r.n?r.n+"ª remessa":"remessa"} #${esc(r.num)}`).join(", ")}</span>` : "";
+const remTag = o => o?.remDe ? ` <span class="chip vinc" title="${esc(remRefTxt(o))}">${o.remN?esc(o.remN)+"° ":""}Remessa</span> <span class="chip vinc" title="Pré-venda original desta remessa">#${esc(o.remDeNum||pvNumOf(o.remDe))} - Original</span>`
+  : o?.rems?.length ? ` <span class="chip vinc" title="Pré-venda original: as remessas foram desmembradas dela">Original</span>${o.rems.map(r=>` <span class="chip vinc" title="Remessa desmembrada desta pré-venda">#${esc(r.num)} - ${r.n?r.n+"° ":""}Remessa</span>`).join("")}` : "";
 /* Vínculo entre pré-vendas desmembradas (remessas e 1º envio): texto que aparece nos cards para saber qual é a original e qual remessa é cada uma */
-const remRefTxt = o => `${o.remN?o.remN+"ª ":""}remessa da pré-venda original #${o.remDeNum||pvNumOf(o.remDe)}: sai junto com a original`;
-const vincWhere = x => !x ? "" : x.status==="enviado" ? "já saiu" : x.colmeia && ["na_colmeia","pronto_envio","na_mesa"].includes(x.status) ? `colmeia ${x.colmeia.slice(3)}`
+const remRefTxt = o => `${o.remN?o.remN+"° ":""}Remessa da pré-venda #${o.remDeNum||pvNumOf(o.remDe)} - Original: sai junto com a original`;
+const vincSaiu = x => !!x && (x.status==="enviado" || (x.status==="pronto_envio" && x.naLoja && !x.colmeia));
+const vincWhere = x => !x ? "" : vincSaiu(x) ? (x.saida==="retirou" || (x.naLoja && x.status!=="enviado") ? "Cliente Retirou" : "Enviada") : x.colmeia && ["na_colmeia","pronto_envio","na_mesa"].includes(x.status) ? `colmeia ${x.colmeia.slice(3)}`
   : ["encomenda","enc_pendente","desmembrar","analise_compras"].includes(x.status) ? "aguardando encomenda" : "situação: "+(statusInfo(x).t||"").split(" · ")[0].toLowerCase();
+const remLine = (r, x) => `<b>#${esc(r.num)} - ${r.n?r.n+"° ":""}Remessa</b>${x?": "+esc(vincWhere(x)):""}`;
 function vincNote(o, cls=""){
   if(!o) return "";
   const by = id => ORDERS.find(x=>x.id===id);
   let h="";
   if(o.remDe){ const on=o.remDeNum||pvNumOf(o.remDe), og=by(o.remDe), sib=(og?.rems||[]).filter(r=>r.id!==o.id);
-    h=`Esta é a <b>${o.remN?esc(o.remN)+"ª ":""}remessa</b> da pré-venda original <b>#${esc(on)}</b>${og?` (${esc(vincWhere(og))})`:""}. ${String(o.remN)==="1"?"Leva os itens da loja":"Leva a parte da encomenda que chegou"}; o restante da encomenda continua na #${esc(on)}. Saem todas juntas.${sib.length?` Outras remessas: ${sib.map(r=>`<b>#${esc(r.num)}</b> (${r.n}ª${by(r.id)?" · "+esc(vincWhere(by(r.id))):""})`).join(", ")}.`:""}`; }
-  else if(o.rems?.length) h=`<b>Pré-venda original</b>, desmembrada em remessas: ${o.rems.map(r=>`<b>#${esc(r.num)}</b> (${r.n}ª remessa${by(r.id)?" · "+esc(vincWhere(by(r.id))):""})`).join(", ")}. Esta fica com o restante da encomenda (é a última remessa) e sai junto com elas.`;
+    h=`Esta é a <b>${o.remN?esc(o.remN)+"° ":""}Remessa</b> da <b>#${esc(on)} - Original</b>${og?` (${esc(vincWhere(og))})`:""}. ${String(o.remN)==="1"?"Leva os itens da loja":"Leva a parte da encomenda que chegou"}; o restante da encomenda continua na #${esc(on)}. Saem todas juntas.${sib.length?`<br>${sib.map(r=>remLine(r, by(r.id))).join("<br>")}`:""}`; }
+  else if(o.rems?.length){ const saiu=o.rems.some(r=>vincSaiu(by(r.id)));
+    h=`<b>#${esc(o.num)} - Original</b><br>${o.rems.map(r=>remLine(r, by(r.id))).join("<br>")}${saiu?"":`<br>Esta fica com o restante da encomenda (é a última remessa) e sai junto com ${o.rems.length>1?"elas":"ela"}.`}`; }
   else if(o.envio1De) h=`Este é o <b>1º envio</b> da pré-venda original <b>#${esc(o.envio1Num||pvNumOf(o.envio1De))}</b>${by(o.envio1De)?` (${esc(vincWhere(by(o.envio1De)))})`:""}: itens da loja. A encomenda continua na #${esc(o.envio1Num||pvNumOf(o.envio1De))} e sai no 2º envio.`;
   else if(o.envio1) h=`<b>Pré-venda original</b> · o 1º envio (itens da loja) saiu como <b>#${esc(o.envio1.num)}</b>${by(o.envio1.id)?` (${esc(vincWhere(by(o.envio1.id)))})`:""}. Esta fica com a encomenda (2º envio).`;
   else if(o.aguardaOutraPv && !cls.includes("noag")) h=`Aguarda a pré-venda da encomenda${o.outraPv?` <b>#${esc(pvNumOf(o.outraPv))}</b>`:""}: as duas saem juntas.`;
   else if(juntarRef(o)){ const d=juntaDest(o); h=`Amarrada com a pré-venda <b>#${esc(juntarRef(o).num)}</b>${d?.colmeia?` (colmeia ${esc(d.colmeia.slice(3))})`:""}: guardar junto e sair junto.`; }
   return h ? `<div class="vincnote ${esc(cls)}">${h}</div>` : "";
 }
-const envTag = o => remTag(o) + (o?.envio1De ? ` <span class="chip envtag" title="Pré-venda desmembrada da #${esc(o.envio1Num||"")}: itens da loja. A encomenda segue na #${esc(o.envio1Num||"")}.">Com Encomenda - 1° Envio</span> <span class="chip vinc">original #${esc(o.envio1Num||"")}</span>`
-  : o?.envio1 ? ` <span class="chip vinc" title="Pré-venda original desmembrada: o 1º envio saiu como #${esc(o.envio1.num)}">Original · 1º envio #${esc(o.envio1.num)}</span>` : "") + (juntarRef(o) ? ` <span class="chip enc" title="Na separação, guarde junto com a #${esc(juntarRef(o).num)} na colmeia dela">Juntar com #${esc(juntarRef(o).num)}${juntaDest(o)?" · "+esc(juntaDest(o).colmeia.slice(3)):""}</span>` : "");
+const envTag = o => remTag(o) + (o?.envio1De ? ` <span class="chip envtag" title="Pré-venda desmembrada da #${esc(o.envio1Num||"")}: itens da loja. A encomenda segue na #${esc(o.envio1Num||"")}.">Com Encomenda - 1° Envio</span> <span class="chip vinc">#${esc(o.envio1Num||"")} - Original</span>`
+  : o?.envio1 ? ` <span class="chip vinc">Original</span> <span class="chip vinc" title="Pré-venda do 1º envio, desmembrada desta">#${esc(o.envio1.num)} - 1° Envio</span>` : "") + (juntarRef(o) ? ` <span class="chip enc" title="Na separação, guarde junto com a #${esc(juntarRef(o).num)} na colmeia dela">Juntar com #${esc(juntarRef(o).num)}${juntaDest(o)?" · "+esc(juntaDest(o).colmeia.slice(3)):""}</span>` : "");
 function parsePresale(raw){
   // raw: lista de textos de uma página, ou lista de páginas (PDF com mais de uma página)
   const pages = (Array.isArray(raw[0]) ? raw : [raw]).map(pg=>pg.filter(c=>c.s && c.s.trim()).map(c=>({s:c.s.trim(), x:c.x, y:c.y, w:c.w, cx:c.x+c.w/2})));

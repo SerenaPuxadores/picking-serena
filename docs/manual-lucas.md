@@ -2,7 +2,7 @@
 
 Base de conhecimento do assistente **Lucas**. Descreve como o sistema funciona hoje, tela por tela e passo a passo. Sempre que uma atualização for publicada, este manual é atualizado junto.
 
-Última atualização: 02/12/2026 (vínculo das pré-vendas desmembradas em todos os cards: remessa N · original #X e original · remessas).
+Última atualização: 02/12/2026 (vínculo das pré-vendas desmembradas: "#X - Original" e "#Y - 1° Remessa", com a saída de cada remessa).
 
 ---
 
@@ -308,7 +308,7 @@ Pedido do site/marketplace que tem peça faltando no estoque também passa por C
 ### 7.1c Tudo junto · remessas na colmeia (a partir de 20/11/2026)
 Vale para toda pré-venda da Venda Consultiva que tem **itens da loja e encomenda** e sai **tudo junto** (envio ou retirada na loja). O envio parcial continua como no 7.1b.
 1. **Compras decide** em Para decidir (quanto encomendar) com **Tudo junto · remessas na colmeia** e confirma. A pré-venda vai para a aba **Desmembrar** (não vai direto para a separação).
-2. **1ª remessa (itens da loja)**: Compras desmembra no sistema de vendas (a pré-venda **nova** leva os itens da loja; a **original** fica com a encomenda) e toca em **Importar PDF da pré-venda nova**. O sistema confere com a decisão e manda a nova para a fila com a etiqueta azul **1ª remessa · original #X**. O separador separa e **guarda numa colmeia** (não vai para a mesa). A original mostra **Original · 1ª remessa #...**.
+2. **1ª remessa (itens da loja)**: Compras desmembra no sistema de vendas (a pré-venda **nova** leva os itens da loja; a **original** fica com a encomenda) e toca em **Importar PDF da pré-venda nova**. O sistema confere com a decisão e manda a nova para a fila com as etiquetas azuis **1° Remessa** e **#X - Original**. O separador separa e **guarda numa colmeia** (não vai para a mesa). A original mostra **Original** e **#... - 1° Remessa**.
 3. **Chegou parte da encomenda** (nota conferida no Recebimento, mas ainda falta item; pode ser outro fornecedor ou outro dia): a original volta para **Desmembrar** com "Chegou parte da encomenda · desmembrar a 2ª remessa", mostrando o que chegou e o que continua faltando. Compras desmembra de novo no sistema de vendas e importa o PDF da pré-venda nova (**Importar PDF da Nª remessa**). Ela entra na fila (peças na área de recebimento / mesa) e o separador **guarda na mesma colmeia** das outras remessas. Pode acontecer quantas vezes precisar.
 4. **Última encomenda**: **fica na pré-venda original** (não desmembra; o sistema recusa se a pré-venda nova levar tudo o que falta). Quando a nota for conferida, a original entra sozinha na fila e o separador guarda na mesma colmeia.
 5. Ao guardar a original, **todas as remessas ficam prontas juntas** na colmeia (Pronto para enviar ou para o cliente retirar). Cada uma sai pelo **Enviar** / **Cliente irá retirar** da colmeia.
@@ -316,9 +316,9 @@ Se a nota da última encomenda for conferida enquanto ainda havia uma remessa pa
 
 ### 7.1e Como saber que uma pré-venda é remessa (ou a original)
 Em todo card que mostra o pedido (colmeias, janela da colmeia, fila e telas da separação, mesa, lista do Comercial, cards de Compras, tela de Enviar / Cliente irá retirar e detalhe da Gestão) a ligação entre as pré-vendas desmembradas aparece em azul:
-- **Remessa**: etiqueta **Nª remessa · original #X** e o quadro "Esta é a **1ª remessa** da pré-venda original **#X** (onde ela está). Leva os itens da loja; o restante da encomenda continua na #X. Saem todas juntas." Se houver outras remessas, aparecem com o número e onde estão. Na lista das colmeias, a remessa que espera o resto mostra "Remessa guardada · aguardando o resto da encomenda".
-- **Original**: etiqueta **Original · 1ª remessa #Y** e o quadro "**Pré-venda original**, desmembrada em remessas: **#Y** (1ª remessa · colmeia H6). Esta fica com o restante da encomenda (é a última remessa) e sai junto com elas."
-- **Envio parcial (7.1b)**: a pré-venda nova mostra **Com Encomenda - 1° Envio** + **original #X** e o quadro "Este é o **1º envio** da pré-venda original #X…"; a original mostra **Original · 1º envio #Y**.
+- **Original**: etiquetas **Original** e uma por remessa (ex.: **#39331 - 1° Remessa**). O quadro mostra "**#39172 - Original**" e embaixo cada remessa com onde ela está: "**#39331 - 1° Remessa**: colmeia H6". Quando a remessa já saiu, aparece "**#39331 - 1° Remessa**: Cliente Retirou" (saiu pelo Cliente irá retirar) ou "**Enviada**" (saiu da colmeia pelo Enviar). Enquanto nenhuma saiu, o quadro termina com "Esta fica com o restante da encomenda (é a última remessa) e sai junto com ela(s)."
+- **Remessa**: etiquetas **1° Remessa** e **#39172 - Original**, e o quadro "Esta é a **1° Remessa** da **#39172 - Original** (onde ela está). Leva os itens da loja; o restante da encomenda continua na #39172. Saem todas juntas." Outras remessas aparecem embaixo no mesmo formato. Na lista das colmeias, a remessa que espera o resto mostra "Remessa guardada · aguardando o resto da encomenda".
+- **Envio parcial (7.1b)**: a pré-venda nova mostra **Com Encomenda - 1° Envio** + **#X - Original** e o quadro "Este é o **1º envio** da pré-venda original #X…"; a original mostra **Original** + **#Y - 1° Envio**.
 - Pré-venda cadastrada na colmeia aguardando outra, ou amarrada com outra, também mostra o quadro com o número da outra.
 
 ### 7.1b Envio parcial · desmembrar a pré-venda
