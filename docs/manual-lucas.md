@@ -314,7 +314,7 @@ Vale para toda pré-venda da Venda Consultiva que tem **itens da loja e encomend
 5. Ao guardar a original, **todas as remessas ficam prontas juntas** na colmeia (Pronto para enviar ou para o cliente retirar). Cada uma sai pelo **Enviar** / **Cliente irá retirar** da colmeia.
 Se a nota da última encomenda for conferida enquanto ainda havia uma remessa para desmembrar, não precisa desmembrar: a original vai para a separação com tudo o que chegou.
 
-### 7.1d Como saber que uma pré-venda é remessa (ou a original)
+### 7.1e Como saber que uma pré-venda é remessa (ou a original)
 Em todo card que mostra o pedido (colmeias, janela da colmeia, fila e telas da separação, mesa, lista do Comercial, cards de Compras, tela de Enviar / Cliente irá retirar e detalhe da Gestão) a ligação entre as pré-vendas desmembradas aparece em azul:
 - **Remessa**: etiqueta **Nª remessa · original #X** e o quadro "Esta é a **1ª remessa** da pré-venda original **#X** (onde ela está). Leva os itens da loja; o restante da encomenda continua na #X. Saem todas juntas." Se houver outras remessas, aparecem com o número e onde estão. Na lista das colmeias, a remessa que espera o resto mostra "Remessa guardada · aguardando o resto da encomenda".
 - **Original**: etiqueta **Original · 1ª remessa #Y** e o quadro "**Pré-venda original**, desmembrada em remessas: **#Y** (1ª remessa · colmeia H6). Esta fica com o restante da encomenda (é a última remessa) e sai junto com elas."
