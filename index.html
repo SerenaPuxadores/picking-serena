@@ -1306,6 +1306,8 @@ button.slot{cursor:pointer;padding:0}
 .legend2{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
 .legend2 i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;border:1px solid var(--line)}
 .chip.enc{background:var(--accent-soft);color:var(--accent-ink)}
+.chip.vinc{background:color-mix(in srgb,var(--route) 16%,transparent);color:var(--route);text-transform:none;letter-spacing:.01em}
+.vincnote{display:block;border:1px solid color-mix(in srgb,var(--route) 45%,transparent);background:color-mix(in srgb,var(--route) 9%,transparent);color:var(--ink);border-radius:8px;padding:6px 10px;font-size:13px;line-height:1.4;margin-top:6px;text-transform:none;letter-spacing:0;font-weight:400;white-space:normal}.vincnote b{color:var(--route);font-weight:700}.vincnote.sm{font-size:12px;padding:4px 8px}
 .chip.sent{background:var(--floor);color:var(--muted)}
 .empty{color:var(--muted);font-size:14px;padding:8px 0}
 .banner{margin-top:12px;background:var(--accent-soft);color:var(--accent-ink);border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600}
@@ -1349,10 +1351,27 @@ function pvSlot(p){ const base=pvId(p);
   return {id:`${base}-${Date.now()}`, prev:null, again:2, last:null}; }
 const reenvioTag = o => (o.reenvio ? ` <span class="chip enc" title="Esta pré-venda já tinha sido entregue; este é um novo pedido com o mesmo número">${o.reenvio}ª entrega</span>` : "") + envTag(o);
 /* Envio parcial desmembrado: a pré-venda nova (itens da loja) é o 1º envio; a original fica com a encomenda */
-const remTag = o => o?.remDe ? ` <span class="chip enc" title="Remessa da pré-venda #${esc(o.remDeNum||"")}: vai para a colmeia e sai junto com as demais">Remessa ${o.remN||""} · #${esc(o.remDeNum||"")}</span>`
-  : o?.rems?.length ? ` <span class="chip enc" title="Remessas desmembradas desta pré-venda">Remessas: ${o.rems.map(r=>"#"+esc(r.num)).join(", ")}</span>` : "";
-const envTag = o => remTag(o) + (o?.envio1De ? ` <span class="chip envtag" title="Pré-venda desmembrada da #${esc(o.envio1Num||"")}: itens da loja. A encomenda segue na #${esc(o.envio1Num||"")}.">Com Encomenda - 1° Envio</span>`
-  : o?.envio1 ? ` <span class="chip enc" title="Pré-venda desmembrada: o 1º envio saiu como #${esc(o.envio1.num)}">1º envio: #${esc(o.envio1.num)}</span>` : "") + (juntarRef(o) ? ` <span class="chip enc" title="Na separação, guarde junto com a #${esc(juntarRef(o).num)} na colmeia dela">Juntar com #${esc(juntarRef(o).num)}${juntaDest(o)?" · "+esc(juntaDest(o).colmeia.slice(3)):""}</span>` : "");
+const remTag = o => o?.remDe ? ` <span class="chip vinc" title="${esc(remRefTxt(o))}">${o.remN?esc(o.remN)+"ª ":""}remessa · original #${esc(o.remDeNum||pvNumOf(o.remDe))}</span>`
+  : o?.rems?.length ? ` <span class="chip vinc" title="Pré-venda original: as remessas foram desmembradas dela e saem todas juntas">Original · ${o.rems.map(r=>`${r.n?r.n+"ª remessa":"remessa"} #${esc(r.num)}`).join(", ")}</span>` : "";
+/* Vínculo entre pré-vendas desmembradas (remessas e 1º envio): texto que aparece nos cards para saber qual é a original e qual remessa é cada uma */
+const remRefTxt = o => `${o.remN?o.remN+"ª ":""}remessa da pré-venda original #${o.remDeNum||pvNumOf(o.remDe)}: sai junto com a original`;
+const vincWhere = x => !x ? "" : x.status==="enviado" ? "já saiu" : x.colmeia && ["na_colmeia","pronto_envio","na_mesa"].includes(x.status) ? `colmeia ${x.colmeia.slice(3)}`
+  : ["encomenda","enc_pendente","desmembrar","analise_compras"].includes(x.status) ? "aguardando encomenda" : "situação: "+(statusInfo(x).t||"").split(" · ")[0].toLowerCase();
+function vincNote(o, cls=""){
+  if(!o) return "";
+  const by = id => ORDERS.find(x=>x.id===id);
+  let h="";
+  if(o.remDe){ const on=o.remDeNum||pvNumOf(o.remDe), og=by(o.remDe), sib=(og?.rems||[]).filter(r=>r.id!==o.id);
+    h=`Esta é a <b>${o.remN?esc(o.remN)+"ª ":""}remessa</b> da pré-venda original <b>#${esc(on)}</b>${og?` (${esc(vincWhere(og))})`:""}. ${String(o.remN)==="1"?"Leva os itens da loja":"Leva a parte da encomenda que chegou"}; o restante da encomenda continua na #${esc(on)}. Saem todas juntas.${sib.length?` Outras remessas: ${sib.map(r=>`<b>#${esc(r.num)}</b> (${r.n}ª${by(r.id)?" · "+esc(vincWhere(by(r.id))):""})`).join(", ")}.`:""}`; }
+  else if(o.rems?.length) h=`<b>Pré-venda original</b>, desmembrada em remessas: ${o.rems.map(r=>`<b>#${esc(r.num)}</b> (${r.n}ª remessa${by(r.id)?" · "+esc(vincWhere(by(r.id))):""})`).join(", ")}. Esta fica com o restante da encomenda (é a última remessa) e sai junto com elas.`;
+  else if(o.envio1De) h=`Este é o <b>1º envio</b> da pré-venda original <b>#${esc(o.envio1Num||pvNumOf(o.envio1De))}</b>${by(o.envio1De)?` (${esc(vincWhere(by(o.envio1De)))})`:""}: itens da loja. A encomenda continua na #${esc(o.envio1Num||pvNumOf(o.envio1De))} e sai no 2º envio.`;
+  else if(o.envio1) h=`<b>Pré-venda original</b> · o 1º envio (itens da loja) saiu como <b>#${esc(o.envio1.num)}</b>${by(o.envio1.id)?` (${esc(vincWhere(by(o.envio1.id)))})`:""}. Esta fica com a encomenda (2º envio).`;
+  else if(o.aguardaOutraPv && !cls.includes("noag")) h=`Aguarda a pré-venda da encomenda${o.outraPv?` <b>#${esc(pvNumOf(o.outraPv))}</b>`:""}: as duas saem juntas.`;
+  else if(juntarRef(o)){ const d=juntaDest(o); h=`Amarrada com a pré-venda <b>#${esc(juntarRef(o).num)}</b>${d?.colmeia?` (colmeia ${esc(d.colmeia.slice(3))})`:""}: guardar junto e sair junto.`; }
+  return h ? `<div class="vincnote ${esc(cls)}">${h}</div>` : "";
+}
+const envTag = o => remTag(o) + (o?.envio1De ? ` <span class="chip envtag" title="Pré-venda desmembrada da #${esc(o.envio1Num||"")}: itens da loja. A encomenda segue na #${esc(o.envio1Num||"")}.">Com Encomenda - 1° Envio</span> <span class="chip vinc">original #${esc(o.envio1Num||"")}</span>`
+  : o?.envio1 ? ` <span class="chip vinc" title="Pré-venda original desmembrada: o 1º envio saiu como #${esc(o.envio1.num)}">Original · 1º envio #${esc(o.envio1.num)}</span>` : "") + (juntarRef(o) ? ` <span class="chip enc" title="Na separação, guarde junto com a #${esc(juntarRef(o).num)} na colmeia dela">Juntar com #${esc(juntarRef(o).num)}${juntaDest(o)?" · "+esc(juntaDest(o).colmeia.slice(3)):""}</span>` : "");
 function parsePresale(raw){
   // raw: lista de textos de uma página, ou lista de páginas (PDF com mais de uma página)
   const pages = (Array.isArray(raw[0]) ? raw : [raw]).map(pg=>pg.filter(c=>c.s && c.s.trim()).map(c=>({s:c.s.trim(), x:c.x, y:c.y, w:c.w, cx:c.x+c.w/2})));
@@ -2343,7 +2362,7 @@ function renderHvOut(){
   const cm=o.colmeia.slice(3), ret=u.how!=="enviado", pend=hasEnc(o)&&!encArrived(o), items=o.items||[];
   app.innerHTML = `
     <header class="bar"><button class="back" id="back" aria-label="Voltar para Colmeias"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
-      <div class="grow"><h1>#${esc(o.num)} · ${ret?"retirada pelo cliente":"envio"}</h1><div class="sub">${esc(o.client)}${HV_TK && state.tk?.by?` · liberação de ${esc(state.tk.by)}`:""}</div></div></header>
+      <div class="grow"><h1>#${esc(o.num)} · ${ret?"retirada pelo cliente":"envio"}${envTag(o)}</h1><div class="sub">${esc(o.client)}${HV_TK && state.tk?.by?` · liberação de ${esc(state.tk.by)}`:""}</div></div></header>${vincNote(o)}
     <div class="phases"><div class="phase ${u.step==="hive"?"on":"ok"}"><span class="n">${u.step==="hive"?"1":"✓"}</span>Colmeia ${esc(cm)}</div><div class="phase ${u.step==="items"?"on":""}"><span class="n">2</span>Conferir itens</div></div>
     ${u.step==="hive" ? `<div class="product">
         <div class="eyebrow">Vá até a colmeia</div><div class="store-code">${esc(cm)}</div>
@@ -2393,7 +2412,7 @@ function asideHTML(){
       const pl=pickList(o), done=pl.filter(x=>r[x.i].status!=="pend").length;
       return `<div class="qcard">
         <div class="row"><span class="pvn">${esc(o.num)}${o.docType==="Condicional"?" · Condicional":""}${o.mode==="aguarda"&&o.colmeia?" · Colmeia "+esc(o.colmeia.slice(3)):""}</span><span class="chip ${st.c}">${st.t}</span></div>
-        <div class="cl">${esc(o.client)}</div>${urgBar(o)}${o.adj && o.adj.status==="pendente" ? `<div class="adjbar sm">Ajuste pendente na separação · ${esc(adjSummary(o.adj))}</div>` : o.adj && o.adj.status==="ok" && Date.now()-(o.adj.doneAt||0) < 24*3600e3 ? `<div class="adjbar sm ok">Ajuste da pré-venda concluído</div>` : ""}
+        <div class="cl">${esc(o.client)}</div>${vincNote(o,"sm")}${urgBar(o)}${o.adj && o.adj.status==="pendente" ? `<div class="adjbar sm">Ajuste pendente na separação · ${esc(adjSummary(o.adj))}</div>` : o.adj && o.adj.status==="ok" && Date.now()-(o.adj.doneAt||0) < 24*3600e3 ? `<div class="adjbar sm ok">Ajuste da pré-venda concluído</div>` : ""}
         ${o.status==="excluido"?`<div class="delnote">Excluído às ${fmtClock(o.deletedAt)}${USERS_NAME(o.deletedBy)} · motivo: ${esc(o.deleteReason||"")}</div>`:""}
         <div class="meta tnum"><span>${MODES[o.mode]?.t||""}</span>${pl.length?`<span>Separado ${done}/${pl.length} ref.</span>`:""}${(o.tray&&["separando","mesa"].includes(o.trayStatus))||bigOnMesa(o)&&o.trayStatus!=="livre"?`<span>${esc(spotsTxt(o))}</span>`:""}${falt.length?`<span style="color:var(--bad)">${falt.length} com falta</span>`:""}</div>
         <div class="meta tnum"><span>⏱ ${o.status==="excluido" ? `excluído ${fmtDur((o.deletedAt||0)-(o.createdAt||0))} após a integração` : finished(o)&&(o.atMesaAt||o.pickedAt) ? `picking em ${fmtDur((o.atMesaAt||o.pickedAt)-o.createdAt)}` : `${since(o.createdAt)} desde a integração`}</span>${o.status==="separando"&&o.startedAt?`<span>separando há ${since(o.startedAt)}</span>`:""}</div>
@@ -2565,7 +2584,7 @@ function renderCompras(){
     body = rows.length ? `${pgw.top}<div class="cpcard"><div class="cptwrap"><table class="cptab cpwait"><thead><tr><th>Previsão</th><th>Prazo</th><th>Pré-venda</th><th>Item</th><th class="r">Qtd</th><th>Fornecedor · pedido</th><th></th></tr></thead><tbody>
       ${pgw.items.map(x=>{ const pz=prazoInfo(x), links=x.compra?.links||[];
         return `<tr class="${pz?.c==="bad"?"late":""}"><td class="tnum">${prevOf(x)?fmtDate(prevOf(x)):"—"}</td><td>${pz?`<span class="chip ${pz.c}">${pz.t}</span>`:`<span class="muted-s">sem previsão</span>`}</td>
-          <td><b class="mono">#${esc(x.o.num)}</b><div class="muted-s">${esc(x.o.client)}</div>${late25Chip(x.o)}</td><td><span class="mono">${esc(x.code)}</span> ${esc(x.name)}</td><td class="r tnum">${compraQty(x)}${compraQty(x)<x.qtyEnc?`/${x.qtyEnc}`:""} pç</td>
+          <td><b class="mono">#${esc(x.o.num)}</b>${remTag(x.o)}<div class="muted-s">${esc(x.o.client)}</div>${late25Chip(x.o)}</td><td><span class="mono">${esc(x.code)}</span> ${esc(x.name)}</td><td class="r tnum">${compraQty(x)}${compraQty(x)<x.qtyEnc?`/${x.qtyEnc}`:""} pç</td>
           <td>${links.map(l=>{ const p=PURCHASES[l.pid]; return `<div>${esc(p?.forn||"Fornecedor")}${(l.ped||p?.num)?" · ped. "+esc(l.ped||p.num):""}</div>`; }).join("")}</td>
           <td class="r"><button class="mini" data-carr="${x.o.id}:${x.i}" data-v="1">Chegou</button></td></tr>`; }).join("")}</tbody></table></div></div>${pgw.pager}`
       : `<div class="empty">${q?"Nada encontrado para essa busca.":"Nenhum item encomendado aguardando chegada."}</div>`;
@@ -2673,7 +2692,7 @@ function decideAdjCard(o){
   const qs = state.dq[o.id] ||= Object.fromEntries(its.map(x=>[x.i, x.qtyDec]));
   const w=adjWhere(o), enc=its.reduce((s,x)=>s+(qs[x.i]??x.qtyDec),0), loja=its.reduce((s,x)=>s+x.qtyDec,0)-enc;
   return `<article class="cpcard dec" data-dec="${o.id}">
-    <div class="cphead"><b class="mono">#${esc(o.num)}</b><span class="chip urg">Para decidir · ajuste</span><span class="muted-s">Pedido já separado · ${esc(w.k==="envio"?"na área de envio":w.t.split(".")[0])}</span>${o.naLoja?`<span class="retirabar">CLIENTE NA LOJA</span>`:o.retira?`<span class="retirabar rb-green">RETIRA NA LOJA</span>`:""}</div>
+    <div class="cphead"><b class="mono">#${esc(o.num)}</b>${envTag(o)}<span class="chip urg">Para decidir · ajuste</span><span class="muted-s">Pedido já separado · ${esc(w.k==="envio"?"na área de envio":w.t.split(".")[0])}</span>${o.naLoja?`<span class="retirabar">CLIENTE NA LOJA</span>`:o.retira?`<span class="retirabar rb-green">RETIRA NA LOJA</span>`:""}</div>
     <div class="cpcli">${esc(o.client)}<small>${[o.seller?"Vendedor "+esc(o.seller):"", o.decAdj?.at?"ajustada há "+since(o.decAdj.at):""].filter(Boolean).join(" · ")}</small></div>
     <div class="cpnote">O Comercial ajustou a pré-venda com <b>Tem encomenda</b>. Decida só os itens novos (ou o aumento): o que encomendar e o que separar da loja. O que for da loja vai para ${o.colmeia?`a colmeia <b>${esc(o.colmeia.slice(3))}</b> do pedido`:"junto do pedido; se ficar alguma encomenda, o pedido inteiro é guardado numa colmeia livre"}.</div>
     <div class="cptwrap"><table class="cptab cpdec"><thead><tr><th>Código</th><th>Item</th><th class="r">Novo no ajuste</th><th class="r">Encomendar</th><th class="r">Da loja</th></tr></thead><tbody>
@@ -2713,7 +2732,7 @@ function decideCard(o){
   state.dq ||= {}; const qs = state.dq[o.id] ||= Object.fromEntries(o.items.map((it,i)=>[i, it.qtyEnc||0]));
   const pl=decidePlan(o, qs), sug = MODES[o.modeCom||o.mode]?.t || "";
   return `<article class="cpcard dec" data-dec="${o.id}">
-    <div class="cphead"><b class="mono">#${esc(o.num)}</b><span class="chip urg">Para decidir</span>${isEco(o)?`<span class="chip eco">${esc(o.origem||"Site")} · e-commerce</span>`:`<span class="muted-s">Comercial pediu: ${esc(sug)}</span>`}${o.naLoja?`<span class="retirabar">CLIENTE NA LOJA</span>`:o.retira?`<span class="retirabar rb-green">RETIRA NA LOJA</span>`:""}</div>
+    <div class="cphead"><b class="mono">#${esc(o.num)}</b>${envTag(o)}<span class="chip urg">Para decidir</span>${isEco(o)?`<span class="chip eco">${esc(o.origem||"Site")} · e-commerce</span>`:`<span class="muted-s">Comercial pediu: ${esc(sug)}</span>`}${o.naLoja?`<span class="retirabar">CLIENTE NA LOJA</span>`:o.retira?`<span class="retirabar rb-green">RETIRA NA LOJA</span>`:""}</div>
     <div class="cpcli">${esc(o.client)}<small>${[o.seller?"Vendedor "+esc(o.seller):"", o.date?esc(o.date):"", transpOf(o)?esc(transpOf(o)):"", "integrada há "+since(o.createdAt)].filter(Boolean).join(" · ")}</small></div>
     <div class="cptwrap"><table class="cptab cpdec"><thead><tr><th>Código</th><th>Item</th><th class="r">Vendido</th><th class="r">Encomendar</th><th class="r">Da loja</th><th>Previsão</th></tr></thead><tbody>
     ${o.items.map((it,i)=>{ const e=pl.items[i].qtyEnc; return `<tr><td class="mono">${esc(it.code)}</td><td>${esc(it.name)}${PRODUCTS[it.code]?.loc?`<div class="muted-s">${esc(fullLoc(PRODUCTS[it.code].loc))}</div>`:""}</td><td class="r tnum">${it.qty}</td>
@@ -2807,7 +2826,7 @@ function desmCard(o){
   const junto=desmKind(o)==="junto", E1=junto?"1ª remessa · loja":"1º envio · loja";
   const its=(o.items||[]), pc=its.reduce((s,it)=>s+loja(it),0), en=its.reduce((s,it)=>s+(+it.qtyEnc||0),0);
   return `<article class="cpcard dec">
-    <div class="cphead"><b class="mono">#${esc(o.num)}</b><span class="chip urg">Aguardando desmembramento</span><span class="muted-s">${!o.decidedAt && o.modeCom==="parcial" ? `Comercial pediu envio parcial${o.createdAt?" há "+since(o.createdAt):""}` : `Compras decidiu ${junto?"tudo junto":"envio parcial"}${o.decidedAt?" há "+since(o.decidedAt):""}`}</span>${o.naLoja?`<span class="retirabar">CLIENTE NA LOJA</span>`:o.retira?`<span class="retirabar rb-green">RETIRA NA LOJA</span>`:""}</div>
+    <div class="cphead"><b class="mono">#${esc(o.num)}</b>${envTag(o)}<span class="chip urg">Aguardando desmembramento</span><span class="muted-s">${!o.decidedAt && o.modeCom==="parcial" ? `Comercial pediu envio parcial${o.createdAt?" há "+since(o.createdAt):""}` : `Compras decidiu ${junto?"tudo junto":"envio parcial"}${o.decidedAt?" há "+since(o.decidedAt):""}`}</span>${o.naLoja?`<span class="retirabar">CLIENTE NA LOJA</span>`:o.retira?`<span class="retirabar rb-green">RETIRA NA LOJA</span>`:""}</div>
     <div class="cpcli">${esc(o.client)}<small>${[o.seller?"Vendedor "+esc(o.seller):"", transpOf(o)?esc(transpOf(o)):""].filter(Boolean).join(" · ")}</small></div>
     <div class="cpnote">Desmembre no sistema de vendas: a <b>pré-venda nova</b> leva os itens da loja (${junto?"1ª remessa":"1º envio"}) e a <b>#${esc(o.num)}</b> fica com a encomenda. Depois importe aqui o PDF da pré-venda nova: o sistema confere os itens e manda ela para a separação${junto?". Ela é guardada na colmeia e espera a encomenda: sai tudo junto":""}.</div>
     <div class="cptwrap"><table class="cptab"><thead><tr><th>Código</th><th>Item</th><th class="r">Vendido</th><th class="r">${E1}</th><th class="r">Encomenda · #${esc(o.num)}</th></tr></thead><tbody>
@@ -2943,7 +2962,7 @@ function compraCard(o, closed){
   return `<article class="cpcard">
     <div class="cphead"><b class="mono">#${esc(o.num)}</b>${envTag(o)}${isEco(o)?`<span class="chip eco">${esc(o.origem||"Site")} · e-commerce</span>`:""}<span class="chip ${k.c}">${k.t}</span>${closed?"":late25Chip(o)}${where}${o.naLoja?`<span class="retirabar">CLIENTE NA LOJA</span>`:o.retira?`<span class="retirabar rb-green">RETIRA NA LOJA</span>`:""}</div>
     <div class="cpcli">${esc(o.client)}<small>${[o.seller?"Vendedor "+esc(o.seller):"", o.date?esc(o.date):"", transpOf(o)?esc(transpOf(o)):""].filter(Boolean).join(" · ")}</small></div>
-    <div class="cpnote">${esc(k.d)}${pick.length?` · ${pick.length} ref. de pronta entrega`:""}</div>
+    <div class="cpnote">${esc(k.d)}${pick.length?` · ${pick.length} ref. de pronta entrega`:""}</div>${vincNote(o)}
     ${(()=>{ // todos os itens da pré-venda: encomenda primeiro; mais de 2 produtos → "ver todos"
       const all=[...its, ...(o.items||[]).map((it,i)=>({...it,i})).filter(x=>!(x.qtyEnc>0))], open=(state.cpExp||[]).includes(o.id), hid=all.length>2 ? all.length-2 : 0;
       return `<div class="cptwrap xpbox${open?" xopen":""}"><table class="cptab cpitems"><thead><tr><th>Código</th><th>Item</th><th class="r">Quantidade</th><th class="r">Quant. encomenda</th><th>Previsão</th><th>Situação</th><th></th></tr></thead><tbody>
@@ -3279,7 +3298,7 @@ function renderHvPlace(){
   if(!o || (!mv && o.status!=="aguarda_colmeia") || (mv && !o.colmeia)){ if(o && !mv && o.colmeia) toast(`#${o.num} já está na colmeia ${o.colmeia.slice(3)}`); return endHvView(); }
   const n=(o.items||[]).reduce((s,it)=>s+(it.qty||0),0), why=(o.hvNext||o.status)==="pronto_envio" ? "Cliente vai retirar" : "Aguardando encomenda";
   app.innerHTML=`<div class="pickbar"><button class="back" id="back" aria-label="Voltar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <div class="grow"><h1>#${esc(o.num)}</h1><div class="sub">${esc(o.client)}</div></div></div>
+    <div class="grow"><h1>#${esc(o.num)}${envTag(o)}</h1><div class="sub">${esc(o.client)}</div></div></div>
     <div class="traystep hvplace">
       <div class="eyebrow">${mv?"Mudar de colmeia":"Guardar na colmeia"}</div>
       <h2>${mv?`Bipe a nova colmeia`:`Bipe a colmeia`}</h2>
@@ -3323,7 +3342,7 @@ function openHivePopup(c){
   const ov=document.createElement("div"); ov.className="modal"; document.body.appendChild(ov); scanbar.hidden=true;
   const close=()=>{ ov.remove(); render(); };
   ov.innerHTML=`<div class="mbox" role="dialog" aria-modal="true" aria-label="Colmeia ${esc(c.slice(3))}"><h2>Colmeia ${esc(c.slice(3))}${here.length>1?` · ${here.length} pré-vendas`:""}</h2>
-    ${here.length ? here.map(o=>{ const st=statusInfo(o), n=(o.items||[]).reduce((s,it)=>s+(it.qty||0),0); return `<div class="hvpop"><div><b class="mono">#${esc(o.num)}</b> · ${esc(o.client)}</div>${o.aguardaOutraPv?`<div class="chip enc" style="margin:4px 0">Aguardando a pré-venda da encomenda${o.outraPv?" "+esc(o.outraPv):""}</div>`:""}<small>${esc(st.t)} · ${n} pç${o.storedAt?` · guardado ${fmtClock(o.storedAt)}`:""}</small>
+    ${here.length ? here.map(o=>{ const st=statusInfo(o), n=(o.items||[]).reduce((s,it)=>s+(it.qty||0),0); return `<div class="hvpop"><div><b class="mono">#${esc(o.num)}</b> · ${esc(o.client)}</div>${vincNote(o,"sm noag")}${o.aguardaOutraPv?`<div class="chip enc" style="margin:4px 0">Aguardando a pré-venda da encomenda${o.outraPv?" "+esc(o.outraPv):""}</div>`:""}<small>${esc(st.t)} · ${n} pç${o.storedAt?` · guardado ${fmtClock(o.storedAt)}`:""}</small>
       ${(o.items||[]).length ? `<div class="hvpopit"><div class="eyebrow">Itens da pré-venda · ${(o.items||[]).length}</div><div class="hvitems">${o.items.map(it=>hvItemHTML(o,it,false)).join("")}</div></div>` : `<div class="muted-s" style="margin-top:6px">Pedido cadastrado sem itens${o.obs?" · "+esc(o.obs):""}.</div>`}
       ${canHiveMove()?`<button class="btn primary" data-hvmv="${esc(o.id)}" style="margin-top:10px;width:100%">Alterar colmeia</button>`:""}</div>`; }).join("")
       : `<p>Colmeia livre.</p>`}
@@ -4272,7 +4291,7 @@ function xpToggle(box, btn, open){
 function hiveListHTML(hive, pgKey, pgSize){
   const pend=hvPendList();
   return `${pend.length ? `<div class="hvpend"><div class="eyebrow">Aguardando colmeia · ${pend.length}</div><small class="muted-s">Pré-vendas salvas que ainda não foram bipadas numa colmeia.</small>
-    ${pend.map(o=>`<div class="hvpendi"><span class="grow"><b class="mono">#${esc(o.num)}</b> ${esc(o.client)}<small>${o.hvNext==="pronto_envio"?"Cliente vai retirar":"Aguardando encomenda"} · salva há ${since(o.createdAt)}</small></span>${canHiveStore()?`<button class="btn primary sm" data-hvloc="${esc(o.id)}">Bipar colmeia</button>`:""}</div>`).join("")}</div>` : ""}
+    ${pend.map(o=>`<div class="hvpendi"><span class="grow"><b class="mono">#${esc(o.num)}</b>${envTag(o)} ${esc(o.client)}<small>${o.hvNext==="pronto_envio"?"Cliente vai retirar":"Aguardando encomenda"} · salva há ${since(o.createdAt)}</small></span>${canHiveStore()?`<button class="btn primary sm" data-hvloc="${esc(o.id)}">Bipar colmeia</button>`:""}</div>`).join("")}</div>` : ""}
   <div class="hvsearch"><input class="tin" id="hvQ" type="search" placeholder="Pré-venda, cliente, SKU ou produto" value="${esc(state.hvQ||"")}" autocomplete="off"></div>
       ${(()=>{ const q=hvNorm(state.hvQ).trim(), toks=q?q.split(/\s+/):[];
         const list = toks.length ? hive.filter(o=>fz(hvHay(o), q)) : hive;
@@ -4284,7 +4303,7 @@ function hiveListHTML(hive, pgKey, pgSize){
         const hitIt = toks.length ? items.map((it,i)=>fz([it.code,it.name,it.ean].join(" "), q)?i:-1).filter(i=>i>=0) : [];
         const head = hvNorm([o.num,o.client].join(" ")), open = (state.hvExp||[]).includes(o.id) || (hitIt.length>0 && !fz(head, q) && !(state.hvClosed||[]).includes(o.id));
         const stale = staleOrders().includes(o);
-        return `<div class="li sep hvli ${stale?"stale":""}" style="cursor:default"><span class="lc tnum">${esc((o.colmeia||"—").replace(/^CM-/,""))}</span><span class="ln">#${esc(o.num)} · ${esc(o.client)}${stale?` <button class="chip bad stchip" data-stchk="${esc(o.colmeia)}" title="Conferir se o pedido ainda está na colmeia">Parado há ${staleAge(o)} dias · conferir</button>`:""}<small>${heldPartial(o) ? `<b>Aguardando o restante da encomenda</b> · ${encStoredQty(o)} pç guardada(s) aqui · faltam ${encRestQty(o)} pç` : o.status==="pronto_envio" ? `<b class="ok-t">${o.mode==="aguarda"||o.fase2?"Encomenda chegou · pronto":"Pronto"} para ${o.retira||o.naLoja?"o cliente retirar":"enviar"}</b>${transpOf(o)&&!(o.retira||o.naLoja)?" · "+esc(transpOf(o)):""}` : o.aguardaOutraPv?`<b>Aguardando a pré-venda da encomenda${o.outraPv?" "+esc(o.outraPv):""}</b>`:o.hiveManual && !enc.length?`Cadastrada na colmeia${o.obs?" · "+esc(o.obs):""}`:`${enc.reduce((s,i)=>s+i.qtyEnc,0)} pç sob encomenda${eta?" · chega "+fmtDate(eta):""}`}</small>${items.length?xpBtn(`data-hvexp="${esc(o.id)}"`, open, `Ver itens da pré-venda (${items.length})`, "Ocultar itens"):""}${hasRole("admin")?`<button type="button" class="lnk hvedbtn" data-hved="${esc(o.id)}">Editar itens</button>`:""}</span>
+        return `<div class="li sep hvli ${stale?"stale":""}" style="cursor:default"><span class="lc tnum">${esc((o.colmeia||"—").replace(/^CM-/,""))}</span><span class="ln">#${esc(o.num)} · ${esc(o.client)}${stale?` <button class="chip bad stchip" data-stchk="${esc(o.colmeia)}" title="Conferir se o pedido ainda está na colmeia">Parado há ${staleAge(o)} dias · conferir</button>`:""}<small>${heldPartial(o) ? `<b>Aguardando o restante da encomenda</b> · ${encStoredQty(o)} pç guardada(s) aqui · faltam ${encRestQty(o)} pç` : o.status==="pronto_envio" ? `<b class="ok-t">${o.mode==="aguarda"||o.fase2?"Encomenda chegou · pronto":"Pronto"} para ${o.retira||o.naLoja?"o cliente retirar":"enviar"}</b>${transpOf(o)&&!(o.retira||o.naLoja)?" · "+esc(transpOf(o)):""}` : o.aguardaOutraPv?`<b>Aguardando a pré-venda da encomenda${o.outraPv?" "+esc(o.outraPv):""}</b>`:remAguarda(o)&&!enc.length?`<b>Remessa guardada · aguardando o resto da encomenda</b>`:o.hiveManual && !enc.length?`Cadastrada na colmeia${o.obs?" · "+esc(o.obs):""}`:`${enc.reduce((s,i)=>s+i.qtyEnc,0)} pç sob encomenda${eta?" · chega "+fmtDate(eta):""}`}</small>${vincNote(o,"sm noag")}${items.length?xpBtn(`data-hvexp="${esc(o.id)}"`, open, `Ver itens da pré-venda (${items.length})`, "Ocultar itens"):""}${hasRole("admin")?`<button type="button" class="lnk hvedbtn" data-hved="${esc(o.id)}">Editar itens</button>`:""}</span>
           ${o.status==="na_mesa" && (can("mesa")||can("coleta")) ? `<button class="mini" data-hive="${esc(o.id)}">Guardar</button>`
           : (o.status==="pronto_envio" || o.status==="na_colmeia") && canHvOut() ? `<span class="hvact">${o.status==="na_colmeia"?`<span class="chip enc">Aguardando encomenda</span>`:""}<button class="mini" data-hsai="${esc(o.id)}:retirou" data-pend="${hasEnc(o)&&!encArrived(o)?1:""}">Cliente irá retirar</button><button class="mini" data-hsai="${esc(o.id)}:enviado" data-pend="${hasEnc(o)&&!encArrived(o)?1:""}">Enviar</button></span>`
           : `<span class="chip enc">${o.status==="pronto_envio"?"Pronto":"Aguardando encomenda"}</span>`}
@@ -4377,7 +4396,7 @@ function renderOrders(){
     ${(()=>{ const aq=VIS.filter(adjReady).filter(o=>canal==="ecommerce" ? isEco(o) : !isEco(o)); if(!aq.length) return "";
       return `<div class="section"><div class="eyebrow">Ajustes de pré-venda · ${aq.length}</div><div class="qgrid">${aq.map(o=>`<button class="order urgent adjord" data-adj="${esc(o.id)}" ${can("coleta")?"":"disabled"}>
         <div class="adjbar">AJUSTE DE PRÉ-VENDA</div>
-        <div class="row"><span class="pvn">#${esc(o.num)}</span><span class="chip urg">${esc(adjSummary(o.adj))}</span></div>
+        <div class="row"><span class="pvn">#${esc(o.num)}${envTag(o)}</span><span class="chip urg">${esc(adjSummary(o.adj))}</span></div>
         <div class="cl">${esc(o.client)}</div><div class="meta"><span>${esc(adjW(o).t.split(".")[0])}</span></div></button>`).join("")}</div></div>`; })()}
     <div class="section"><div class="eyebrow">Fila de separação</div>${pgQ.top}
       ${queue.length ? `<div class="qgrid">` + pgQ.items.map(o=>{
@@ -4394,7 +4413,7 @@ function renderOrders(){
         </button>${acts?`<div class="ord-acts">${hasRole("admin")?`<button class="icbtn" data-qedit="${esc(o.id)}" aria-label="Trocar separador ou canal" title="Trocar separador ou canal">${ICON_EDIT}</button>`:""}${can("coleta")&&o.status==="separando"?`<button class="icbtn" data-restart="${esc(o.id)}" aria-label="Reiniciar separação" title="Reiniciar separação">${ICON_RESTART}</button>`:""}${can("coleta")?`<button class="icbtn del" data-delord="${esc(o.id)}" aria-label="Excluir separação" title="Excluir separação">${ICON_TRASH}</button>`:""}</div>`:""}</div>`;}).join("") + `</div>` + pgQ.pager : `<div class="empty">Nenhum pedido aguardando separação.</div>`}
     </div>
     ${parked.length?`<div class="section"><div class="eyebrow">Separados · com bandeja ou mesa · ${parked.length}</div>${pgP.top}<div class="list" style="margin-top:0">${pgP.items.map(o=>
-      `<div class="li sep" style="cursor:default"><span class="lc tnum">${esc(o.tray)}</span><span class="ln">#${esc(o.num)} · ${esc(o.client)}<small>${o.mode==="aguarda"?"Vai para a colmeia "+esc(o.colmeia||""):"Mesa"}${bigOnMesa(o)?" · itens grandes na "+bigSpots(o).map(mesaName).join(", "):""}</small></span>${can("coleta")||can("mesa") ? `<button class="mini" data-free="${esc(o.id)}">${isShared(o.tray)?"Liberar "+spotName(o.tray):bigOnMesa(o)?"Liberar bandeja e mesa":"Liberar bandeja"}</button>` : ""}</div>`).join("")}</div>${pgP.pager}</div>`:""}`;
+      `<div class="li sep" style="cursor:default"><span class="lc tnum">${esc(o.tray)}</span><span class="ln">#${esc(o.num)}${envTag(o)} · ${esc(o.client)}<small>${o.mode==="aguarda"?"Vai para a colmeia "+esc(o.colmeia||""):"Mesa"}${bigOnMesa(o)?" · itens grandes na "+bigSpots(o).map(mesaName).join(", "):""}</small></span>${can("coleta")||can("mesa") ? `<button class="mini" data-free="${esc(o.id)}">${isShared(o.tray)?"Liberar "+spotName(o.tray):bigOnMesa(o)?"Liberar bandeja e mesa":"Liberar bandeja"}</button>` : ""}</div>`).join("")}</div>${pgP.pager}</div>`:""}`;
   } else if(tab==="colmeias"){
     body = `
     <div class="hivebar">${can("coleta")||can("mesa")||can("colmeia")?`<button class="btn primary" id="hiveNew">+ Novo pedido na colmeia</button>`:""}${hasRole("admin","supervisor","estoque")?`<button class="mini" id="hiveDim">Tamanho da grade · ${HIVE_DIM.cols} colunas × ${HIVE_DIM.rows} linhas</button>`:""}</div>
@@ -5487,7 +5506,7 @@ function renderPick(){
   const done = pl.filter(x=>r[x.i].status!=="pend").length;
   app.innerHTML = `
     <header class="bar pickbar">${BACK_BTN}
-      <div class="grow"><h1>#${esc(o.num)}</h1></div>
+      <div class="grow"><h1>#${esc(o.num)}${envTag(o)}</h1></div>
       ${state.lote && loteMatch(o) ? `<button class="back skipbtn" id="skipPick" aria-label="Pular este pedido do lote" title="Pular pedido (lote)">${ICON_SKIP}</button>` : ""}
       <button class="back" id="restartPick" aria-label="Reiniciar separação" title="Reiniciar separação">${ICON_RESTART}</button>
       <button class="back del" id="deletePick" aria-label="Excluir separação" title="Excluir separação">${ICON_TRASH}</button>
@@ -5597,7 +5616,7 @@ function renderStore(){
   const o = ORDERS.find(x=>x.id===state.oid); if(!o){ state.view="orders"; return render(); }
   const r=res(o), pl=pickList(o), got=pl.reduce((s,x)=>s+r[x.i].got,0), need=pl.reduce((s,x)=>s+x.need,0);
   app.innerHTML = `
-    <header class="bar">${BACK_BTN}<div class="grow"><h1>#${esc(o.num)}</h1><div class="sub">${esc(o.client)}</div></div></header>
+    <header class="bar">${BACK_BTN}<div class="grow"><h1>#${esc(o.num)}${envTag(o)}</h1><div class="sub">${esc(o.client)}</div></div></header>
     <div class="phases"><div class="phase ok"><span class="n">✓</span>${o.trayStatus==="lavagem"?"Bandeja "+esc(o.tray||"")+" na mesa":"Picking finalizado na mesa"}</div><div class="phase on"><span class="n">→</span>Guardar na colmeia</div></div>
     <div class="product">
       <div class="eyebrow">${o.fase2 && o.encParcial ? "Parte da encomenda chegou · leve para a colmeia" : o.fase2 ? "Encomenda chegou · leve para a colmeia" : "Leve as peças para a colmeia"}</div>
@@ -5654,7 +5673,7 @@ function renderCmOut(){
   const o = ORDERS.find(x=>x.id===state.oid); if(!o || !o.colmeia){ state.view="orders"; return render(); }
   const cm=o.colmeia.slice(3), its=cmPecas(o), r=res(o), pl=pickList(o), got=pl.reduce((s,x)=>s+(+r[x.i]?.got||0),0);
   app.innerHTML = `
-    <header class="bar">${BACK_BTN}<div class="grow"><h1>#${esc(o.num)}</h1><div class="sub">${esc(o.client)}</div></div><span class="timer" title="Tempo de picking">⏱ ${since(o.startedAt)}</span></header>
+    <header class="bar">${BACK_BTN}<div class="grow"><h1>#${esc(o.num)}${envTag(o)}</h1><div class="sub">${esc(o.client)}</div></div><span class="timer" title="Tempo de picking">⏱ ${since(o.startedAt)}</span></header>
     <div class="phases"><div class="phase ok"><span class="n">✓</span>Encomenda coletada · ${got} pç</div><div class="phase on"><span class="n">→</span>Buscar na colmeia ${esc(cm)}</div></div>
     <div class="product">
       <div class="eyebrow">Este pedido tem peças guardadas na colmeia</div>
@@ -5752,7 +5771,7 @@ function renderDone(){
   const pickMs = (o.pickedAt||Date.now())-(o.startedAt||o.pickedAt||Date.now()), leadMs=(o.pickedAt||Date.now())-(o.createdAt||Date.now());
   const stored = !!o.colmeia && !!o.storedAt && ["pronto_envio","na_colmeia"].includes(o.status); // acabou de guardar na colmeia
   app.innerHTML = `
-    <header class="bar">${BACK_BTN}<div class="grow"><h1>#${esc(o.num)}</h1><div class="sub">${esc(o.client)}</div></div></header>
+    <header class="bar">${BACK_BTN}<div class="grow"><h1>#${esc(o.num)}${envTag(o)}</h1><div class="sub">${esc(o.client)}</div></div></header>
     <div class="done">
       <div class="big"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
       <h2>${o.semPecas ? "Nenhuma peça coletada" : o.conferidoLocal ? (o.handedAt ? "Entregue ao vendedor" : "Conferido no local") : o.trayStatus==="lavagem" ? "Separação concluída" : stored ? "Guardado na colmeia "+esc(o.colmeia.slice(3)) : "Picking finalizado na mesa"}</h2>
@@ -6264,7 +6283,7 @@ function renderTray(){
   const o = ORDERS.find(x=>x.id===state.oid); if(!o){ state.view="orders"; return render(); }
   const free = TRAYS.find(t=>!trayBusy(t, o.id));
   app.innerHTML = `
-    <header class="bar">${BACK_BTN}<div class="grow"><h1>#${esc(o.num)}</h1><div class="sub">${esc(o.client)} · ${MODES[o.mode].t.toLowerCase()}</div></div></header>
+    <header class="bar">${BACK_BTN}<div class="grow"><h1>#${esc(o.num)}${envTag(o)}</h1><div class="sub">${esc(o.client)} · ${MODES[o.mode].t.toLowerCase()}</div></div></header>
     <div class="phases three"><div class="phase on"><span class="n">1</span>Bandeja</div><div class="phase"><span class="n">2</span>Coleta</div><div class="phase"><span class="n">3</span>Mesa</div></div>
     <div class="product">
       <div class="eyebrow">Antes de começar</div>
@@ -6311,7 +6330,7 @@ function renderMesa(){
     <div class="product">
       <div class="instr">${ICON_SCAN}<div>Quando o pedido chegar na mesa, toque em <b>Receber</b>${washing.some(o=>o.trayStatus==="lavagem")?" ou bipe a bandeja":""}.</div></div>
       <div class="eyebrow">A caminho da mesa · ${washing.length}</div>
-      ${toHive.length?`<div class="eyebrow">Na mesa · guardar na colmeia · ${toHive.length}</div><div class="list" style="margin-top:0">${toHive.map(o=>`<div class="li" style="cursor:default"><span class="lc tnum">${o.colmeia?esc(o.colmeia.slice(3)):"—"}</span><span class="ln">#${esc(o.num)} · ${esc(o.client)}</span><button class="mini" data-hive="${esc(o.id)}">Guardar</button></div>`).join("")}</div>`:""}
+      ${toHive.length?`<div class="eyebrow">Na mesa · guardar na colmeia · ${toHive.length}</div><div class="list" style="margin-top:0">${toHive.map(o=>`<div class="li" style="cursor:default"><span class="lc tnum">${o.colmeia?esc(o.colmeia.slice(3)):"—"}</span><span class="ln">#${esc(o.num)}${envTag(o)} · ${esc(o.client)}</span><button class="mini" data-hive="${esc(o.id)}">Guardar</button></div>`).join("")}</div>`:""}
       ${washing.length?`<div class="list" style="margin-top:0">${washing.map(o=>`<div class="li" style="cursor:default"><span class="lc tnum">${o.trayStatus==="lavagem"?esc(o.tray):"#"+esc(o.num)}</span><span class="ln">${o.trayStatus==="lavagem"?"#"+esc(o.num)+" · ":""}${esc(o.client)}</span><button class="mini" data-recv="${esc(o.id)}">Receber</button></div>`).join("")}</div>`:`<div class="empty">Nenhum pedido a caminho da mesa.</div>`}
     </div>`;
   document.getElementById("back").onclick = ()=>{ state.view="orders"; state.mesaLast=null; state.mesaListOk=true; render(); };
@@ -6327,7 +6346,7 @@ function mesaCard(o){
     : `Conferir e embalar para <b>envio ao cliente</b>.`;
   return `<div class="product" style="border-color:var(--ok)">
     <div class="locok"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>${o.tray&&o.trayStatus==="livre"?`Bandeja <b>${esc(o.tray)}</b> recebida e liberada`:`Pedido recebido na mesa`}</div>
-    <div><div class="name">#${esc(o.num)} · ${esc(o.client)}</div><div class="ids">${esc(o.city)} · ${esc(o.obs)}</div></div>
+    <div><div class="name">#${esc(o.num)}${envTag(o)} · ${esc(o.client)}</div><div class="ids">${esc(o.city)} · ${esc(o.obs)}</div></div>
     <div class="want">${dest}</div>
     <details><summary class="eyebrow" style="cursor:pointer">Tempos do pedido</summary>${timelineHTML(o)}</details>
     <div class="list" style="margin-top:0">${pl.map(x=>`<div class="li" style="cursor:default"><span class="st ${r[x.i].status}">${r[x.i].status==="ok"?"✓":r[x.i].got}</span><span class="ln">${esc(x.name)}</span><span class="tnum">${r[x.i].got}/${x.need}</span></div>`).join("")}</div>
@@ -8195,7 +8214,7 @@ function gErros(){
 }
 function gOrderModal(o){
   const ov=document.createElement("div"); ov.className="modal"; const st=statusInfo(o), r=res(o);
-  ov.innerHTML=`<div class="mbox gmodal" role="dialog" aria-modal="true" aria-label="Pedido ${esc(o.num)}"><h2>#${esc(o.num)} · ${esc(o.client||"")}</h2>
+  ov.innerHTML=`<div class="mbox gmodal" role="dialog" aria-modal="true" aria-label="Pedido ${esc(o.num)}"><h2>#${esc(o.num)} · ${esc(o.client||"")}</h2>${vincNote(o)}
     <p><span class="chip ${st.c||""}">${esc(st.t)}</span> ${isEco(o)?"E-commerce":"Pré-venda"}${o.seller?` · ${esc(o.seller)}`:""}${o.colmeia?` · colmeia ${esc(o.colmeia.slice(3))}`:""}</p>
     ${bipItemsHTML(o)}<div class="eyebrow" style="margin-top:12px">Linha do tempo</div>${timelineHTML(o)}
     <div class="mact"><button class="btn primary" id="gmClose">Fechar</button></div></div>`;
@@ -8483,7 +8502,7 @@ function renderAdjust(){
       <button class="btn primary" id="ajDone">Ajuste concluído</button></div>`;
   app.innerHTML = `
     <header class="bar"><button class="back" id="back" aria-label="Voltar para a fila"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
-      <div class="grow"><h1>#${esc(o.num)} · ajuste</h1><div class="sub">${esc(o.client)}</div></div><span class="badge tnum">${doneN}/${tasks.length}</span></header>
+      <div class="grow"><h1>#${esc(o.num)} · ajuste${envTag(o)}</h1><div class="sub">${esc(o.client)}</div></div><span class="badge tnum">${doneN}/${tasks.length}</span></header>
     <div class="adjbar">AJUSTE DE PRÉ-VENDA · o Comercial refez a pré-venda</div>
     <div class="phases ph3">${ph("find",1,"Achar o pedido")}${ph("tasks",2,"Retirar / coletar")}${ph("back",3,"Devolver")}</div>
     ${main}
