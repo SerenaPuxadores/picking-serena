@@ -2,7 +2,7 @@
 
 Base de conhecimento do assistente **Lucas**. Descreve como o sistema funciona hoje, tela por tela e passo a passo. Sempre que uma atualização for publicada, este manual é atualizado junto.
 
-Última atualização: 02/12/2026 (vínculo das pré-vendas desmembradas: "#X - Original" e "#Y - 1° Remessa", com a saída de cada remessa).
+Última atualização: 04/12/2026 (Compras: botão **Imprimir relatório** com as pré-vendas aguardando encomenda).
 
 ---
 
