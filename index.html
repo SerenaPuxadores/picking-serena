@@ -7530,6 +7530,11 @@ function renderUsuarios(){
         <h3>Pedido parado na colmeia</h3>
         <p class="hint">Pedido pronto (aguardando o cliente retirar ou o envio) que está na colmeia há mais tempo que isto aparece na TV com aviso de voz a cada 5 minutos, até alguém bipar a colmeia e confirmar se ele ainda está lá. Use 0 para desligar.</p>
         <div class="cfgrow"><label>Avisar depois de <input class="tin mono" id="cfgStale" type="number" min="0" max="60" value="${CONFIG.staleDays??7}" style="width:80px"> dias</label><span class="hint">${staleOrders().length} pedido(s) parado(s) agora</span></div>
+        <h3>Painel da expedição (TV)</h3>
+        <p class="hint">A fila da separação por canal (o mesmo de <a href="/#tv" target="_blank" rel="noopener"><b>/#tv</b></a>), com som de pedido novo e aviso de voz. Para a TV Box abrir direto, sem usuário e senha, use o <b>link sem login</b>: ele entra com a conta <b>Painel TV · Expedição</b>, que só exibe a fila. Toque na tela uma vez para liberar o som.</p>
+        <div class="srlink"><b>Link sem login</b> <span class="hint">para a TV Box abrir direto no painel da expedição.</span>
+          <div class="cfgrow"><input class="tin mono" id="cfgTvLink" readonly placeholder="Toque em Gerar link" value="${esc(state.tvLink||"")}" style="flex:1;min-width:0"><button class="mini" id="cfgTvLinkBtn">${state.tvLink?"Copiar":"Gerar link"}</button>${state.tvLink?`<button class="mini" id="cfgTvRot">${state.tvRot?"Toque de novo para trocar":"Trocar link"}</button>`:""}</div>
+          <span class="hint">Trocar o link desativa o anterior (use se ele vazar). A TV que já entrou continua até sair ou até alguém desativar a conta Painel TV.</span></div>
         <h3>Painel do showroom</h3>
         <p class="hint">Monitor da loja: mostra os pedidos de <b>cliente na loja</b> aguardando e em separação, com a barra de progresso conforme o separador bipa. Quando o pedido fica pronto, toca uma campainha para o vendedor buscar na expedição. Sem pedidos, mostra as <b>vendas de hoje ao vivo</b> do Painel de Envios ou passa os vídeos abaixo em ordem aleatória (escolha abaixo). Abra <a href="/#showroom" target="_blank" rel="noopener"><b>/#showroom</b></a> (ou <a href="#showroom">ver aqui</a>) no monitor (com login de um usuário Painel TV, ou sem login pelo <b>link sem login</b> abaixo) e toque na tela uma vez para liberar o som.</p>
         <div class="srlink"><b>Link sem login</b> <span class="hint">para o monitor da loja abrir direto, sem usuário e senha. Mostra só o painel.</span>
@@ -7600,6 +7605,11 @@ function renderUsuarios(){
     CONFIG={...CONFIG, binStacks:a}; if(cfgDoc) queueWrite("cfg", ()=>cfgDoc.set(cfgData())); toast("Estantes atualizadas"); render(); };
   document.getElementById("cfgBinStk").onchange=binCfg;
   const srSave=()=>{ if(srDoc) queueWrite("cfg-sr", ()=>srDoc.set(JSON.parse(JSON.stringify(SRCFG)))); };
+  { const lb=document.getElementById("cfgTvLinkBtn"), rot=document.getElementById("cfgTvRot");
+    const mk=async r=>{ try{ const k=await window.psTvLink.link(r); state.tvLink=location.origin+location.pathname+"#tv="+k; state.tvRot=false; render(); toast(r?"Link trocado · o anterior parou de funcionar":"Link gerado"); }catch(e){ toast("Não consegui gerar o link: "+(e.message||e)); } };
+    if(lb) lb.onclick=async()=>{ if(!state.tvLink) return mk(false); const t=document.getElementById("cfgTvLink");
+      try{ await navigator.clipboard.writeText(state.tvLink); toast("Link copiado"); }catch(e){ t.select(); toast("Selecione e copie o link"); } };
+    if(rot) rot.onclick=()=>{ if(!state.tvRot){ state.tvRot=true; render(); setTimeout(()=>{ if(state.tvRot){ state.tvRot=false; render(); } }, 4000); return; } mk(true); }; }
   { const lb=document.getElementById("cfgSrLinkBtn"), rot=document.getElementById("cfgSrRot");
     const mk=async r=>{ try{ const k=await window.psShowroom.link(r); state.srLink=location.origin+location.pathname+"#showroom="+k; state.srRot=false; render(); toast(r?"Link trocado · o anterior parou de funcionar":"Link gerado"); }catch(e){ toast("Não consegui gerar o link: "+(e.message||e)); } };
     if(lb) lb.onclick=async()=>{ if(!state.srLink) return mk(false); const t=document.getElementById("cfgSrLink");
