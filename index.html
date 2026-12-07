@@ -5181,6 +5181,15 @@ function srBell(){ try{ unlockAudio(); const c=audioCtx; if(!c) return; const t0
   [[0,659.3],[.55,523.3],[1.7,659.3],[2.25,523.3]].forEach(([dt,f])=>{ [1,2.76,5.4].forEach((h,j)=>{ const o=c.createOscillator(), g=c.createGain(); o.type="sine"; o.frequency.value=f*h;
     const a=[.5,.16,.06][j]; g.gain.setValueAtTime(.0001,t0+dt); g.gain.exponentialRampToValueAtTime(a,t0+dt+.01); g.gain.exponentialRampToValueAtTime(.0001,t0+dt+1.6-j*.4);
     o.connect(g); g.connect(c.destination); o.start(t0+dt); o.stop(t0+dt+1.7); }); }); }catch(e){} }
+/* venda nova na tela de vendas ao vivo (iframe do Painel de Envios): toca um arpejo curto, diferente da campainha */
+function srVendaSom(){ try{ unlockAudio(); const c=audioCtx; if(!c) return; const t0=c.currentTime+.05;
+  [[0,659.3],[.12,784],[.24,1046.5],[.42,1318.5]].forEach(([dt,f])=>{ [1,2.01].forEach((h,j)=>{ const o=c.createOscillator(), g=c.createGain(); o.type=j?"sine":"triangle"; o.frequency.value=f*h;
+    g.gain.setValueAtTime(.0001,t0+dt); g.gain.exponentialRampToValueAtTime(j?.06:.32,t0+dt+.01); g.gain.exponentialRampToValueAtTime(.0001,t0+dt+(dt>.4?1.4:.5));
+    o.connect(g); g.connect(c.destination); o.start(t0+dt); o.stop(t0+dt+1.5); }); }); }catch(e){} }
+window.addEventListener("message", ev=>{ const vf=document.getElementById("srVendas");
+  if(!IS_SHOWROOM || !vf || ev.source!==vf.contentWindow || ev.data?.type!=="serena:nova-venda") return;
+  try{ if(ev.origin!==new URL(srVendasUrl()).origin) return; }catch(e){ return; }
+  srVendaSom(); });
 function srCheckReady(ready){
   [...ready].reverse().forEach(o=>{ const k=o.id+":"+o.pickedAt; if(SR.ready.has(k)) return; SR.ready.add(k); if(o.pickedAt > SR.boot-60000) (SR.pop ||= []).push(o); });
   srPopNext(); }
@@ -5228,7 +5237,7 @@ function renderShowroom(){
   if(!document.getElementById("srRoot")){
     app.innerHTML = `<div id="srRoot"><video id="srVid" playsinline autoplay muted></video>
       <div id="srIdle"><img src="${SR_LOGO}" alt="Serena Puxadores"><small>Showroom</small></div>
-      <iframe id="srVendas" title="Vendas de hoje ao vivo" referrerpolicy="no-referrer"></iframe>
+      <iframe id="srVendas" title="Vendas de hoje ao vivo" referrerpolicy="no-referrer" allow="autoplay"></iframe>
       <div id="srTrans" aria-hidden="true"><i class="g"></i><i class="p"><img src="${SR_LOGO}" alt=""><b></b></i></div>
       <div id="srBoard"></div>
       <footer class="srfoot"><img src="${SR_LOGO}" alt="Serena Puxadores"><div class="srfmsg">Pedido pronto? <b>Vendedor(a), retire na expedição.</b></div><div class="srclock"><b id="srClock"></b><small id="srDate"></small></div></footer>
