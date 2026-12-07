@@ -145,6 +145,31 @@ html.srmode .scanbar,html.srmode #alertbar{display:none!important}
 #srRoot.video #srVid{display:block}
 #srVendas{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;z-index:3;background:#f4f1ec}
 #srRoot.vendas #srVendas{display:block}
+/* transição entre as telas do painel: cortina dourada + petróleo, a logo se desenha no meio e a cortina sai pelo outro lado */
+#srTrans{position:absolute;inset:0;z-index:4;pointer-events:none;visibility:hidden}
+#srTrans.in,#srTrans.out{visibility:visible}
+#srTrans i{position:absolute;inset:0;clip-path:inset(0 0 0 100%)}
+#srTrans .g{background:var(--sr-gold)}
+#srTrans .p{background:var(--sr-petrol-d);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,2vh,28px)}
+#srTrans img{width:min(46vw,820px);height:auto;clip-path:inset(0 100% 0 0);transform:translateY(14px)}
+#srTrans b{display:block;height:3px;width:min(18vw,280px);background:var(--sr-gold);transform:scaleX(0)}
+#srTrans.in .g{animation:srCurIn .6s cubic-bezier(.76,0,.24,1) forwards}
+#srTrans.in .p{animation:srCurIn .6s cubic-bezier(.76,0,.24,1) .09s forwards}
+#srTrans.in img{animation:srLogoIn .8s cubic-bezier(.22,1,.36,1) .5s forwards}
+#srTrans.in b{animation:srLineIn .55s cubic-bezier(.22,1,.36,1) .9s forwards}
+#srTrans.out .g,#srTrans.out .p{clip-path:inset(0)}
+#srTrans.out img{clip-path:inset(0);transform:none}
+#srTrans.out b{transform:none}
+#srTrans.out img{animation:srLogoOut .38s cubic-bezier(.55,0,1,.45) forwards}
+#srTrans.out b{animation:srLineOut .3s cubic-bezier(.55,0,1,.45) forwards}
+#srTrans.out .p{animation:srCurOut .6s cubic-bezier(.76,0,.24,1) .22s forwards}
+#srTrans.out .g{animation:srCurOut .6s cubic-bezier(.76,0,.24,1) .3s forwards}
+@keyframes srCurIn{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0)}}
+@keyframes srCurOut{from{clip-path:inset(0)}to{clip-path:inset(0 100% 0 0)}}
+@keyframes srLogoIn{from{clip-path:inset(0 100% 0 0);transform:translateY(14px)}to{clip-path:inset(0);transform:none}}
+@keyframes srLogoOut{to{clip-path:inset(0 0 0 100%);transform:translateY(-10px)}}
+@keyframes srLineIn{to{transform:scaleX(1)}}
+@keyframes srLineOut{to{transform:scaleX(0)}}
 #srIdle{display:none;position:absolute;inset:0;z-index:3;background:var(--sr-petrol-d);flex-direction:column;align-items:center;justify-content:center;gap:18px}
 #srRoot.idle #srIdle{display:flex}
 #srIdle img{width:min(56vw,980px);height:auto}
@@ -5186,12 +5211,24 @@ function srFitList(box, moreEl, label){ if(!box) return; let hid=0; const items=
 function srFit(){ const q=document.getElementById("srQ"), d=document.getElementById("srDoing"), r=document.getElementById("srReady");
   srFitList(q, document.getElementById("srQMore"), "na fila"); srFitList(r, document.getElementById("srRMore"), "pronto(s)");
   const col=document.querySelector(".srcol.prep"); if(col && d && col.scrollHeight>col.clientHeight+1) srFitList(d, null, ""); }
+/* troca de tela do painel com a transição da logo (a 1ª tela e quem pede menos movimento trocam direto) */
+const SR_T={run:false, to:""};
+function srSwap(root, cls){
+  if(!root) return; SR_T.to=cls;
+  if(SR_T.run || root.className===cls) return;
+  const t=document.getElementById("srTrans");
+  if(!root.dataset.ok || !t || matchMedia("(prefers-reduced-motion: reduce)").matches){ root.className=cls; root.dataset.ok="1"; return; }
+  SR_T.run=true; t.className=""; void t.offsetWidth; t.className="in";
+  setTimeout(()=>{ root.className=SR_T.to; t.className="out";            // tela trocada por baixo da cortina
+    setTimeout(()=>{ t.className=""; SR_T.run=false; if(root.className!==SR_T.to) srSwap(root, SR_T.to); }, 950); }, 1700);
+}
 function renderShowroom(){
   srFonts(); document.documentElement.classList.add("srmode"); app.classList.add("sr"); app.classList.remove("tv","picking","wide");
   if(!document.getElementById("srRoot")){
     app.innerHTML = `<div id="srRoot"><video id="srVid" playsinline autoplay muted></video>
       <div id="srIdle"><img src="${SR_LOGO}" alt="Serena Puxadores"><small>Showroom</small></div>
       <iframe id="srVendas" title="Vendas de hoje ao vivo" referrerpolicy="no-referrer"></iframe>
+      <div id="srTrans" aria-hidden="true"><i class="g"></i><i class="p"><img src="${SR_LOGO}" alt=""><b></b></i></div>
       <div id="srBoard"></div>
       <footer class="srfoot"><img src="${SR_LOGO}" alt="Serena Puxadores"><div class="srfmsg">Pedido pronto? <b>Vendedor(a), retire na expedição.</b></div><div class="srclock"><b id="srClock"></b><small id="srDate"></small></div></footer>
       <div id="srBar">${audioCtx && audioCtx.state==="running" ? "" : `<button class="srsound need" id="srSound">🔇 Toque para ativar o som</button>`}<button class="srsound" id="srFull" title="Tela cheia">⛶</button>${SR_PUB?"":`<button class="srsound" id="srExit" title="Sair do painel">✕</button>`}</div>
@@ -5207,7 +5244,7 @@ function renderShowroom(){
   // sem pedidos: vendas ao vivo (se configurado), senão vídeos, senão a logo. O iframe fica carregado mesmo com pedidos, para voltar na hora.
   const vUrl=srVendasUrl(), vf=document.getElementById("srVendas");
   if(vf && (vf.dataset.u||"")!==vUrl){ vf.dataset.u=vUrl; if(vUrl) vf.src=vUrl; else vf.removeAttribute("src"); }
-  document.getElementById("srRoot").className = busy ? "busy" : vUrl ? "vendas" : V.length ? "video" : "idle";
+  srSwap(document.getElementById("srRoot"), busy ? "busy" : vUrl ? "vendas" : V.length ? "video" : "idle");
   if(busy){ if(vid && !vid.paused) vid.pause();
     const nm=o=>{ const L=srLabel(o); return esc(L.name)+(L.sub?` <small class="srsub">${esc(L.sub)}</small>`:""); }, newest=ready[0]?.pickedAt||0;
     document.getElementById("srBoard").innerHTML = `
