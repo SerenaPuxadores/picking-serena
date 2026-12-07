@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>TV Box · Serena</title>
+<link rel="icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Escolha da tela da TV Box: Vendas Ao Vivo (painel do showroom) ou Picking (painel da expedição).
+   A tela marcada em "Abrir ao ligar" abre sozinha depois de alguns segundos; Voltar no controle traz de volta aqui. */
+:root{--petrol:#0F3A4E;--petrol2:#164C64;--gold:#D7A958;--sand:#F5F2ED;--ink:#143F54}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--petrol);color:#fff;font:400 clamp(14px,1.4vw,24px)/1.4 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;justify-content:space-between;padding:4vh 5vw 0}
+header img{height:clamp(40px,7vh,84px);width:auto}
+header .rel{font-weight:600;font-size:clamp(22px,3vw,52px);font-variant-numeric:tabular-nums}
+main{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:3vw;padding:4vh 5vw;align-items:stretch;min-height:0}
+.op{display:flex;flex-direction:column;gap:1.6vh;min-height:0}
+.abrir{flex:1;display:flex;flex-direction:column;justify-content:flex-end;text-align:left;border:0;border-radius:2.2vw;padding:4vh 3vw;cursor:pointer;color:var(--ink);background:var(--sand);font:inherit;position:relative;overflow:hidden;outline:none}
+.abrir svg{position:absolute;right:2.5vw;top:3.5vh;width:clamp(56px,9vw,170px);height:auto;color:var(--petrol2);opacity:.9}
+.abrir b{display:block;font-size:clamp(28px,4.4vw,84px);font-weight:700;line-height:1.05;letter-spacing:-.02em}
+.abrir span{display:block;margin-top:1vh;color:#5B6970;font-size:clamp(14px,1.5vw,28px)}
+.abrir .pad{position:absolute;left:3vw;top:3.5vh;font-size:clamp(12px,1.2vw,22px);font-weight:600;color:#8A6526;background:#FBF0DF;border-radius:99px;padding:.4em .9em;display:none}
+.op.padrao .abrir .pad{display:inline-block}
+.inicio{border:2px solid rgba(255,255,255,.25);background:transparent;color:#fff;border-radius:99px;padding:1.4vh 1.6vw;font:inherit;font-weight:600;cursor:pointer;outline:none;display:flex;align-items:center;gap:.7em;justify-content:center}
+.inicio i{width:1.1em;height:1.1em;border-radius:50%;border:2px solid currentColor;display:inline-block}
+.op.padrao .inicio{background:var(--gold);border-color:var(--gold);color:var(--petrol)}
+.op.padrao .inicio i{background:var(--petrol);box-shadow:inset 0 0 0 3px var(--gold)}
+.abrir:focus-visible,.abrir.foco{box-shadow:0 0 0 .5vw var(--gold);transform:scale(1.015)}
+.inicio:focus-visible,.inicio.foco{box-shadow:0 0 0 .35vw #fff}
+footer{padding:0 5vw 4vh;color:rgba(255,255,255,.75);display:flex;justify-content:space-between;gap:2vw;flex-wrap:wrap}
+footer b{color:#fff}
+#aviso{color:var(--gold);font-weight:600}
+.erro{margin:auto;max-width:60vw;text-align:center}
+.erro h1{font-size:clamp(24px,3vw,48px);margin:0 0 2vh}
+@media (prefers-reduced-motion:reduce){.abrir:focus-visible,.abrir.foco{transform:none}}
+</style>
+</head>
+<body>
+<header><img src="/img/serena-logo.png" alt="Serena Puxadores"><div class="rel" id="rel"></div></header>
+<main id="main"></main>
+<footer><span id="aviso"></span><span>Use as setas e <b>OK</b> do controle. Na tela aberta, aperte <b>Voltar</b> para escolher de novo.</span></footer>
+<script>
+{
+const P = new URLSearchParams(location.hash.slice(1));
+const S = P.get("s"), T = P.get("t"), ok = k => /^[A-Za-z0-9_-]{16,}$/.test(k || "");
+const TELAS = [
+  ok(S) && { id:"vendas", nome:"Vendas Ao Vivo", sub:"Vendas de hoje e os pedidos de cliente na loja", url:"/#showroom=" + S,
+    ico:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>' },
+  ok(T) && { id:"picking", nome:"Picking", sub:"Fila de separação da expedição, por canal", url:"/#tv=" + T,
+    ico:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>' },
+].filter(Boolean);
+const main = document.getElementById("main"), aviso = document.getElementById("aviso");
+const ler = () => { try{ return localStorage.getItem("serena-tvbox-inicio") || ""; }catch(e){ return ""; } };
+const gravar = v => { try{ localStorage.setItem("serena-tvbox-inicio", v); }catch(e){} };
+let timer = null;
+const parar = () => { if(timer){ clearInterval(timer); timer = null; aviso.textContent = ""; } };
+const abrir = t => { parar(); location.href = t.url; };
+
+if(!TELAS.length){
+  main.outerHTML = `<div class="erro"><h1>Link da TV Box incompleto</h1><p>Gere o link no app de Picking em Usuários › TV Box e abra o endereço completo.</p></div>`;
+} else {
+  main.innerHTML = TELAS.map((t, i) => `<div class="op" data-i="${i}">
+      <button class="abrir" data-abrir="${i}">${t.ico}<em class="pad">Abre ao ligar</em><b>${t.nome}</b><span>${t.sub}</span></button>
+      <button class="inicio" data-inicio="${i}"><i></i>Abrir ao ligar</button></div>`).join("");
+  if(TELAS.length === 1) main.style.gridTemplateColumns = "1fr";
+  const marcar = () => main.querySelectorAll(".op").forEach(o => o.classList.toggle("padrao", TELAS[o.dataset.i].id === ler()));
+  marcar();
+  main.addEventListener("click", e => {
+    const a = e.target.closest("[data-abrir]"), b = e.target.closest("[data-inicio]");
+    if(a) abrir(TELAS[a.dataset.abrir]);
+    if(b){ parar(); const t = TELAS[b.dataset.inicio]; gravar(ler() === t.id ? "" : t.id); marcar(); aviso.textContent = ler() ? `${t.nome} vai abrir sempre que a TV ligar.` : "Nenhuma tela abre sozinha ao ligar."; }
+  });
+  // navegação pelo controle: setas entre os 4 botões (2 colunas × 2 linhas)
+  const botoes = () => [...main.querySelectorAll("button")];
+  document.addEventListener("keydown", e => {
+    parar();
+    const bs = botoes(), i = bs.indexOf(document.activeElement), col = TELAS.length;
+    const mov = { ArrowLeft:-2, ArrowRight:2, ArrowUp:-1, ArrowDown:1 }[e.key];
+    if(mov === undefined) return;
+    e.preventDefault();
+    if(i < 0){ bs[0].focus(); return; }
+    const c = Math.floor(i / 2), r = i % 2;
+    const nc = Math.abs(mov) === 2 ? Math.max(0, Math.min(col - 1, c + Math.sign(mov))) : c;
+    const nr = Math.abs(mov) === 1 ? Math.max(0, Math.min(1, r + mov)) : r;
+    bs[nc * 2 + nr].focus();
+  });
+  ["pointerdown","wheel"].forEach(ev => document.addEventListener(ev, parar, { passive:true }));
+  // abre sozinha a tela marcada, a não ser que a pessoa tenha voltado para esta página com o Voltar
+  const nav = performance.getEntriesByType?.("navigation")?.[0]?.type;
+  const padrao = TELAS.find(t => t.id === ler());
+  const foco = padrao ? TELAS.indexOf(padrao) : 0;
+  botoes()[foco * 2].focus();
+  if(padrao && nav !== "back_forward"){
+    let n = 8; aviso.textContent = `Abrindo ${padrao.nome} em ${n} s · aperte qualquer tecla para escolher`;
+    timer = setInterval(() => { n--; if(n <= 0) abrir(padrao); else aviso.textContent = `Abrindo ${padrao.nome} em ${n} s · aperte qualquer tecla para escolher`; }, 1000);
+  }
+  addEventListener("pageshow", e => { if(e.persisted) parar(); });
+}
+const rel = document.getElementById("rel"), tic = () => rel.textContent = new Date().toLocaleTimeString("pt-BR", { hour:"2-digit", minute:"2-digit" });
+tic(); setInterval(tic, 10000);
+}
+</script>
+</body>
+</html>

@@ -39,6 +39,10 @@
     feed: () => rpcJ("showroom_feed", { p_key: SR_KEY }),
     link: rotate => rpcJ("showroom_key", { p_rotate: !!rotate })
   };
+  /* Painel da expedição (TV) sem login (#tv=<chave>): entra sozinho com a conta "Painel TV · Expedição" */
+  const TV_KEY = (location.hash.match(/^#tv=([A-Za-z0-9_-]{16,})$/) || [])[1] || null;
+  const TV_EMAIL = "painel.tv@usuarios.picking-serena.invalid";
+  window.psTvLink = { key: TV_KEY, link: rotate => rpcJ("tv_key", { p_rotate: !!rotate }) };
   /* Liberação do gestor: produto bipado que não pertence ao pedido (senha conferida no servidor, com hash) */
   window.psLib = {
     check: senha => rpcJ("liberacao_check", { p_senha: senha }),
@@ -296,9 +300,26 @@
     starting = (async () => { await loadProfile(); whenDom(hideLogin); readyResolve(); })();
     return starting;
   }
+  /* TV Box: com a chave do link, troca a chave por uma sessão da conta do painel (fica salva e se renova sozinha) */
+  let tvTentou = false;
+  async function tvEntrar(){
+    tvTentou = true;
+    try{
+      const r = await fetch(cfg.SUPABASE_URL.replace(/\/$/, "") + "/functions/v1/tv-login", { method:"POST",
+        headers:{ "content-type":"application/json", apikey: cfg.SUPABASE_ANON_KEY }, body: JSON.stringify({ key: TV_KEY }) });
+      const j = await r.json().catch(() => ({}));
+      if(!r.ok || !j.token_hash) throw new Error(j.error || "Não consegui entrar no painel.");
+      const { error } = await sb.auth.verifyOtp({ token_hash: j.token_hash, type: "magiclink" });
+      if(error) throw error;
+    }catch(e){
+      whenDom(() => showLogin("login", "", String(e?.message || e)));
+      setTimeout(() => location.reload(), 60000); // sem internet ou servidor fora: tenta de novo sozinho
+    }
+  }
   sb.auth.onAuthStateChange((ev, s) => {
     /* nada de esperar o Supabase aqui dentro (evita a trava): agenda para depois */
     setTimeout(() => {
+      if(TV_KEY && !tvTentou && ev === "INITIAL_SESSION" && (!s || s.user?.email !== TV_EMAIL)){ tvEntrar(); return; }
       if(ev === "PASSWORD_RECOVERY"){ recovering = true; session = s; whenDom(() => showLogin("newpass")); return; }
       if(ev === "SIGNED_OUT"){ if(starting) location.reload(); else whenDom(() => showLogin()); return; }
       if(recovering) return;
