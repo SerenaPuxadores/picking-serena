@@ -492,6 +492,33 @@ html.tvmode body{font-family:var(--body)}
 @keyframes tvunl2{50%{box-shadow:0 0 0 14px rgba(215,169,88,.25),0 24px 60px -12px rgba(16,63,80,.55)}}
 .app.tv .banner{margin-top:0;border:1px solid #E8D3AA}
 .tvstale{border-radius:.8em}
+/* Painel TV · tema escuro petróleo (petróleo como cor principal, por cima da paleta clara acima) */
+html:root.tvmode{--bg:#0A2A36; --surface:#0F3A4A; --ink:#F5F2ED; --muted:#9DB4BC; --line:#1C5164; --line2:#184A5C; --tile:#0C3240;
+  --accent:#D7A958; --accent-d:#E6C07A; --accent-soft:#2E3A2F; --accent-ink:#F0D39A; --petrol:#103F50;
+  --ok:#5FCB97; --ok-soft:#123F37; --bad:#FF8A7A; --bad-soft:#47262A; color-scheme:dark}
+html.tvmode body{background:var(--bg)}
+.app.tv .tvhead{background:#082430;border:1px solid #16465A}
+.tvcol{background:var(--surface);border-color:var(--line);box-shadow:none}
+.tvcol h2{color:#fff;border-bottom-color:var(--line2)}
+.tvkpis div{background:var(--tile);border-color:var(--line2)}
+.tvkpis b{color:#fff}
+.tvrow{background:var(--tile);border-color:var(--line2);border-left-color:#2B6075}
+.tvrow.doing{border-left-color:var(--accent)}
+.tvrow.tvurg{background:var(--bad-soft);border-color:#6A3236;border-left-color:var(--bad)}
+.tvrow.tvurg.green{background:var(--ok-soft);border-color:#1F5A4A;border-left-color:var(--ok)}
+.tvrow.fin{background:transparent;border-left-color:var(--ok)}
+.tvcli{color:#fff}.tvpos{color:#6F8E99}
+.tvurgtag{background:#E5584A;color:#fff}.tvurgtag.green{background:#2FA36F;color:#fff}
+.tvnew,.tvprazo.hoje{background:var(--accent);color:#0A2A36;border-color:var(--accent)}
+.tvprazo{background:transparent;border-color:#4A7A8C;color:var(--ink)}
+.tvprazo.atrasado{background:#E5584A;border-color:#E5584A;color:#fff}
+.tvprog{background:#1A4C5E}.tvprog small{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.tvmlalert{background:#2B3A33;color:var(--ink);border-color:#5C5236;border-left-color:var(--accent)}.tvmlalert b{color:var(--accent)}
+.tvmlalert.bad{background:#E5584A;border-color:#E5584A}.tvmlalert.bad b{color:#fff}
+.tvsoon{border-color:var(--line)}
+.tvmenu{background:#0F3A4A;border-color:var(--line);color:var(--ink)}
+.tvmenu button:hover,.tvmenu button:focus-visible{background:#164A5C}
+.tvunlock{background:#082430}
 .refbtn{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:600;font-size:14px;cursor:pointer;flex:none}
 .refbtn svg{width:18px;height:18px}
 .refbtn.spin svg{animation:refspin .8s linear infinite}
