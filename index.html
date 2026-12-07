@@ -245,7 +245,7 @@ html.srmode .scanbar,html.srmode #alertbar{display:none!important}
 <script src="/js/config.js"></script>
 <script src="/js/backend.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&family=JetBrains+Mono:wght@500;700&family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
 /* Layout: single phone-width column; sticky task bar; map card is the hero of the picking screen. */
 :root{
@@ -427,6 +427,68 @@ html.tvmode body{background:var(--bg);color:var(--ink);overflow:hidden}
 .tvsoon{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6em;color:var(--muted);text-align:center;border:2px dashed var(--line);border-radius:1em;margin-top:1em}
 .tvsoon b{color:var(--ink);font-size:1.4em}
 @media (max-width:900px){ .app.tv{height:auto;font-size:14px} html.tvmode body{overflow:auto} .tvgrid{grid-template-columns:1fr} .tvkpis{grid-template-columns:repeat(3,1fr)} }
+/* ---- Painel TV · identidade Serena Puxadores (mesma do Painel de Envios: petróleo, areia e dourado) ---- */
+html:root.tvmode{--bg:#F4F1EC; --surface:#FFFFFF; --ink:#103F50; --muted:#60727A; --line:#ECE6DC; --line2:#F0EBE3; --tile:#FAF7F2;
+  --accent:#D7A958; --accent-d:#A66F17; --accent-soft:#FBF4E8; --accent-ink:#7A5A1E; --petrol:#103F50; --petrol2:#14495C;
+  --ok:#1F7A55; --ok-soft:#E5F3EC; --bad:#B42318; --bad-soft:#FDECEA; --route:#103F50;
+  --display:"Inter","Aptos",system-ui,sans-serif; --body:"Inter","Aptos",system-ui,sans-serif; --mono:"Inter","Aptos",system-ui,sans-serif; color-scheme:light}
+html.tvmode body{font-family:var(--body)}
+.app.tv{gap:1vw;padding:1.2vw 1.4vw}
+/* faixa do topo: petróleo com a onda; logo à esquerda, hora no centro exato da tela, controles à direita */
+.app.tv .tvhead{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:2vw;background:var(--petrol);color:#fff;border-radius:1.1em;padding:1.1em 1.8em 1.5em;overflow:hidden}
+.tvwave{position:absolute;inset:auto 0 0 0;width:100%;height:65%;pointer-events:none}
+.tvhead>:not(.tvwave){position:relative}
+.tvhead .brand{justify-self:start;display:flex;align-items:center;gap:1em;font-family:var(--body);text-transform:none;letter-spacing:0;font-size:1em;min-width:0}
+.tvhead .brand img{height:3.1em;width:auto;opacity:.95;flex:none}
+.tvhead .brand span{color:#fff;border-left:1px solid rgba(255,255,255,.25);padding-left:1em;min-width:0}
+.tvhead .brand b{display:block;color:#fff;font-size:1.45em;font-weight:600;letter-spacing:-.01em;line-height:1.15;white-space:nowrap}
+.tvhead .brand small{display:block;font-size:.9em;letter-spacing:0;color:rgba(255,255,255,.7);font-weight:500;margin-top:.15em;text-transform:none}
+.tvclock{justify-self:center}.tvclock b{font-family:var(--display);font-weight:700;font-size:3.6em;letter-spacing:-.02em;color:#fff}
+.tvclock small{color:rgba(255,255,255,.75);font-size:1em;margin-top:.2em}
+.tvtools{justify-self:end;flex-wrap:wrap;justify-content:flex-end;row-gap:.4em}
+.tvhead .sync{color:rgba(255,255,255,.85)}.tvhead .sync i{background:#8FE0B5;box-shadow:0 0 0 .25em rgba(143,224,181,.18)}.tvhead .sync.local i{background:#FFB4A8;box-shadow:none}
+.app.tv .tvhead .refbtn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:999px;font-weight:600}
+.app.tv .tvhead .refbtn:hover{background:rgba(255,255,255,.2)}
+.app.tv .tvhead .refbtn.tvsound{color:#8FE0B5;border-color:rgba(143,224,181,.45)}
+.tvhead .tvlast{color:rgba(255,255,255,.6);opacity:1}
+.tvmenu{background:#fff;border-color:var(--line);box-shadow:0 18px 40px -12px rgba(16,63,80,.35);color:var(--ink)}
+.tvmenu button:hover,.tvmenu button:focus-visible{background:var(--accent-soft)}
+/* colunas = cartões brancos do Painel de Envios, com o título centralizado sobre uma linha */
+.tvgrid{gap:1vw}
+.tvcol{background:var(--surface);border:1px solid var(--line);border-radius:1.1em;padding:0 1.3em 1em;box-shadow:0 1px 2px rgba(16,63,80,.04)}
+.tvcol h2{margin:0 -1.3em .9em;padding:.6em 1.3em;border-bottom:1px solid var(--line2);text-align:center;font-family:var(--display);font-weight:600;font-size:1.7em;letter-spacing:-.01em;color:var(--ink)}
+.tvcol h3{font-size:.85em;font-weight:600;letter-spacing:.06em;color:var(--muted)}
+.tvkpis{gap:.5em}
+.tvkpis div{background:var(--tile);border:1px solid var(--line2);border-radius:.8em;padding:.55em .5em;text-align:center}
+.tvkpis b{font-family:var(--display);font-weight:700;font-size:2em;letter-spacing:-.02em;color:var(--ink)}
+.tvkpis small{font-size:.66em;letter-spacing:.03em;color:var(--muted);font-weight:500}
+.tvkpis .tvwarn b{color:var(--accent-d)}.tvkpis .tvbad b{color:var(--bad)}
+.tvrow{background:var(--tile);border:1px solid var(--line2);border-left:.35em solid #D9D2C6;border-radius:.6em}
+.tvrow.doing{border-left-color:var(--petrol)}
+.tvrow.tvwarn{border-left-color:var(--accent)}.tvrow.tvwarn .tvtime{color:var(--accent-d)}
+.tvrow.tvbad{border-left-color:var(--bad)}
+.tvrow.tvurg{border-left-color:var(--bad);background:var(--bad-soft);border-color:#F6CFC9}
+.tvrow.tvurg.green{border-left-color:var(--ok);background:var(--ok-soft);border-color:#CDE7DA}
+.tvrow.fin{border-left-color:var(--ok);background:#fff}
+.tvnum,.tvtime{font-family:var(--display);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.tvcli{color:var(--ink)}.tvcli small b{color:var(--accent-d)}
+.tvpos{color:#A0ACB0}
+.tvprog{background:#EDE7DD;border-radius:999px}.tvprog i{background:var(--accent);border-radius:999px}
+.tvprog small{color:var(--ink)}
+.tvurgtag,.tvnew,.tvprazo{font-family:var(--display);font-weight:700;letter-spacing:.02em;border-radius:999px;padding:.12em .55em}
+.tvurgtag{background:var(--bad)}.tvurgtag.green{background:var(--ok)}
+.tvnew{background:var(--accent);color:var(--petrol)}
+.tvprazo{border-color:#CFC6B8;color:var(--ink);background:#fff}.tvprazo.hoje{background:var(--accent);border-color:var(--accent);color:var(--petrol)}.tvprazo.atrasado{background:var(--bad);border-color:var(--bad);color:#fff}
+.tvcanais{color:var(--ink);font-weight:500}
+.tvnone.ok{color:var(--ok)}
+.tvmlalert{background:var(--accent-soft);color:var(--petrol);border:1px solid #E8D3AA;border-left:.35em solid var(--accent)}.tvmlalert b{font-family:var(--display);font-weight:700;color:var(--petrol)}
+.tvmlalert.bad{background:var(--bad);color:#fff;border-color:var(--bad)}.tvmlalert.bad b{color:#fff}
+.tvsoon{border-color:var(--line);color:var(--muted)}.tvsoon svg{color:var(--accent)}.tvsoon b{color:var(--ink)}
+.tvunlock{background:var(--petrol);border:2px solid var(--accent);box-shadow:0 24px 60px -12px rgba(16,63,80,.55);animation:tvunl2 1.6s ease-in-out infinite}
+.tvunlock b{color:#fff}.tvunlock small{color:rgba(255,255,255,.8)}
+@keyframes tvunl2{50%{box-shadow:0 0 0 14px rgba(215,169,88,.25),0 24px 60px -12px rgba(16,63,80,.55)}}
+.app.tv .banner{margin-top:0;border:1px solid #E8D3AA}
+.tvstale{border-radius:.8em}
 .refbtn{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:600;font-size:14px;cursor:pointer;flex:none}
 .refbtn svg{width:18px;height:18px}
 .refbtn.spin svg{animation:refspin .8s linear infinite}
@@ -5312,7 +5374,8 @@ function renderTV(){
   app.classList.add("tv"); document.documentElement.classList.add("tvmode");
   const d=new Date(), painel=myRole()==="painel";
   app.innerHTML = `<header class="tvhead">
-      <div class="brand">Picking <span>Serena</span><small>Painel da separação</small></div>
+      <svg class="tvwave" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70 C 250 20, 450 120, 700 70 S 1050 40, 1200 80 L1200 120 L0 120 Z" fill="#14495c"/><path d="M0 95 C 300 60, 520 125, 820 90 S 1100 80, 1200 100 L1200 120 L0 120 Z" fill="#d7a958" opacity="0.18"/></svg>
+      <div class="brand"><img src="/img/serena-logo.png" alt="Serena Puxadores"><span><b>Picking</b><small>Painel da separação</small></span></div>
       <div class="tvclock"><b class="tnum" id="tvClock">${d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</b><small>${d.toLocaleDateString("pt-BR",{weekday:"long", day:"2-digit", month:"long"})}</small></div>
       <div class="tvtools"><div class="sync ${synced?"":"local"}"><i></i>${synced?"Ao vivo":"Sem conexão"}</div>
         ${audioCtx && audioCtx.state==="running" ? `<div class="tvmenuwrap"><button class="refbtn tvsound" id="tvTest" aria-haspopup="menu" aria-expanded="${TV_MENU}" title="Testar os avisos da TV">🔊 Som e voz ligados <span class="tvcaret">▾</span></button>${TV_MENU?`<div class="tvmenu" role="menu">${TV_TESTES.map(([k,t,d])=>`<button role="menuitem" data-tvt="${k}"><b>${t}</b><small>${d}</small></button>`).join("")}</div>`:""}</div>` : `<button class="refbtn" id="tvSound" title="A TV só toca som depois de um toque na tela">🔇 Ativar som</button>`}
@@ -5325,7 +5388,7 @@ function renderTV(){
     <div class="tvgrid">${TV_CANAIS.map(([c,t])=>tvColumn(c,t)).join("")}</div>
     ${audioCtx && audioCtx.state==="running" ? "" : `<div class="tvunlock" id="tvUnlock"><b>🔇 Toque na tela (ou aperte OK no controle) para ligar o som</b><small>Sem isso a TV não toca o aviso de novo pedido nem a voz de “Cliente aguarda na loja”. O navegador exige um toque cada vez que a página abre.</small></div>`}`;
   tvVoiceLoad(); if(audioCtx) mlAudLoad();
-  fillNames(app); tvFit();
+  fillNames(app); tvFit(); try{ document.fonts?.ready.then(()=>{ if(document.querySelector(".tvgrid")) tvFit(); }); }catch(e){} // refaz quando a fonte Inter termina de carregar
   const snd=document.getElementById("tvSound"), unl=document.getElementById("tvUnlock");
   [snd,unl].forEach(b=>{ if(b) b.onclick=()=>{ unlockAudio(); setTimeout(render, 300); }; }); // a confirmação "Aviso de voz ligado" toca no unlockAudio
   document.addEventListener("pointerdown", ()=>{ try{ if(window.speechSynthesis && !TVV.buf) speechSynthesis.speak(new SpeechSynthesisUtterance(" ")); }catch(e){} }, {once:true}); // libera também a voz do navegador (reserva)
