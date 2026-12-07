@@ -143,6 +143,33 @@ html.srmode .scanbar,html.srmode #alertbar{display:none!important}
 #srRoot{position:fixed;inset:0;background:var(--sr-bg);color:var(--sr-ink);font-family:var(--sr-body);display:flex;flex-direction:column}
 #srVid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;display:none;z-index:3}
 #srRoot.video #srVid{display:block}
+#srVendas{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;z-index:3;background:#f4f1ec}
+#srRoot.vendas #srVendas{display:block}
+/* transição entre as telas do painel: cortina dourada + petróleo, a logo se desenha no meio e a cortina sai pelo outro lado */
+#srTrans{position:absolute;inset:0;z-index:4;pointer-events:none;visibility:hidden}
+#srTrans.in,#srTrans.out{visibility:visible}
+#srTrans i{position:absolute;inset:0;clip-path:inset(0 0 0 100%)}
+#srTrans .g{background:var(--sr-gold)}
+#srTrans .p{background:var(--sr-petrol-d);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,2vh,28px)}
+#srTrans img{width:min(46vw,820px);height:auto;clip-path:inset(0 100% 0 0);transform:translateY(14px)}
+#srTrans b{display:block;height:3px;width:min(18vw,280px);background:var(--sr-gold);transform:scaleX(0)}
+#srTrans.in .g{animation:srCurIn .6s cubic-bezier(.76,0,.24,1) forwards}
+#srTrans.in .p{animation:srCurIn .6s cubic-bezier(.76,0,.24,1) .09s forwards}
+#srTrans.in img{animation:srLogoIn .8s cubic-bezier(.22,1,.36,1) .5s forwards}
+#srTrans.in b{animation:srLineIn .55s cubic-bezier(.22,1,.36,1) .9s forwards}
+#srTrans.out .g,#srTrans.out .p{clip-path:inset(0)}
+#srTrans.out img{clip-path:inset(0);transform:none}
+#srTrans.out b{transform:none}
+#srTrans.out img{animation:srLogoOut .38s cubic-bezier(.55,0,1,.45) forwards}
+#srTrans.out b{animation:srLineOut .3s cubic-bezier(.55,0,1,.45) forwards}
+#srTrans.out .p{animation:srCurOut .6s cubic-bezier(.76,0,.24,1) .22s forwards}
+#srTrans.out .g{animation:srCurOut .6s cubic-bezier(.76,0,.24,1) .3s forwards}
+@keyframes srCurIn{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0)}}
+@keyframes srCurOut{from{clip-path:inset(0)}to{clip-path:inset(0 100% 0 0)}}
+@keyframes srLogoIn{from{clip-path:inset(0 100% 0 0);transform:translateY(14px)}to{clip-path:inset(0);transform:none}}
+@keyframes srLogoOut{to{clip-path:inset(0 0 0 100%);transform:translateY(-10px)}}
+@keyframes srLineIn{to{transform:scaleX(1)}}
+@keyframes srLineOut{to{transform:scaleX(0)}}
 #srIdle{display:none;position:absolute;inset:0;z-index:3;background:var(--sr-petrol-d);flex-direction:column;align-items:center;justify-content:center;gap:18px}
 #srRoot.idle #srIdle{display:flex}
 #srIdle img{width:min(56vw,980px);height:auto}
@@ -1714,7 +1741,10 @@ if(location.hash==="#tv") state.view="tv";
 let IS_SHOWROOM = /^#showroom(=|$)/.test(location.hash);
 /* painel sem login (#showroom=<chave>): os pedidos chegam por uma consulta própria, a cada 3 s */
 const SR_PUB = window.psShowroom?.key ? {orders:[], names:{}, err:"", ok:false} : null;
-let SRCFG = {videos:[], readyMin:10}, srDoc=null;
+let SRCFG = {videos:[], readyMin:10, idle:"videos", vendasUrl:""}, srDoc=null;
+/* configuração do painel do showroom: sem pedidos, mostra os vídeos ou as vendas de hoje ao vivo (Painel de Envios) */
+const srCfgFrom=d=>({videos: Array.isArray(d?.videos) ? JSON.parse(JSON.stringify(d.videos)) : [], readyMin: +d?.readyMin || 10, idle: d?.idle==="vendas" ? "vendas" : "videos", vendasUrl: typeof d?.vendasUrl==="string" ? d.vendasUrl : ""});
+const srVendasUrl=()=> SRCFG.idle==="vendas" && /^https:\/\/[^\s"'<>]+$/.test(SRCFG.vendasUrl||"") ? SRCFG.vendasUrl : "";
 const SR = {ready:new Set(), boot:Date.now(), vidIdx:-1, order:[], soundOk:false};
 const SR_LIVE={k:"", t:0, tm:null};
 // link do QR code "devolver ao estoque": abre o processo no celular depois do login
@@ -5181,11 +5211,24 @@ function srFitList(box, moreEl, label){ if(!box) return; let hid=0; const items=
 function srFit(){ const q=document.getElementById("srQ"), d=document.getElementById("srDoing"), r=document.getElementById("srReady");
   srFitList(q, document.getElementById("srQMore"), "na fila"); srFitList(r, document.getElementById("srRMore"), "pronto(s)");
   const col=document.querySelector(".srcol.prep"); if(col && d && col.scrollHeight>col.clientHeight+1) srFitList(d, null, ""); }
+/* troca de tela do painel com a transição da logo (a 1ª tela e quem pede menos movimento trocam direto) */
+const SR_T={run:false, to:""};
+function srSwap(root, cls){
+  if(!root) return; SR_T.to=cls;
+  if(SR_T.run || root.className===cls) return;
+  const t=document.getElementById("srTrans");
+  if(!root.dataset.ok || !t || matchMedia("(prefers-reduced-motion: reduce)").matches){ root.className=cls; root.dataset.ok="1"; return; }
+  SR_T.run=true; t.className=""; void t.offsetWidth; t.className="in";
+  setTimeout(()=>{ root.className=SR_T.to; t.className="out";            // tela trocada por baixo da cortina
+    setTimeout(()=>{ t.className=""; SR_T.run=false; if(root.className!==SR_T.to) srSwap(root, SR_T.to); }, 950); }, 1700);
+}
 function renderShowroom(){
   srFonts(); document.documentElement.classList.add("srmode"); app.classList.add("sr"); app.classList.remove("tv","picking","wide");
   if(!document.getElementById("srRoot")){
     app.innerHTML = `<div id="srRoot"><video id="srVid" playsinline autoplay muted></video>
       <div id="srIdle"><img src="${SR_LOGO}" alt="Serena Puxadores"><small>Showroom</small></div>
+      <iframe id="srVendas" title="Vendas de hoje ao vivo" referrerpolicy="no-referrer"></iframe>
+      <div id="srTrans" aria-hidden="true"><i class="g"></i><i class="p"><img src="${SR_LOGO}" alt=""><b></b></i></div>
       <div id="srBoard"></div>
       <footer class="srfoot"><img src="${SR_LOGO}" alt="Serena Puxadores"><div class="srfmsg">Pedido pronto? <b>Vendedor(a), retire na expedição.</b></div><div class="srclock"><b id="srClock"></b><small id="srDate"></small></div></footer>
       <div id="srBar">${audioCtx && audioCtx.state==="running" ? "" : `<button class="srsound need" id="srSound">🔇 Toque para ativar o som</button>`}<button class="srsound" id="srFull" title="Tela cheia">⛶</button>${SR_PUB?"":`<button class="srsound" id="srExit" title="Sair do painel">✕</button>`}</div>
@@ -5198,7 +5241,10 @@ function renderShowroom(){
   const er=document.getElementById("srErr"); if(er){ er.hidden=!(SR_PUB && SR_PUB.err); er.textContent=SR_PUB?.err||""; }
   const {wait, doing, ready}=srLists(); srCheckReady(ready);
   const busy = wait.length || doing.length || ready.length, vid=document.getElementById("srVid"), V=SRCFG.videos||[];
-  document.getElementById("srRoot").className = busy ? "busy" : V.length ? "video" : "idle";
+  // sem pedidos: vendas ao vivo (se configurado), senão vídeos, senão a logo. O iframe fica carregado mesmo com pedidos, para voltar na hora.
+  const vUrl=srVendasUrl(), vf=document.getElementById("srVendas");
+  if(vf && (vf.dataset.u||"")!==vUrl){ vf.dataset.u=vUrl; if(vUrl) vf.src=vUrl; else vf.removeAttribute("src"); }
+  srSwap(document.getElementById("srRoot"), busy ? "busy" : vUrl ? "vendas" : V.length ? "video" : "idle");
   if(busy){ if(vid && !vid.paused) vid.pause();
     const nm=o=>{ const L=srLabel(o); return esc(L.name)+(L.sub?` <small class="srsub">${esc(L.sub)}</small>`:""); }, newest=ready[0]?.pickedAt||0;
     document.getElementById("srBoard").innerHTML = `
@@ -5213,7 +5259,8 @@ function renderShowroom(){
       </section>`;
     srFit();
   } else { document.getElementById("srBoard").innerHTML="";
-    if(V.length && vid){ if(!vid.src || vid.ended || !V.some(v=>v.url===vid.src)) srNextVideo(); else if(vid.paused) vid.play().catch(()=>{ vid.muted=true; vid.play().catch(()=>{}); }); } }
+    if(vUrl){ if(vid && !vid.paused) vid.pause(); }
+    else if(V.length && vid){ if(!vid.src || vid.ended || !V.some(v=>v.url===vid.src)) srNextVideo(); else if(vid.paused) vid.play().catch(()=>{ vid.muted=true; vid.play().catch(()=>{}); }); } }
   const d=new Date(), ck=document.getElementById("srClock"), dt=document.getElementById("srDate");
   if(ck) ck.textContent=d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}); if(dt){ const t=d.toLocaleDateString("pt-BR",{weekday:"long", day:"2-digit", month:"long"}); dt.textContent=t.charAt(0).toUpperCase()+t.slice(1); }
 }
@@ -5223,7 +5270,7 @@ async function srPubPoll(){ if(!SR_PUB) return;
   try{ const r=await window.psShowroom.feed();
     if(r?.error){ SR_PUB.err=r.error; SR_PUB.orders=[]; }
     else { SR_PUB.err=""; SR_PUB.ok=true; SR_PUB.orders=(r.orders||[]).map(o=>({...o, items:o.items||[]})); SR_PUB.names=r.names||{};
-      const d=r.cfg; SRCFG={videos:Array.isArray(d?.videos)?d.videos:[], readyMin:+d?.readyMin||10}; }
+      SRCFG=srCfgFrom(r.cfg); }
   }catch(e){ if(!SR_PUB.ok) SR_PUB.err="Sem conexão. Tentando de novo…"; }
   if(IS_SHOWROOM) renderShowroom();
   setTimeout(srPubPoll, SR_PUB.err && !SR_PUB.ok ? 10000 : 3000); }
@@ -7474,11 +7521,14 @@ function renderUsuarios(){
         <p class="hint">Pedido pronto (aguardando o cliente retirar ou o envio) que está na colmeia há mais tempo que isto aparece na TV com aviso de voz a cada 5 minutos, até alguém bipar a colmeia e confirmar se ele ainda está lá. Use 0 para desligar.</p>
         <div class="cfgrow"><label>Avisar depois de <input class="tin mono" id="cfgStale" type="number" min="0" max="60" value="${CONFIG.staleDays??7}" style="width:80px"> dias</label><span class="hint">${staleOrders().length} pedido(s) parado(s) agora</span></div>
         <h3>Painel do showroom</h3>
-        <p class="hint">Monitor da loja: mostra os pedidos de <b>cliente na loja</b> aguardando e em separação, com a barra de progresso conforme o separador bipa. Quando o pedido fica pronto, toca uma campainha para o vendedor buscar na expedição. Sem pedidos, passa os vídeos abaixo em ordem aleatória. Abra <a href="/#showroom" target="_blank" rel="noopener"><b>/#showroom</b></a> (ou <a href="#showroom">ver aqui</a>) no monitor (com login de um usuário Painel TV, ou sem login pelo <b>link sem login</b> abaixo) e toque na tela uma vez para liberar o som.</p>
+        <p class="hint">Monitor da loja: mostra os pedidos de <b>cliente na loja</b> aguardando e em separação, com a barra de progresso conforme o separador bipa. Quando o pedido fica pronto, toca uma campainha para o vendedor buscar na expedição. Sem pedidos, mostra as <b>vendas de hoje ao vivo</b> do Painel de Envios ou passa os vídeos abaixo em ordem aleatória (escolha abaixo). Abra <a href="/#showroom" target="_blank" rel="noopener"><b>/#showroom</b></a> (ou <a href="#showroom">ver aqui</a>) no monitor (com login de um usuário Painel TV, ou sem login pelo <b>link sem login</b> abaixo) e toque na tela uma vez para liberar o som.</p>
         <div class="srlink"><b>Link sem login</b> <span class="hint">para o monitor da loja abrir direto, sem usuário e senha. Mostra só o painel.</span>
           <div class="cfgrow"><input class="tin mono" id="cfgSrLink" readonly placeholder="Toque em Gerar link" value="${esc(state.srLink||"")}" style="flex:1;min-width:0"><button class="mini" id="cfgSrLinkBtn">${state.srLink?"Copiar":"Gerar link"}</button>${state.srLink?`<button class="mini" id="cfgSrRot">${state.srRot?"Toque de novo para trocar":"Trocar link"}</button>`:""}</div>
           <span class="hint">Trocar o link desativa o anterior (use se ele vazar).</span></div>
         <div class="cfgrow"><label>Mostrar o pedido pronto por <input class="tin mono" id="cfgSrReady" type="number" min="1" max="60" value="${SRCFG.readyMin||10}" style="width:80px"> min</label></div>
+        <div class="cfgrow"><label>Sem pedidos, mostrar <select class="tin" id="cfgSrIdle"><option value="videos"${SRCFG.idle!=="vendas"?" selected":""}>Os vídeos abaixo</option><option value="vendas"${SRCFG.idle==="vendas"?" selected":""}>Vendas de hoje ao vivo (Painel de Envios)</option></select></label></div>
+        ${SRCFG.idle==="vendas"?`<div class="cfgrow"><input class="tin mono" id="cfgSrVendas" type="url" inputmode="url" placeholder="https://…/tv-vendas#…" value="${esc(SRCFG.vendasUrl||"")}" style="flex:1;min-width:0"></div>
+        <p class="hint">Cole o <b>link para TV</b> gerado no Painel de Envios (Vendas por canal › Ao vivo › Link para TV). ${srVendasUrl()?`<span class="al-ok">Configurado</span>`:`<b style="color:var(--bad)">Sem link, o painel volta para os vídeos</b>`}</p>`:""}
         <div class="srvlist">${(SRCFG.videos||[]).length ? SRCFG.videos.map((v,i)=>`<div class="srvrow"><span>🎬 ${esc(v.name)}<small>${v.size?(v.size/1048576).toFixed(1)+" MB · ":""}${v.at?new Date(v.at).toLocaleDateString("pt-BR"):""}</small></span><a class="mini" href="${esc(v.url)}" target="_blank" rel="noopener">Ver</a><button class="mini" data-srdel="${i}">Remover</button></div>`).join("") : `<p class="hint">Nenhum vídeo ainda.</p>`}</div>
         <label class="btn" style="margin-top:6px;display:inline-flex;cursor:pointer">+ Adicionar vídeo<input type="file" id="cfgSrUp" accept="video/mp4,video/webm,video/quicktime" multiple hidden></label>
         <p class="hint">MP4 (H.264) ou WebM, até 50 MB cada. Prefira vídeos em 1920×1080.</p>
@@ -7545,6 +7595,8 @@ function renderUsuarios(){
     if(lb) lb.onclick=async()=>{ if(!state.srLink) return mk(false); const t=document.getElementById("cfgSrLink");
       try{ await navigator.clipboard.writeText(state.srLink); toast("Link copiado"); }catch(e){ t.select(); toast("Selecione e copie o link"); } };
     if(rot) rot.onclick=()=>{ if(!state.srRot){ state.srRot=true; render(); setTimeout(()=>{ if(state.srRot){ state.srRot=false; render(); } }, 4000); return; } mk(true); }; }
+  document.getElementById("cfgSrIdle").onchange=e=>{ SRCFG={...SRCFG, idle:e.target.value==="vendas"?"vendas":"videos"}; srSave(); toast(SRCFG.idle==="vendas"?"Sem pedidos: vendas ao vivo":"Sem pedidos: vídeos"); render(); };
+  { const vi=document.getElementById("cfgSrVendas"); if(vi) vi.onchange=e=>{ const u=String(e.target.value||"").trim(); if(u && !/^https:\/\/[^\s"'<>]+$/.test(u)){ toast("O link precisa começar com https://"); return; } SRCFG={...SRCFG, vendasUrl:u}; srSave(); toast(u?"Link das vendas ao vivo salvo":"Link removido"); render(); }; }
   document.getElementById("cfgSrReady").onchange=e=>{ SRCFG={...SRCFG, readyMin:Math.max(1,Math.min(60,Math.round(+e.target.value||10)))}; srSave(); toast(`Pronto fica ${SRCFG.readyMin} min no painel`); };
   document.querySelectorAll("[data-srdel]").forEach(b=>b.onclick=async()=>{ const i=+b.dataset.srdel, v=SRCFG.videos[i]; if(!v) return; if(!b.dataset.ok){ b.dataset.ok=1; b.textContent="Toque de novo para remover"; b.classList.add("danger"); setTimeout(()=>{ if(b.isConnected){ delete b.dataset.ok; b.textContent="Remover"; b.classList.remove("danger"); } }, 4000); return; }
     SRCFG={...SRCFG, videos:SRCFG.videos.filter((x,j)=>j!==i)}; srSave(); render(); try{ if(v.path) await window.psStorage?.remove(v.path); }catch(e){} toast("Vídeo removido"); });
@@ -8870,7 +8922,7 @@ render();
   cfgDoc.onSnapshot(snap=>{ const d=snap.exists?snap.data():null; CONFIG = {requireLoc:false, useTray: d?.useTray ?? true, binStacks: Array.isArray(d?.binStacks) && d.binStacks.length ? d.binStacks : (d?.binStack ? Array(d.binShelves||2).fill(d.binStack) : [6,4]), staleDays: d?.staleDays ?? 7, armazens: Array.isArray(d?.armazens) ? JSON.parse(JSON.stringify(d.armazens)) : []}; rerender(); }, ()=>{ cfgDoc=null; });
   db.doc("config/magazord_sync").onSnapshot(snap=>{ MZSYNC = snap.exists ? JSON.parse(JSON.stringify(snap.data())) : null; if(state.sector==="usuarios") rerender(); }, ()=>{});
   srDoc = db.doc("config/showroom");
-  srDoc.onSnapshot(snap=>{ const d=snap.exists?snap.data():null; SRCFG={videos: Array.isArray(d?.videos) ? JSON.parse(JSON.stringify(d.videos)) : [], readyMin: +d?.readyMin || 10}; if(IS_SHOWROOM || state.sector==="usuarios") rerender(); }, ()=>{});
+  srDoc.onSnapshot(snap=>{ SRCFG=srCfgFrom(snap.exists?snap.data():null); if(IS_SHOWROOM || state.sector==="usuarios") rerender(); }, ()=>{});
   transpDoc = db.doc("config/transportadoras");
   transpDoc.onSnapshot(snap=>{ const l=snap.exists?snap.data()?.list:null; TRANSP = l && typeof l==="object" ? JSON.parse(JSON.stringify(l)) : {}; rerender(); }, ()=>{ transpDoc=null; });
   mesasDoc = db.doc("config/mesas");
