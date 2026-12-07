@@ -394,7 +394,7 @@ html.tvmode body{background:var(--bg);color:var(--ink);overflow:hidden}
 .tvkpis .tvwarn b{color:var(--accent)}.tvkpis .tvbad b{color:var(--bad)}
 .tvlist{display:flex;flex-direction:column;gap:.4em}
 .tvrow{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.9em;background:var(--bg);border:1px solid var(--line);border-left:.35em solid var(--line);border-radius:.6em;padding:.5em .8em}
-.tvrow:has(.tvpos){grid-template-columns:1.6em auto 1fr auto}
+.tvrow:has(.tvpos),.tvrow.q{grid-template-columns:1.6em auto minmax(0,1fr) auto}
 .tvrow.doing{grid-template-columns:auto 1fr 9em auto;border-left-color:var(--route,#6F9BFF)}
 .tvrow.tvwarn{border-left-color:var(--accent)}.tvrow.tvbad{border-left-color:var(--bad)}
 .tvrow.tvwarn .tvtime{color:var(--accent)}.tvrow.tvbad .tvtime{color:var(--bad)}
@@ -428,7 +428,7 @@ html.tvmode body{background:var(--bg);color:var(--ink);overflow:hidden}
 .tvsoon b{color:var(--ink);font-size:1.4em}
 @media (max-width:900px){ .app.tv{height:auto;font-size:14px} html.tvmode body{overflow:auto} .tvgrid{grid-template-columns:1fr} .tvkpis{grid-template-columns:repeat(3,1fr)} }
 /* ---- Painel TV · identidade Serena Puxadores (mesma do Painel de Envios: petróleo, areia e dourado) ---- */
-html:root.tvmode{--bg:#F4F1EC; --surface:#FFFFFF; --ink:#103F50; --muted:#60727A; --line:#ECE6DC; --line2:#F0EBE3; --tile:#FAF7F2;
+html:root.tvmode{--bg:#E2DACE; --surface:#FFFFFF; --ink:#0B2F3D; --muted:#3F535B; --line:#CFC5B6; --line2:#DCD3C5; --tile:#F6F2EB;
   --accent:#D7A958; --accent-d:#A66F17; --accent-soft:#FBF4E8; --accent-ink:#7A5A1E; --petrol:#103F50; --petrol2:#14495C;
   --ok:#1F7A55; --ok-soft:#E5F3EC; --bad:#B42318; --bad-soft:#FDECEA; --route:#103F50;
   --display:"Inter","Aptos",system-ui,sans-serif; --body:"Inter","Aptos",system-ui,sans-serif; --mono:"Inter","Aptos",system-ui,sans-serif; color-scheme:light}
@@ -455,15 +455,15 @@ html.tvmode body{font-family:var(--body)}
 .tvmenu button:hover,.tvmenu button:focus-visible{background:var(--accent-soft)}
 /* colunas = cartões brancos do Painel de Envios, com o título centralizado sobre uma linha */
 .tvgrid{gap:1vw}
-.tvcol{background:var(--surface);border:1px solid var(--line);border-radius:1.1em;padding:0 1.3em 1em;box-shadow:0 1px 2px rgba(16,63,80,.04)}
+.tvcol{background:var(--surface);border:1px solid var(--line);border-radius:1.1em;padding:0 1.3em 1em;box-shadow:0 2px 10px -2px rgba(16,63,80,.22)}
 .tvcol h2{margin:0 -1.3em .9em;padding:.6em 1.3em;border-bottom:1px solid var(--line2);text-align:center;font-family:var(--display);font-weight:600;font-size:1.7em;letter-spacing:-.01em;color:var(--ink)}
-.tvcol h3{font-size:.85em;font-weight:600;letter-spacing:.06em;color:var(--muted)}
+.tvcol h3{font-size:.85em;font-weight:700;letter-spacing:.06em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tvkpis{gap:.5em}
-.tvkpis div{background:var(--tile);border:1px solid var(--line2);border-radius:.8em;padding:.55em .5em;text-align:center}
+.tvkpis div{background:var(--tile);border:1px solid var(--line);border-radius:.8em;padding:.55em .4em;text-align:center}
 .tvkpis b{font-family:var(--display);font-weight:700;font-size:2em;letter-spacing:-.02em;color:var(--ink)}
-.tvkpis small{font-size:.66em;letter-spacing:.03em;color:var(--muted);font-weight:500}
+.tvkpis small{font-size:.72em;letter-spacing:.02em;color:var(--muted);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
 .tvkpis .tvwarn b{color:var(--accent-d)}.tvkpis .tvbad b{color:var(--bad)}
-.tvrow{background:var(--tile);border:1px solid var(--line2);border-left:.35em solid #D9D2C6;border-radius:.6em}
+.tvrow{background:var(--tile);border:1px solid var(--line);border-left:.35em solid #A99D8B;border-radius:.6em}
 .tvrow.doing{border-left-color:var(--petrol)}
 .tvrow.tvwarn{border-left-color:var(--accent)}.tvrow.tvwarn .tvtime{color:var(--accent-d)}
 .tvrow.tvbad{border-left-color:var(--bad)}
@@ -472,13 +472,16 @@ html.tvmode body{font-family:var(--body)}
 .tvrow.fin{border-left-color:var(--ok);background:#fff}
 .tvnum,.tvtime{font-family:var(--display);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .tvcli{color:var(--ink)}.tvcli small b{color:var(--accent-d)}
-.tvpos{color:#A0ACB0}
-.tvprog{background:#EDE7DD;border-radius:999px}.tvprog i{background:var(--accent);border-radius:999px}
+.tvnum,.tvnum em,.tvcli small{white-space:nowrap}.tvnone,.tvmore{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvmlalert{flex-wrap:nowrap;overflow:hidden}.tvmlalert b,.tvmlalert span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.tvmlalert b{flex:none}
+.tvcol h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvpos{color:#5E6F76}
+.tvprog{background:#DDD4C6;border-radius:999px}.tvprog i{background:var(--accent);border-radius:999px}
 .tvprog small{color:var(--ink)}
 .tvurgtag,.tvnew,.tvprazo{font-family:var(--display);font-weight:700;letter-spacing:.02em;border-radius:999px;padding:.12em .55em}
 .tvurgtag{background:var(--bad)}.tvurgtag.green{background:var(--ok)}
 .tvnew{background:var(--accent);color:var(--petrol)}
-.tvprazo{border-color:#CFC6B8;color:var(--ink);background:#fff}.tvprazo.hoje{background:var(--accent);border-color:var(--accent);color:var(--petrol)}.tvprazo.atrasado{background:var(--bad);border-color:var(--bad);color:#fff}
+.tvprazo{border-color:#A99D8B;color:var(--ink);background:#fff}.tvprazo.hoje{background:var(--accent);border-color:var(--accent);color:var(--petrol)}.tvprazo.atrasado{background:var(--bad);border-color:var(--bad);color:#fff}
 .tvcanais{color:var(--ink);font-weight:500}
 .tvnone.ok{color:var(--ok)}
 .tvmlalert{background:var(--accent-soft);color:var(--petrol);border:1px solid #E8D3AA;border-left:.35em solid var(--accent)}.tvmlalert b{font-family:var(--display);font-weight:700;color:var(--petrol)}
@@ -5175,10 +5178,10 @@ function tvColumn(canal, title){
     <h2>${esc(title)}</h2>${canal==="ecommerce"?tvMlAlertHtml():""}
     <div class="tvkpis">
       <div><b class="tnum">${queue.length}</b><small>Na fila</small></div>
-      <div><b class="tnum">${doing.length}</b><small>Em separação</small></div>
-      <div><b class="tnum">${done.length}</b><small>Separados hoje</small></div>
-      <div><b class="tnum">${avgPick==null?"—":fmtDur(avgPick).replace(/ \d+s$/,"")}</b><small>Picking médio</small></div>
-      <div class="${oldest?lvl(wait(oldest)):""}"><b class="tnum">${oldest?`<span data-since="${oldest.createdAt}">${fmtDur(wait(oldest))}</span>`:"—"}</b><small>Mais antigo na fila</small></div>
+      <div><b class="tnum">${doing.length}</b><small>Separando</small></div>
+      <div><b class="tnum">${done.length}</b><small>Separados</small></div>
+      <div><b class="tnum">${avgPick==null?"—":fmtDur(avgPick).replace(/ \d+s$/,"")}</b><small>Tempo médio</small></div>
+      <div class="${oldest?lvl(wait(oldest)):""}"><b class="tnum">${oldest?`<span data-since="${oldest.createdAt}">${fmtDur(wait(oldest))}</span>`:"—"}</b><small>Mais antigo</small></div>
     </div>
     ${empty && canal==="ecommerce" ? `<div class="tvsoon"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg><b>Pedidos do e-commerce</b><span>Este lado mostra a fila do e-commerce quando o fluxo for integrado.</span></div>` : `
     <h3>Em separação · ${doing.length}</h3>
@@ -5189,7 +5192,7 @@ function tvColumn(canal, title){
       ${doing.length>MAXD?`<div class="tvmore">+ ${doing.length-MAXD} em separação</div>`:""}</div>
     <h3>Aguardando separação · ${queue.length}${canal==="ecommerce" && queue.length ? (()=>{ const m={}; queue.forEach(o=>{ const v=o.origem||"Site"; m[v]=(m[v]||0)+1; });
       return ` <span class="tvcanais">(${Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([v,n])=>`${esc(v)} ${n}`).join(" - ")})</span>`; })() : ""}</h3>
-    <div class="tvlist fit" data-total="${queue.length}">${queue.slice(0,MAXQ).map((o,k)=>`<div class="tvrow ${urgKind(o)?"tvurg"+(naLojaNow(o)?"":" green"):lvl(wait(o))}"><span class="tvpos tnum">${k+1}</span><span class="tvnum">${tvNum(o)}${urgKind(o)?` <em class="tvurgtag ${naLojaNow(o)?"":"green"}">${urgText(o)}</em>`:""}${tvPrazoTag(o)}${now-(o.createdAt||0)<5*60e3?` <em class="tvnew">NOVO</em>`:""}</span>
+    <div class="tvlist fit" data-total="${queue.length}">${queue.slice(0,MAXQ).map((o,k)=>`<div class="tvrow q ${urgKind(o)?"tvurg"+(naLojaNow(o)?"":" green"):lvl(wait(o))}"><span class="tvpos tnum">${k+1}</span><span class="tvnum">${tvNum(o)}${urgKind(o)?` <em class="tvurgtag ${naLojaNow(o)?"":"green"}">${urgText(o)}</em>`:""}${tvPrazoTag(o)}${now-(o.createdAt||0)<5*60e3?` <em class="tvnew">NOVO</em>`:""}</span>
         <span class="tvcli">${esc(o.client)}<small>${o.fase2?`<b>${o.encParcial?"Parte da encomenda chegou · guardar na colmeia":"Encomenda chegou"}${(()=>{ const m=[...new Set((o.items||[]).map(i=>i.recMesa).filter(Boolean))]; return m.length?" · buscar na "+m.map(mesaName).join(", "):""; })()}</b> · `:""}${pickList(o).length} ref. · ${units(o)} pç · ${isEco(o) ? esc((o.origem||"Site")+(o.transportadora?" · "+o.transportadora:"")) : esc(MODES[o.mode]?.t||"")+(transpOf(o)?" · "+esc(transpOf(o)):"")}</small></span>
         <span class="tvtime tnum"><span data-since="${o.createdAt}">${fmtDur(wait(o))}</span></span></div>`).join("") || `<div class="tvnone ok">Fila vazia</div>`}
 </div><div class="tvmore" data-more>${queue.length>MAXQ?`+ ${queue.length-MAXQ} pedidos na fila`:""}</div>
