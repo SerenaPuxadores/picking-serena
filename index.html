@@ -7358,7 +7358,7 @@ function etiquetasHTML(){
   if(t!=="produtos" && state.lblFmt==="ean2") state.lblFmt="termica";
   const fmt=solo?"solo":isLoc?(state.locFmt||"loc3"):t==="produtos"?state.lblFmtP:(state.lblFmt||"termica"), set=labelSet();
   const sumHTML = `<div class="etqsum"><div class="totals"><div><small>Etiquetas</small><b class="tnum">${set.length}</b></div>${fmt==="a4"?`<div><small>Folhas A4</small><b class="tnum">${Math.ceil(set.length/24)}</b></div>`:fmt==="solo"?`<div><small>Folhas A4</small><b class="tnum">${Math.ceil(set.length/(SOLO.cols*SOLO.rows))}</b></div>`:fmt==="loca4"?`<div><small>Folhas A4</small><b class="tnum">${Math.ceil(set.length/10)}</b></div>`:fmt==="loc3"?`<div><small>Etiquetas 10 × 15</small><b class="tnum">${Math.ceil(set.length/3)}</b></div>`:fmt==="ean2"?`<div><small>Linhas no rolo</small><b class="tnum">${Math.ceil(set.length/2)}</b></div>`:""}</div>
-        <button class="btn dark" id="genPdf" ${set.length?"":"disabled"}>Gerar PDF para imprimir</button></div>
+        ${fmt==="ean2"?`<button class="btn dark" id="genZpl" ${set.length?"":"disabled"}>Imprimir na térmica</button>`:""}<button class="btn ${fmt==="ean2"?"":"dark"}" id="genPdf" ${set.length?"":"disabled"}>Gerar PDF para imprimir</button></div>
       <p class="hint">${set.length ? `Imprima em tamanho real (100%), sem "ajustar à página".` : t==="produtos" ? "Marque os produtos à esquerda para imprimir." : "Nada para imprimir com esses filtros."}</p>`;
   const fmtHTML = `<div class="etqfmt"><h3>Formato</h3><div class="modes etqmodes" style="margin-top:8px">
         ${solo?`<label class="mode"><input type="radio" name="fmt" value="solo" checked><span><b>Folha A4 · 56 por folha</b><small>5 × 2 cm · recortar e colar</small></span></label>`:isLoc?`<label class="mode"><input type="radio" name="fmt" value="loc3" ${fmt==="loc3"?"checked":""}><span><b>Térmica 10 × 15 cm</b><small>3 endereços por etiqueta</small></span></label>
@@ -7381,7 +7381,7 @@ function etiquetasHTML(){
       ${side?"":fmtHTML}
     </section>
     <aside class="panel etqout">${sumHTML}<h3>Prévia${set.length?` · ${Math.min(nPrev,set.length)} de ${set.length}`:""}</h3>${!set.length?`<div class="etqempty">A prévia aparece aqui.</div>`:""}
-      ${solo?`<p class="hint">Cada local: 5 × 2 cm (56 por folha A4: 4 na largura × 14 na altura). O código de barras é o do <b>endereço</b>: use em <b>Vincular produto</b> (bipe o produto e depois esta etiqueta) para amarrar o produto ao local.</p><div class="sologrid">${set.slice(0,nPrev).map(locSoloHTML).join("")}</div>`:isLoc?`<p class="hint">Cada local: 10 × 5 cm (3 por etiqueta de 10 × 15 cm). O código de barras é o do produto (EAN, ou o código interno quando não há EAN), que o separador bipa no local.</p><div class="llgrid">${set.slice(0,side?4:nPrev).map(locLabelHTML).join("")}</div>`:fmt==="ean2"?`<p class="hint">Duas etiquetas de 40 × 25 mm por linha, como a do Full.</p><div class="eangrid" id="eanPrev"></div>`:`<div class="labels">${set.slice(0,nPrev).map(l=>`<div class="label"><div class="lb">${esc(l.big)}</div><div class="lt">${esc(l.small)}</div>${l.sub?`<div class="lt" style="font-weight:400">${esc(l.sub)}</div>`:""}<svg class="bc" data-v="${esc(l.value)}" data-f="${l.fmt}"></svg></div>`).join("")}</div>`}
+      ${solo?`<p class="hint">Cada local: 5 × 2 cm (56 por folha A4: 4 na largura × 14 na altura). O código de barras é o do <b>endereço</b>: use em <b>Vincular produto</b> (bipe o produto e depois esta etiqueta) para amarrar o produto ao local.</p><div class="sologrid">${set.slice(0,nPrev).map(locSoloHTML).join("")}</div>`:isLoc?`<p class="hint">Cada local: 10 × 5 cm (3 por etiqueta de 10 × 15 cm). O código de barras é o do produto (EAN, ou o código interno quando não há EAN), que o separador bipa no local.</p><div class="llgrid">${set.slice(0,side?4:nPrev).map(locLabelHTML).join("")}</div>`:fmt==="ean2"?`<p class="hint">Duas etiquetas de 40 × 25 mm por linha, como a do Full. <b>Imprimir na térmica</b> envia direto para a impressora de etiquetas pela Ponte de Impressão (programa aberto neste PC).</p><div class="eangrid" id="eanPrev"></div>`:`<div class="labels">${set.slice(0,nPrev).map(l=>`<div class="label"><div class="lb">${esc(l.big)}</div><div class="lt">${esc(l.small)}</div>${l.sub?`<div class="lt" style="font-weight:400">${esc(l.sub)}</div>`:""}<svg class="bc" data-v="${esc(l.value)}" data-f="${l.fmt}"></svg></div>`).join("")}</div>`}
       ${side?fmtHTML:""}
     </aside></div>`;
 }
@@ -7398,10 +7398,42 @@ function bindEtiquetas(){
   app.querySelectorAll("input[name=fmt]").forEach(x=>x.onchange=()=>{ const t=state.lblType||"enderecos"; if(t==="enderecos") state.locFmt=x.value; else if(t==="produtos") state.lblFmtP=x.value; else state.lblFmt=x.value; render(); });
   bindEanPick();
   const ep=document.getElementById("eanPrev"); if(ep){ const set=labelSet().slice(0,6); ensureBarcode().then(()=>{ for(let i=0;i<set.length;i+=2){ const im=new Image(); im.src=eanPage([set[i],set[i+1]]).toDataURL("image/png"); im.alt="Prévia da etiqueta"; ep.appendChild(im); } }, ()=>{}); }
+  const gz=document.getElementById("genZpl"); if(gz) gz.onclick=()=>imprimirTermica(labelSet(), gz);
   document.getElementById("genPdf").onclick=()=>{ const t=state.lblType||"enderecos", isLoc=t==="enderecos"; makePdf(labelSet(), t==="locsolo"?"solo":isLoc?(state.locFmt||"loc3"):t==="produtos"?state.lblFmtP:(state.lblFmt||"termica"), `etiquetas-${t}.pdf`); };
 }
 function drawBarcodes(root){ if(!root) return; if(!window.JsBarcode){ ensureBarcode().then(()=>drawBarcodes(root), ()=>{}); return; }
   root.querySelectorAll("svg.bc-loc").forEach(s=>{ try{ JsBarcode(s, s.dataset.v, {format:s.dataset.f||"CODE128", height:60, width:2, margin:0, displayValue:false, background:"#FFFFFF", lineColor:"#000000"}); s.setAttribute("preserveAspectRatio","none"); }catch(e){} }); root.querySelectorAll("svg.bc").forEach(s=>{ try{ JsBarcode(s, s.dataset.v, {format:s.dataset.f, height:50, width:2, margin:4, fontSize:13, displayValue:/^EAN/.test(s.dataset.f), background:"#FFFFFF", lineColor:"#000000"}); }catch(e){} }); }
+
+/* ===== Ponte de Impressão (programa local no PC, http://127.0.0.1:9123) → térmica 4B-2054E pela rede =====
+   ZPL no mesmo layout da prévia (eLabel): 2 × 40 × 25 mm por linha, 203 dpi. O deslocamento do rolo
+   centralizado já está compensado na impressora (Left Position -64), igual ao arquivo do Full. */
+const PONTE="http://127.0.0.1:9123";
+async function ponteFetch(path,opt={},ms=8000){ const c=new AbortController(), t=setTimeout(()=>c.abort(),ms);
+  try{ const r=await fetch(PONTE+path,{...opt,signal:c.signal,targetAddressSpace:"local"}); const j=await r.json().catch(()=>({}));
+    if(!r.ok||j.ok===false){ const er=new Error(j.erro||("Ponte respondeu "+r.status)); er.impressora=true; throw er; } return j; }
+  finally{ clearTimeout(t); } }
+function zplEan2(labels){
+  const z=t=>String(t??"").replace(/[\^~\r\n]/g," ").trim();
+  const one=(l,ox)=>{ const v=z(l.value), f=l.fmt||"CODE128"; let bc, w;
+    if(f==="EAN13"&&/^\d{12,13}$/.test(v)){ w=95*2; bc=`^BY2^BEN,58,N,N^FD${v.slice(0,12)}^FS`; }
+    else if(f==="EAN8"&&/^\d{7,8}$/.test(v)){ w=67*2; bc=`^BY2^B8N,58,N,N^FD${v.slice(0,7)}^FS`; }
+    else { const m=(11*v.length+35)*2<=290?2:1; w=(11*v.length+35)*m; bc=`^BY${m}^BCN,58,N,N^FD${v}^FS`; }
+    const x0=ox+Math.max(0,Math.round((320-w)/2));
+    return `^FO${x0},14${bc}\n^FO${ox},76^A0N,22,22^FB320,1,0,C^FD${v}^FS\n^FO${ox+12},106^A0N,17,17^FB296,2,3,L^FD${z(l.name||l.small)}^FS\n^FO${ox+12},168^A0N,18,18^FDCód. ${z(l.code||l.big)}^FS\n`; };
+  const out=[]; for(let i=0;i<labels.length;i+=2) out.push("^XA^CI28^LH0,0\n"+one(labels[i],0)+(labels[i+1]?one(labels[i+1],320):"")+"^XZ");
+  return out.join("\n"); }
+async function imprimirTermica(labels, btn){
+  if(!labels.length) return;
+  const zpl=zplEan2(labels), bl=zpl.match(/\^XA[\s\S]*?\^XZ/g)||[];
+  if(btn) btn.disabled=true; toast("Enviando para a térmica…");
+  try{
+    const st=await ponteFetch("/status",{},2500);
+    if(!(st.impressoras||[]).some(p=>p.padrao&&p.online)) throw Object.assign(new Error("a impressora de etiquetas não responde na rede"),{impressora:true});
+    for(let i=0;i<bl.length;i+=50) await ponteFetch("/print",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({zpl:bl.slice(i,i+50).join("\n")})},30000);
+    toast(`Enviado · ${labels.length} etiqueta(s) em ${bl.length} linha(s)`);
+  }catch(e){
+    toast(e.impressora?`Térmica: ${e.message}`:"Ponte de Impressão não está aberta neste PC. Abra o programa ou use Gerar PDF.");
+  }finally{ if(btn) btn.disabled=false; } }
 
 let jspdfReady=null, downloadsCap;
 function loadJsPdf(){ if(jspdfReady) return jspdfReady;
