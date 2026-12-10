@@ -924,7 +924,7 @@ details.cpcard summary{display:flex;justify-content:space-between;align-items:ce
 .note{font-size:12px;color:var(--muted);margin-top:16px;text-align:center}
 
 /* Scan flow */
-.app.picking{padding-bottom:92px}
+.app.picking{padding-bottom:132px}
 .phases{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
 .phase{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:13px;font-weight:600;color:var(--muted)}
 .phase .n{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;background:var(--floor);flex:none}
@@ -954,6 +954,11 @@ body.scan-cam .in:has(.kbd.on) .cam{display:none}
 .scanbar .in{min-width:0}.scanfield input{min-width:0;max-width:100%;box-sizing:border-box}
 .slot{position:relative}.slotn{position:absolute;top:2px;right:3px;font-style:normal;font-size:9px;font-weight:700;background:var(--ink);color:var(--bg);border-radius:8px;min-width:14px;height:14px;line-height:14px;text-align:center;padding:0 3px}
 button.slot{padding:0;cursor:pointer;font-family:var(--mono)}button.slot:hover{outline:2px solid var(--route);outline-offset:1px}
+/* Tipo de leitura sempre à mostra na barra: Câmera · Coletor · Bluetooth */
+.smodes{max-width:520px;margin:0 auto 8px;display:flex;gap:3px;padding:3px;border-radius:11px;background:var(--floor)}
+.smodes button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.smodes button svg{flex:none}.smodes button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+body.pda .smodes{margin-bottom:5px}body.pda .smodes button{height:28px}
 .scancfg{flex:none;width:44px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);display:grid;place-items:center}
 body.scan-reader .cam{display:none}
 .colhint{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:0 0 6px;padding:8px 12px;border-radius:10px;border:1px solid var(--route);background:color-mix(in srgb,var(--route) 12%,var(--surface));color:var(--ink);font:inherit;font-size:13px;text-align:left;cursor:pointer}
@@ -1159,7 +1164,7 @@ select.tin{width:auto}
 body.pda .cam, body.pda .demo{display:none}
 body.pda .scanbar{padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}
 body.pda .scanfield input{height:40px}
-body.pda .app.picking{padding-bottom:72px}
+body.pda .app.picking{padding-bottom:106px}
 body.pda .bar{padding-block:8px 6px}
 body.pda .bar h1{font-size:20px}
 body.pda .steps{margin-top:8px}
@@ -1468,6 +1473,9 @@ button.slot{cursor:pointer;padding:0}
 <div class="toast" id="toast" hidden></div>
 <div class="alertbar" id="alertbar" role="alert" hidden></div>
 <div class="scanbar" id="scanbar" hidden>
+  <div class="smodes" id="smodes" role="group" aria-label="Tipo de leitura">
+    <button data-smode="camera" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-2.5h6L17 7h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Câmera</button><button data-smode="coletor" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M10 6h4M10 18h4"/></svg>Coletor</button><button data-smode="leitor" aria-pressed="false" title="Leitor Bluetooth ou USB"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg>Bluetooth</button>
+  </div>
   <div class="scanmsg info" id="scanmsg" aria-live="polite"></div>
   <div class="in">
     <button class="scancfg" id="scanCfg" aria-label="Tipo de leitura: câmera ou leitor" title="Tipo de leitura"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -6344,6 +6352,7 @@ function scanMode(){ try{ return localStorage.getItem(scanModeKey()) || "leitor"
 function colKb(){ try{ return localStorage.getItem("ps-colkb") || ""; }catch(e){ return ""; } }
 function setColKb(v){ try{ localStorage.setItem("ps-colkb", v); }catch(e){} applyScanMode(true); }
 function applyScanMode(refocus){ const m=scanMode(), kbd=document.getElementById("kbd"), typing=kbd.classList.contains("on"), kb=colKb()||"show";
+  document.querySelectorAll("#smodes [data-smode]").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.smode===m)));
   document.body.classList.toggle("scan-cam", m==="camera"); document.body.classList.toggle("scan-reader", m!=="camera"); document.body.classList.toggle("scan-col", m==="coletor");
   const c=document.getElementById("cam"); if(c) c.lastChild.textContent = m==="camera" ? "Abrir câmera" : "Câmera";
   let im="none", pol="auto", ph = m==="camera" ? "Toque em Abrir câmera" : "Leitor pronto: bipe o código";
@@ -6426,11 +6435,15 @@ document.getElementById("scanCfg").onclick = ()=>{
   const close=()=>{ ov.remove(); focusScan(); };
   const mt=ov.querySelector("#mTest"); if(mt) mt.onclick=()=>{ ov.remove(); openColTest(); };
   ov.querySelector("#mNo").onclick=close; ov.onclick=e=>{ if(e.target===ov) close(); };
-  ov.querySelector("#mOk").onclick=()=>{ const v=ov.querySelector("input[name=smode]:checked")?.value||"leitor"; try{ localStorage.setItem(scanModeKey(), v); }catch(e){}
-    document.getElementById("kbd").classList.remove("on"); applyScanMode(); close();
-    if(v==="coletor"){ if(!PDA) setPDA(true, true); if(v!==cur || !colKb()){ openColTest(); return; } }
-    toast(v==="camera" ? "Leitura pela câmera" : v==="coletor" ? "Leitura pelo coletor" : "Leitura pelo leitor"); };
+  ov.querySelector("#mOk").onclick=()=>{ const v=ov.querySelector("input[name=smode]:checked")?.value||"leitor"; close(); setScanMode(v); };
 };
+/* Troca o tipo de leitura (botões da barra e janela da engrenagem). Coletor novo neste aparelho: abre o teste do leitor. */
+function setScanMode(v){ const cur=scanMode(); try{ localStorage.setItem(scanModeKey(), v); }catch(e){}
+  document.getElementById("kbd").classList.remove("on"); applyScanMode(true);
+  if(v==="coletor"){ if(!PDA) setPDA(true, true); if(v!==cur && !colKb()){ openColTest(); return; } }
+  if(v!==cur) toast(v==="camera" ? "Leitura pela câmera: toque em Abrir câmera" : v==="coletor" ? "Leitura pelo coletor: aperte o gatilho" : "Leitura pelo leitor Bluetooth/USB: é só bipar");
+}
+document.querySelectorAll("#smodes [data-smode]").forEach(b=>b.onclick=()=>setScanMode(b.dataset.smode));
 const camFile=document.getElementById("camfile");
 let liveBlocked = false;
 /* Leitura pela câmera: tocar no campo do código também abre a câmera (o teclado continua no botão ao lado) */
@@ -9236,6 +9249,8 @@ function bindLucasCfg(){
 
 // redesenha o botão do Lucas depois de cada tela
 { const _render = render; render = function(){ const v = _render.apply(this, arguments); try{ lucasSync(); }catch(e){ console.warn(e); } return v; }; }
+// a barra do leitor muda de altura (aviso do coletor, mensagens): o botão do Lucas acompanha para não cobrir os botões de leitura
+try{ new ResizeObserver(()=>{ const f=document.getElementById("lucasFab"); if(f) f.style.bottom = !scanbar.hidden ? (scanbar.offsetHeight + 12) + "px" : ""; }).observe(scanbar); }catch(e){}
 render();
 (async ()=>{
   try{ db = window.claude?.use ? await window.claude.use("db") : null; }catch(e){ db=null; }
