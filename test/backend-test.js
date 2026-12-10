@@ -247,6 +247,17 @@ document.documentElement.classList.add("ps-test"); // no teste os botões "Simul
     {created_at:new Date(n-72e5).toISOString(), kind:"error", message:"TypeError: Cannot read properties of undefined (reading 'code')", source:"index.html:4890:12", url:"https://picking-serena.vercel.app/", user_agent:"Mozilla/5.0 (Linux; Android 11; KP58HYT) Chrome/120", session_id:"b2"},
     {created_at:new Date(n-864e5).toISOString(), kind:"network", message:"Falha de rede em https://x.supabase.co/rest/v1/orders: Failed to fetch", source:null, url:"https://picking-serena.vercel.app/", user_agent:"Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) Safari", session_id:"c3"}]; };
   /* teste: o vídeo fica só nesta aba (não vai para nenhum servidor) */
+  /* NF do e-commerce (simulação): a chave de teste termina com o id do pedido na Magazord.
+     Ex.: DANFE do pedido MZ-50005 = 422612493187370001465500100001882511820 + 50005. A "impressora" responde em 4 s. */
+  const NF_T = {};
+  const nfT = id => NF_T[id] ||= { mz_id:id, codigo:(DB.orders?.["MZ-"+id]?.num)||id, nf_numero:String(18800+Number(id)%100), nf_chave:"422612493187370001465500100001882511820"+id,
+    transportadora:DB.orders?.["MZ-"+id]?.transportadora||"", conferido_em:null, etiqueta_pedida_em:null, etiqueta_impressa_em:null };
+  window.psNf = {
+    async porChave(chave){ const k=String(chave||"").replace(/\D/g,""); if(k.length!==44) return null; const id=k.slice(-5); return DB.orders?.["MZ-"+id] ? nfT(id) : null; },
+    async info(ids){ return (ids||[]).filter(id=>DB.orders?.["MZ-"+id]).map(nfT); },
+    async pedirEtiqueta(id, re){ const n=nfT(String(id)), agora=new Date().toISOString(); if(!n.conferido_em || !re) n.conferido_em=agora; n.etiqueta_pedida_em=agora; if(re) n.etiqueta_impressa_em=null;
+      setTimeout(()=>{ n.etiqueta_impressa_em=new Date().toISOString(); }, 4000); return n; }
+  };
   window.psStorage = { async upload(path, file){ return URL.createObjectURL(file); }, async remove(){ } };
   /* Lucas no ambiente de teste: respostas simuladas (o de verdade usa a API no servidor) */
   window.psLucas = {

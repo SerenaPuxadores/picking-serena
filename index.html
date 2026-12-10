@@ -1436,6 +1436,20 @@ button.slot{cursor:pointer;padding:0}
 .hivebig{margin-top:14px}
 .store-code{font-family:var(--mono);font-weight:700;font-size:48px;line-height:1}
 
+/* Conferência e-commerce (tela do computador) */
+.cegrid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start;margin-top:12px}@media (max-width:980px){.cegrid{grid-template-columns:1fr}}
+.cehead{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}.cehead .cenum{font:700 26px var(--display,system-ui)}.cehead .cecli{font-size:17px}
+.cemeta{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--muted);font-size:13px;margin-top:4px}.cemeta b{color:var(--ink)}
+.cetab{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}.cetab th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.cetab td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}.cetab .r{text-align:right}.cetab .q{font:700 20px var(--mono,monospace);white-space:nowrap}
+.cetab tr.ok td{background:var(--ok-soft)}.cetab tr.ok .q{color:var(--ok)}.cetab tr.last td{box-shadow:inset 0 2px 0 var(--route),inset 0 -2px 0 var(--route)}.cetab small{display:block;color:var(--muted);font-size:12px}
+.cebar{height:10px;border-radius:99px;background:var(--floor);overflow:hidden;margin-top:12px}.cebar i{display:block;height:100%;background:var(--ok);transition:width .3s}
+.cemult{display:inline-block;margin-top:10px;padding:6px 12px;border-radius:10px;background:var(--accent-soft);color:var(--accent-ink);font-weight:700}
+.cebig{border:2px dashed var(--route);border-radius:18px;padding:34px 18px;text-align:center;display:grid;gap:8px;justify-items:center;margin-top:12px}.cebig h2{margin:0;font-size:24px}.cebig p{margin:0;color:var(--muted)}
+.cefim{border:2px solid var(--ok);border-radius:16px;padding:16px;display:grid;gap:8px;background:var(--surface)}.cefim.wait{border-color:var(--route)}.cefim.err{border-color:var(--bad)}.cefim h3{margin:0;font-size:19px}.cefim .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.cegrid aside .li{width:100%;text-align:left}.cegrid aside .ln small{display:block;margin-top:2px;font-family:inherit}.cegrid aside .li[aria-current="true"]{border-color:var(--route)}
+.danfebox{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 2px;padding:10px 12px;border:1px dashed var(--route);border-radius:12px}.danfebox label{font-weight:600;font-size:14px}.danfebox input{flex:1;min-width:220px}
+
 @media (prefers-reduced-motion: reduce){
   .arrived .m-ring,.arrived .m-cell.target{animation:none}
   .arrived .m-ring{opacity:.6;transform:scale(1.6)}
@@ -1870,7 +1884,7 @@ function res(o){ if(!o.res || o.res.length!==o.items.length) o.res = o.items.map
 
 /* ================== Navegação ================== */
 function topnav(){
-  const names = {gestao:"Gestão", chamados:"Chamados", comercial:"Comercial", expedicao:"Separação", colmeias:"Colmeias", compras:"Compras", recebimento:"Recebimento", estoque:"Locais", usuarios:"Usuários"};
+  const names = {gestao:"Gestão", chamados:"Chamados", comercial:"Comercial", expedicao:"Separação", conferencia:"Conferência e-commerce", colmeias:"Colmeias", compras:"Compras", recebimento:"Recebimento", estoque:"Locais", usuarios:"Usuários"};
   return `<nav class="topnav" aria-label="Setores">
     <button class="navburger ${state.navOpen?"x":""}" id="navBurger" aria-label="Menu" aria-expanded="${!!state.navOpen}" aria-controls="navDrawer"><i></i><i></i><i></i></button>
     <div class="brand">Picking <span>Serena</span></div>
@@ -4598,10 +4612,12 @@ function renderOrders(){
       <button data-canal="consultiva" aria-pressed="${canal==="consultiva"}">Venda Consultiva <b class="tnum">${qCons.length}</b></button>
       <button data-canal="ecommerce" aria-pressed="${canal==="ecommerce"}">E-commerce <b class="tnum">${qEco.length}</b></button></div>
     ${canal==="ecommerce" && can("coleta") ? loteBoxHTML() : ""}` : (canal==="ecommerce" && can("coleta") ? loteBoxHTML() : "");
+  const danfeBox = canal==="ecommerce" && can("coleta") && window.psNf ? `<div class="danfebox"><label for="danfeQ">Bipe a DANFE simplificada para abrir o pedido</label>
+      <input class="tin" id="danfeQ" data-scan data-scan-default inputmode="numeric" autocomplete="off" placeholder="Código de barras da DANFE (chave da NF)"></div>` : "";
   if(tab==="fila" && !eco && !cons){
     body = `<div class="empty" style="margin-top:16px">Você ainda não está liberado para separar nenhum canal. Peça ao administrador para ligar <b>Venda Consultiva</b> e/ou <b>E-commerce</b> no seu usuário.</div>`;
   } else if(tab==="fila"){
-    body = canalBar + `
+    body = canalBar + danfeBox + `
     <div class="shift">
       <div><b class="tnum">${queue.length}</b><span class="eyebrow">Pedidos</span></div>
       <div><b class="tnum">${queue.reduce((s,o)=>s+pickList(o).length,0)}</b><span class="eyebrow">Referências</span></div>
@@ -4672,6 +4688,7 @@ function renderOrders(){
   app.querySelectorAll("[data-adj]").forEach(b=>b.onclick=()=>startAdjust(b.dataset.adj));
   app.querySelectorAll("[data-canal]").forEach(b=>b.onclick=()=>{ state.canal=b.dataset.canal; resetPage("fila"); try{ localStorage.setItem("ps-canal", state.canal); }catch(e){} render(); });
   bindLote();
+  { const dq=document.getElementById("danfeQ"); if(dq){ scanFieldPrep(dq); dq.onkeydown=e=>{ if(e.key!=="Enter") return; e.preventDefault(); const v=dq.value; dq.value=""; sepDanfe(v); }; } }
   app.querySelectorAll("[data-restart]").forEach(b=>b.onclick=()=>restartOrder(b.dataset.restart, false));
   app.querySelectorAll("[data-delord]").forEach(b=>b.onclick=()=>deleteOrder(b.dataset.delord));
   app.querySelectorAll("[data-qedit]").forEach(b=>b.onclick=()=>openOrderEdit(b.dataset.qedit));
@@ -6078,7 +6095,7 @@ async function keepAwake(on){
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && SCAN_VIEWS.includes(state.view)) keepAwake(true); });
 // Quantidade pelo teclado físico
 function qtyKey(delta){ if(state.view!=="pick" || state.phase!=="qty") return false; const b=document.getElementById(delta>0?"plus":"minus"); if(b){ b.click(); return true; } return false; }
-function focusScan(){ if(document.querySelector(".modal") || window.LUCAS_OPEN) return; if((SCAN_VIEWS.includes(state.view) || state.sector==="recebimento") && document.activeElement!==scanIn) try{ scanIn.focus({preventScroll:true}); }catch(e){} }
+function focusScan(){ if(document.querySelector(".modal") || window.LUCAS_OPEN) return; if((SCAN_VIEWS.includes(state.view) || state.sector==="recebimento" || state.sector==="conferencia") && document.activeElement!==scanIn) try{ scanIn.focus({preventScroll:true}); }catch(e){} }
 
 function handleScan(raw){
   const v0 = normSpot(String(raw||"").trim().toUpperCase().replace(/\s+/g,"")), v = locFromShort(v0) || v0; // etiqueta "Só endereço" (código curto) vira o endereço completo
@@ -6088,6 +6105,7 @@ function handleScan(raw){
     if(/^\d{1,3}$/.test(v)){ const c=cur(); if(c){ state.count=Math.min(c.it.need, +v); const q=document.getElementById("q"); if(q) q.value=state.count; if(ok){ ok.textContent=`Confirmar ${state.count} pç`; ok.click(); } } return; }
   }
   if(!v || busy) return;
+  if(state.sector==="conferencia") return scanConfEco(String(raw||"").trim());
   { const hv=hiveCode(v); if(isHiveCode(hv) && !["store","cmout","hvloc","hvmove","hvout","unstore"].includes(state.view) && !(state.view==="pick") && staleIn(hv).length){ feedback(true); openStaleCheck(hv); return; } }
   if(state.view==="tray") return scanTray(v);
   if(state.view==="mesa") return scanMesa(v);
@@ -6558,6 +6576,165 @@ function finishPick(o){
   }
   patchOrder(o.id, {status:"lavagem", trayStatus: hasTray(o) ? "lavagem" : "", pickedAt:Date.now(), pickedBy:ME.id||"", res:r});
   state.view="done"; render(); scrollTo(0,0);
+}
+
+/* ================== Conferência e-commerce (tela do computador) ==================
+   Pedido do e-commerce já faturado pelo programa Faturamento Serena: a DANFE simplificada sai na térmica e vai junto com o pedido.
+   1) Na Separação, o separador bipa a DANFE (código de barras = chave da NF) e o pedido abre para separar, como hoje.
+   2) Na mesa, o conferente bipa a DANFE nesta tela e confere peça por peça (ou "*quantidade" e depois o produto).
+   3) Tudo conferido: o Picking pede a etiqueta de transporte; o Faturamento Serena (no PC da expedição) busca a etiqueta
+      na Magazord e imprime na térmica 10x15. A tela acompanha até a etiqueta sair. */
+const ceState = () => state.ce ||= { oid:null, got:{}, mult:1, nf:null, fim:null, busy:false, last:null };
+const ceKey = id => "ps-ce-"+id;
+const ceMz = o => String(o.mzId ?? String(o.id||"").replace(/^MZ-/,""));
+const ceItens = o => pickList(o);
+const ceDone = (o, C) => ceItens(o).every(x=>(C.got[x.i]||0)>=x.need);
+const ceFila = () => ORDERS.filter(o=>isEco(o) && !["aguardando","separando","excluido","enviado"].includes(o.status) && !o.confEco?.at && o.pickedAt && Date.now()-o.pickedAt < 4*864e5).sort((a,b)=>(a.pickedAt||0)-(b.pickedAt||0));
+const ceFeitos = () => ORDERS.filter(o=>isEco(o) && o.confEco?.at && Date.now()-o.confEco.at < 864e5).sort((a,b)=>b.confEco.at-a.confEco.at).slice(0,20);
+const ceSave = o => { try{ localStorage.setItem(ceKey(o.id), JSON.stringify(ceState().got)); }catch(e){} };
+const ceChave = v => { const d=String(v||"").replace(/\D/g,""); return d.length===44 && String(v||"").replace(/[\s.\-/]/g,"").length===44 ? d : ""; };
+const ceHora = t => t ? new Date(t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}) : "";
+let ceTimer = null;
+
+async function nfDaDanfe(v){
+  const k=ceChave(v); if(!k) return {erro:"Isto não é o código de barras de uma DANFE (são 44 números)."};
+  if(!window.psNf) return {erro:"Sem conexão com o banco de dados."};
+  let nf=null; try{ nf=await window.psNf.porChave(k); }catch(e){ return {erro:"Não consegui consultar a NF: "+(e.message||e)}; }
+  if(!nf) return {erro:"Esta DANFE ainda não está ligada a nenhum pedido. Se a NF acabou de sair, espere 1 minuto e bipe de novo."};
+  const o=ORDERS.find(x=>x.id==="MZ-"+nf.mz_id) || ORDERS.find(x=>isEco(x) && String(x.num)===String(nf.codigo));
+  if(!o) return {erro:`O pedido ${nf.codigo} (NF ${nf.nf_numero||"?"}) não está no Picking.`};
+  return {o, nf};
+}
+/* Separação: a DANFE bipada abre o pedido para separar */
+async function sepDanfe(v){
+  if(!String(v||"").trim()) return;
+  toast("Procurando o pedido da DANFE…");
+  const r=await nfDaDanfe(v);
+  if(r.erro){ feedback(false); toast(r.erro); return; }
+  const o=r.o;
+  if(o.status==="aguardando" || o.status==="separando"){ feedback(true); return openOrderAsk(o.id); }
+  feedback(false); toast(`#${o.num} já foi separado. A conferência é na tela Conferência e-commerce.`);
+}
+
+async function scanConfEco(raw){
+  const C=ceState(), v=String(raw||"").trim().replace(/\s+/g,"");
+  if(!v) return;
+  if(ceChave(v)) return ceDanfe(v);
+  const m=v.match(/^\*(\d{1,4})$/);
+  if(m){ C.mult=Math.max(1,+m[1]); render(); feedback(true); return setMsg(`Quantidade ${C.mult}: agora bipe o produto`,"info"); }
+  const o=ORDERS.find(x=>x.id===C.oid);
+  if(!o){ feedback(false); return setMsg("Bipe primeiro a DANFE simplificada do pedido","bad"); }
+  if(C.fim){ feedback(false); return setMsg("Este pedido já foi conferido. Bipe a DANFE do próximo pedido.","bad"); }
+  const V=v.toUpperCase(), x=ceItens(o).find(x=>isItem(x,V)), n=C.mult; C.mult=1;
+  if(!x){ feedback(false); const p=Object.values(PRODUCTS).find(p=>p.ean===V || p.code===V); render();
+    return setMsg(p ? `${p.name} não é deste pedido. Separe à parte.` : `Código ${v} não é de nenhum item deste pedido`,"bad"); }
+  const tem=C.got[x.i]||0;
+  if(tem+n > x.need){ feedback(false); C.last=x.i; render(); return setMsg(`${x.name}: o pedido tem ${x.need} pç e já foram conferidas ${tem}. Peça a mais!`,"bad"); }
+  C.got[x.i]=tem+n; C.last=x.i; ceSave(o); feedback(true);
+  if(ceDone(o,C)) return ceFinish(o);
+  render(); setMsg(`${x.name}: ${C.got[x.i]} de ${x.need} pç`, C.got[x.i]>=x.need ? "good" : "info");
+}
+async function ceDanfe(v){
+  const C=ceState(); if(C.busy) return; C.busy=true; setMsg("Procurando o pedido da DANFE…","info");
+  const r=await nfDaDanfe(v); C.busy=false;
+  if(r.erro){ feedback(false); return setMsg(r.erro,"bad"); }
+  ceOpen(r.o, r.nf);
+}
+function ceOpen(o, nf){
+  const C=ceState();
+  if(o.status==="aguardando" || o.status==="separando"){ feedback(false); return setMsg(`#${o.num} ainda não foi separado (${o.status==="separando"?"em separação":"na fila"}). Separe antes de conferir.`,"bad"); }
+  const atual=ORDERS.find(x=>x.id===C.oid);
+  if(atual && atual.id!==o.id && !C.fim && Object.values(C.got).some(n=>n>0)) toast(`Conferência do #${atual.num} guardada; dá para voltar nela bipando a DANFE de novo`);
+  C.oid=o.id; C.nf=nf||null; C.mult=1; C.last=null; C.fim=null;
+  try{ C.got=JSON.parse(localStorage.getItem(ceKey(o.id))||"{}")||{}; }catch(e){ C.got={}; }
+  if(o.confEco?.at){ C.got={...(o.confEco.got||C.got)}; C.fim={at:o.confEco.at, pedida:nf?.etiqueta_pedida_em||null, impressa:nf?.etiqueta_impressa_em||null, ja:true, erro:""}; }
+  feedback(true); render();
+  setMsg(C.fim ? `#${o.num} já foi conferido às ${ceHora(C.fim.at)}` : `#${o.num} aberto. Bipe as peças (ou *quantidade e depois o produto).`, C.fim?"info":"good");
+  if(!nf) ceInfo(o);
+  if(C.fim) cePoll();
+}
+async function ceInfo(o){
+  const C=ceState(); try{ const r=await window.psNf.info([ceMz(o)]); const nf=(r||[])[0]||null;
+    if(C.oid!==o.id) return; C.nf=nf;
+    if(C.fim && nf){ C.fim.pedida=nf.etiqueta_pedida_em||C.fim.pedida; C.fim.impressa=nf.etiqueta_impressa_em||null; }
+    if(state.sector==="conferencia") render(); }catch(e){}
+}
+const ceImpressa = f => !!(f && f.impressa && f.pedida && Date.parse(f.impressa) >= Date.parse(f.pedida));
+function cePoll(){
+  clearInterval(ceTimer); const C=ceState(), t0=Date.now();
+  ceTimer=setInterval(async ()=>{
+    const o=ORDERS.find(x=>x.id===C.oid);
+    if(!o || !C.fim || state.sector!=="conferencia" || Date.now()-t0 > 4*60e3){ clearInterval(ceTimer); return; }
+    const antes=ceImpressa(C.fim); await ceInfo(o);
+    if(!antes && ceImpressa(C.fim)){ clearInterval(ceTimer); feedback(true); setMsg(`Etiqueta do #${o.num} impressa. Bipe a DANFE do próximo pedido.`,"good"); }
+  }, 3000);
+}
+async function ceFinish(o){
+  const C=ceState(), now=Date.now();
+  patchOrder(o.id, {confEco:{at:now, by:ME.id||"", got:{...C.got}}, hist:[...(o.hist||[]), {t:now, by:ME.id||"", ev:"Conferência e-commerce concluída (tela do computador); etiqueta de transporte pedida"}]});
+  try{ localStorage.removeItem(ceKey(o.id)); }catch(e){}
+  C.fim={at:now, pedida:null, impressa:null, erro:""};
+  render(); setMsg("Conferência concluída! Pedindo a etiqueta de transporte…","good");
+  try{ const r=await window.psNf.pedirEtiqueta(ceMz(o), false); C.fim.pedida=r?.etiqueta_pedida_em||new Date().toISOString(); }
+  catch(e){ C.fim.erro=e.message||String(e); feedback(false); }
+  render(); if(!C.fim.erro) cePoll();
+}
+async function ceReimprimir(){
+  const C=ceState(), o=ORDERS.find(x=>x.id===C.oid); if(!o || !C.fim) return;
+  try{ const r=await window.psNf.pedirEtiqueta(ceMz(o), true); C.fim.pedida=r?.etiqueta_pedida_em||new Date().toISOString(); C.fim.impressa=null; C.fim.erro=""; C.fim.ja=false;
+    patchOrder(o.id, {hist:[...(o.hist||[]), {t:Date.now(), by:ME.id||"", ev:"Etiqueta de transporte pedida de novo (reimpressão)"}]});
+    toast("Etiqueta pedida de novo"); render(); cePoll(); }
+  catch(e){ toast("Não consegui pedir a etiqueta: "+(e.message||e)); }
+}
+function ceFimHTML(o, C){
+  const f=C.fim, imp=ceImpressa(f), lento = f.pedida && !imp && Date.now()-Date.parse(f.pedida) > 45e3;
+  const cls = f.erro ? "err" : imp ? "" : "wait";
+  const tit = f.erro ? "Conferido, mas a etiqueta não foi pedida" : imp ? "Etiqueta de transporte impressa ✓" : f.pedida ? "Imprimindo a etiqueta de transporte…" : "Pedindo a etiqueta de transporte…";
+  const txt = f.erro ? esc(f.erro)
+    : imp ? `Impressa às ${ceHora(f.impressa)}. Cole na caixa e bipe a DANFE do próximo pedido.`
+    : lento ? `A etiqueta ainda não saiu. Confira se o programa <b>Faturamento Serena</b> está aberto no PC da expedição e se a impressora 10x15 está ligada.`
+    : `O programa Faturamento Serena busca a etiqueta na Magazord e imprime na térmica 10x15.`;
+  return `<div class="cefim ${cls}"><h3>${tit}</h3><div>${txt}</div><small class="muted-s">Conferido às ${ceHora(f.at)}</small>
+    <div class="acts">${f.erro||imp||lento||f.ja ? `<button class="btn" id="ceReimp">${imp||f.ja?"Reimprimir etiqueta":"Pedir a etiqueta de novo"}</button>`:""}<button class="btn primary" id="ceProx">Próximo pedido</button></div></div>`;
+}
+function renderConfEco(){
+  const C=ceState(), o=ORDERS.find(x=>x.id===C.oid), fila=ceFila(), feitos=ceFeitos();
+  let main="";
+  if(!o){
+    main = `<div class="cebig">${ICON_SCAN}<h2>Bipe a DANFE simplificada do pedido</h2><p>O código de barras da DANFE abre o pedido. Depois bipe as peças: cada bipe conta 1 peça, ou digite *quantidade e bipe o produto.</p></div>`;
+  } else {
+    const lst=ceItens(o), tot=lst.reduce((s,x)=>s+x.need,0), got=lst.reduce((s,x)=>s+Math.min(C.got[x.i]||0,x.need),0), tp=transpOf(o);
+    const r=res(o), falta=lst.filter(x=>r[x.i] && r[x.i].status!=="ok" && r[x.i].status!=="pend");
+    main = `<div class="product" style="display:block">
+      <div class="cehead"><span class="cenum tnum">#${esc(o.num)}</span>${envTag(o)}<span class="cecli">${esc(o.client||"")}</span></div>
+      <div class="cemeta">${tp?`<span>${transpBadge(tp)}</span>`:""}<span>NF <b class="tnum">${esc(C.nf?.nf_numero||"…")}</b></span><span><b class="tnum">${got}</b> de ${tot} pç conferidas</span>${o.pickedAt?`<span>Separado às ${ceHora(o.pickedAt)}</span>`:""}</div>
+      ${falta.length?`<div class="banner" style="margin-top:8px">A separação registrou falta em ${falta.length} item(ns). Confira com atenção antes de fechar a caixa.</div>`:""}
+      <div class="cebar"><i style="width:${tot?got/tot*100:0}%"></i></div>
+      ${C.mult>1?`<div class="cemult">Próximo bipe conta ${C.mult} peças</div>`:""}
+      <table class="cetab"><thead><tr><th>Código</th><th>Produto</th><th class="r">Conferido</th></tr></thead><tbody>
+      ${lst.map(x=>{ const n=C.got[x.i]||0, ok=n>=x.need; return `<tr class="${ok?"ok":""} ${C.last===x.i?"last":""}"><td class="tnum">${esc(x.code)}<small>${esc(x.ean||PRODUCTS[x.code]?.ean||"sem EAN")}</small></td><td>${esc(x.name)}</td><td class="r q tnum">${ok?"✓ ":""}${n}/${x.need}</td></tr>`; }).join("")}
+      </tbody></table>
+      ${C.fim ? `<div style="margin-top:14px">${ceFimHTML(o,C)}</div>` : `<div class="actions" style="margin-top:12px"><button class="btn" id="ceSair">Trocar de pedido</button>${hasRole("admin","supervisor")?`<button class="btn" id="ceZerar">Zerar a conferência</button>`:""}</div>`}
+    </div>`;
+  }
+  const side = `<div class="section" style="margin-top:0"><div class="eyebrow">Aguardando conferência · ${fila.length}</div>
+      ${fila.length?`<div class="list" style="margin-top:0">${fila.slice(0,30).map(x=>`<button class="li" data-ceo="${esc(x.id)}" ${x.id===C.oid?'aria-current="true"':""}><span class="ln">#${esc(x.num)}${envTag(x)}<small>${esc(x.client||"")} · separado ${ceHora(x.pickedAt)}</small></span></button>`).join("")}</div>`:`<div class="empty">Nenhum pedido separado esperando conferência.</div>`}
+    </div>
+    <div class="section"><div class="eyebrow">Conferidos hoje · ${feitos.length}</div>
+      ${feitos.length?`<div class="list" style="margin-top:0">${feitos.map(x=>`<button class="li" data-ceo="${esc(x.id)}"><span class="ln">#${esc(x.num)}<small>${esc(x.client||"")} · ${ceHora(x.confEco.at)}</small></span></button>`).join("")}</div>`:`<div class="empty">Ainda nenhum.</div>`}
+    </div>`;
+  app.innerHTML = topnav() + `
+    <header class="bar"><div class="grow"><h1>Conferência e-commerce</h1><div class="sub">Bipe a DANFE do pedido que chegou na mesa e confira as peças. A etiqueta de transporte sai quando tudo estiver conferido.</div></div></header>
+    ${!synced ? `<div class="banner">Sem conexão com o banco de dados. Verifique a internet.</div>`:""}
+    <div class="cegrid"><div>${main}</div><aside>${side}</aside></div>`;
+  bindNav();
+  app.querySelectorAll("[data-ceo]").forEach(b=>b.onclick=async ()=>{ const x=ORDERS.find(y=>y.id===b.dataset.ceo); if(x) ceOpen(x, null); });
+  const sair=document.getElementById("ceSair"); if(sair) sair.onclick=()=>{ C.oid=null; C.fim=null; render(); setMsg("Bipe a DANFE simplificada do pedido","info"); };
+  const zer=document.getElementById("ceZerar"); if(zer) zer.onclick=()=>{ if(!zer.dataset.c){ zer.dataset.c="1"; zer.textContent="Confirmar: zerar"; zer.classList.add("danger"); return; } C.got={}; C.last=null; if(o) ceSave(o); render(); setMsg("Conferência zerada. Bipe as peças de novo.","info"); };
+  const rei=document.getElementById("ceReimp"); if(rei) rei.onclick=ceReimprimir;
+  const prox=document.getElementById("ceProx"); if(prox) prox.onclick=()=>{ clearInterval(ceTimer); C.oid=null; C.fim=null; render(); setMsg("Bipe a DANFE do próximo pedido","info"); };
+  if(!o && !document.querySelector(".modal")) setMsg("Bipe a DANFE simplificada do pedido","info");
+  focusScan();
 }
 
 /* ================== Mesa de expedição ================== */
@@ -7494,7 +7671,7 @@ const ROLES = {
   painel:    {t:"Painel TV",     d:"Só exibe o painel da fila de separação na TV", p:[]},
   conferente:{t:"Conferente",    d:"Recebe as bandejas na mesa de expedição e guarda nas colmeias", p:["mesa"]},
 };
-const SECTOR_PERM = { gestao:["usuarios"], chamados:["usuarios"], comercial:["comercial"], expedicao:["coleta","mesa"], colmeias:["coleta","mesa","compras","estoque","colmeia"], /* o Comercial vê as colmeias na lateral da própria tela */ compras:["compras"], recebimento:["receber"], estoque:["estoque"], usuarios:["usuarios"] };
+const SECTOR_PERM = { gestao:["usuarios"], chamados:["usuarios"], comercial:["comercial"], expedicao:["coleta","mesa"], conferencia:["mesa"], colmeias:["coleta","mesa","compras","estoque","colmeia"], /* o Comercial vê as colmeias na lateral da própria tela */ compras:["compras"], recebimento:["receber"], estoque:["estoque"], usuarios:["usuarios"] };
 let USERS = {}, usersCol = null, userCap = null, ME = {id:null, name:"", isOwner:false, avatarUrl:""}, authReady = !window.claude?.use;
 
 /* Um usuário pode ter mais de um nível: "role" é o principal (o mais alto) e "roles" traz todos */
@@ -7542,7 +7719,7 @@ const ecoOk = o => isEco(o) ? canEco() : canCons();
 const sepOf = o => o.status==="separando" && o.startedBy ? o.startedBy : (o.assignTo||"");
 const notMine = o => !!o.assignTo && o.assignTo!==ME.id && !hasRole("admin","supervisor");
 // Colmeias fica ao lado de Separação; para quem não separa, vem depois do setor principal (e nunca é a tela inicial)
-function allowedSectors(){ const sep=canSector("expedicao"); return (sep ? ["gestao","comercial","expedicao","colmeias","compras","recebimento","estoque","chamados","usuarios"] : ["gestao","comercial","compras","recebimento","estoque","colmeias","chamados","usuarios"]).filter(canSector); }
+function allowedSectors(){ const sep=canSector("expedicao"); return (sep ? ["gestao","comercial","expedicao","conferencia","colmeias","compras","recebimento","estoque","chamados","usuarios"] : ["gestao","comercial","conferencia","compras","recebimento","estoque","colmeias","chamados","usuarios"]).filter(k=>canSector(k) && (k!=="conferencia" || canEco())); }
 
 // Nomes e fotos: guardamos só o id; o nome é resolvido na hora de mostrar
 async function fillNames(root){
@@ -8170,7 +8347,7 @@ function render(){
   if(state.view==="hvmove" && (!state.hvMove || !canHiveMove())) state.view="orders";
   if(state.view==="unstore" && (state.sector!=="compras" || !can("devolver") || !state.us)) state.view="orders";
   if(state.view==="vinc" && state.sector!=="estoque") state.view="orders";
-  const scanning = ((state.sector==="expedicao" || ["unstore","hvout","hvloc","hvmove","vinc"].includes(state.view)) && SCAN_VIEWS.includes(state.view)) || (state.sector==="recebimento" && state.view==="orders") || (onHiveTab() && !isDesk());
+  const scanning = state.sector==="conferencia" || ((state.sector==="expedicao" || ["unstore","hvout","hvloc","hvmove","vinc"].includes(state.view)) && SCAN_VIEWS.includes(state.view)) || (state.sector==="recebimento" && state.view==="orders") || (onHiveTab() && !isDesk());
   scanbar.hidden = !scanning;
   app.classList.toggle("picking", scanning);
   if(scanning && onHiveTab() && !document.querySelector(".modal")) setMsg("Bipe uma colmeia para ver o pedido que está nela","info");
@@ -8187,6 +8364,7 @@ function render(){
       else toast(`#${o.num} saiu da colmeia`); } }
   if(state.sector==="compras") return state.view==="unstore" ? renderUnstore() : renderCompras();
   if(state.sector==="recebimento") return renderReceb();
+  if(state.sector==="conferencia") return renderConfEco();
   if(state.sector==="usuarios") return renderUsuarios();
   if(state.sector==="gestao") return renderGestao();
   if(state.sector==="chamados") return window.psLucas ? renderChamados() : (state.sector="usuarios", renderUsuarios());
