@@ -1459,7 +1459,7 @@ button.slot{cursor:pointer;padding:0}
 .cefoto{border:1px solid var(--line);border-radius:14px;background:#fff;padding:8px;display:grid;gap:6px;justify-items:center}
 .cefoto img,.cefoto .vz{width:100%;aspect-ratio:1;object-fit:contain;border-radius:10px}.cefoto .vz{display:grid;place-items:center;background:var(--floor);color:var(--muted);font-size:13px}
 .cefoto b{font-size:13px;text-align:center;line-height:1.25;color:var(--ink)}.cefoto small{color:var(--muted);font-size:12px}
-.danfebox{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 2px;padding:10px 12px;border:1px dashed var(--route);border-radius:12px}.danfebox label{font-weight:600;font-size:14px}.danfebox input{flex:1;min-width:220px}
+.danfebox{display:flex;gap:12px;align-items:center;margin:10px 0 2px;padding:12px 14px;border:1px dashed var(--route);border-radius:12px}.danfebox b{display:block;font-size:15px}.danfebox small{display:block;color:var(--muted);font-size:13px;margin-top:2px}.danfebox .scanico{flex:none;color:var(--route)}
 
 @media (prefers-reduced-motion: reduce){
   .arrived .m-ring,.arrived .m-cell.target{animation:none}
@@ -4626,8 +4626,7 @@ function renderOrders(){
       <button data-canal="consultiva" aria-pressed="${canal==="consultiva"}">Venda Consultiva <b class="tnum">${qCons.length}</b></button>
       <button data-canal="ecommerce" aria-pressed="${canal==="ecommerce"}">E-commerce <b class="tnum">${qEco.length}</b></button></div>
     ${canal==="ecommerce" && can("coleta") ? loteBoxHTML() : ""}` : (canal==="ecommerce" && can("coleta") ? loteBoxHTML() : "");
-  const danfeBox = canal==="ecommerce" && can("coleta") && window.psNf ? `<div class="danfebox"><label for="danfeQ">Bipe a DANFE simplificada para abrir o pedido</label>
-      <input class="tin" id="danfeQ" data-scan data-scan-default inputmode="numeric" autocomplete="off" placeholder="Código de barras da DANFE (chave da NF)"></div>` : "";
+  const danfeBox = canal==="ecommerce" && can("coleta") && window.psNf ? `<div class="danfebox"><span class="scanico" aria-hidden="true">${ICON_SCAN}</span><div><b>Bipe a DANFE simplificada para abrir o pedido</b><small>Use a barra de leitura lá embaixo: câmera, coletor ou leitor Bluetooth.</small></div></div>` : "";
   if(tab==="fila" && !eco && !cons){
     body = `<div class="empty" style="margin-top:16px">Você ainda não está liberado para separar nenhum canal. Peça ao administrador para ligar <b>Venda Consultiva</b> e/ou <b>E-commerce</b> no seu usuário.</div>`;
   } else if(tab==="fila"){
@@ -4702,7 +4701,6 @@ function renderOrders(){
   app.querySelectorAll("[data-adj]").forEach(b=>b.onclick=()=>startAdjust(b.dataset.adj));
   app.querySelectorAll("[data-canal]").forEach(b=>b.onclick=()=>{ state.canal=b.dataset.canal; resetPage("fila"); try{ localStorage.setItem("ps-canal", state.canal); }catch(e){} render(); });
   bindLote();
-  { const dq=document.getElementById("danfeQ"); if(dq){ scanFieldPrep(dq); dq.onkeydown=e=>{ if(e.key!=="Enter") return; e.preventDefault(); const v=dq.value; dq.value=""; sepDanfe(v); }; } }
   app.querySelectorAll("[data-restart]").forEach(b=>b.onclick=()=>restartOrder(b.dataset.restart, false));
   app.querySelectorAll("[data-delord]").forEach(b=>b.onclick=()=>deleteOrder(b.dataset.delord));
   app.querySelectorAll("[data-qedit]").forEach(b=>b.onclick=()=>openOrderEdit(b.dataset.qedit));
@@ -6109,7 +6107,7 @@ async function keepAwake(on){
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && SCAN_VIEWS.includes(state.view)) keepAwake(true); });
 // Quantidade pelo teclado físico
 function qtyKey(delta){ if(state.view!=="pick" || state.phase!=="qty") return false; const b=document.getElementById(delta>0?"plus":"minus"); if(b){ b.click(); return true; } return false; }
-function focusScan(){ if(document.querySelector(".modal") || window.LUCAS_OPEN) return; if((SCAN_VIEWS.includes(state.view) || state.sector==="recebimento" || state.sector==="conferencia") && document.activeElement!==scanIn) try{ scanIn.focus({preventScroll:true}); }catch(e){} }
+function focusScan(){ if(document.querySelector(".modal") || window.LUCAS_OPEN) return; if((SCAN_VIEWS.includes(state.view) || state.sector==="recebimento" || state.sector==="conferencia" || danfeMode()) && document.activeElement!==scanIn && !isEditable(document.activeElement)) try{ scanIn.focus({preventScroll:true}); }catch(e){} }
 
 function handleScan(raw){
   const v0 = normSpot(String(raw||"").trim().toUpperCase().replace(/\s+/g,"")), v = locFromShort(v0) || v0; // etiqueta "Só endereço" (código curto) vira o endereço completo
@@ -6120,6 +6118,7 @@ function handleScan(raw){
   }
   if(!v || busy) return;
   if(state.sector==="conferencia") return scanConfEco(String(raw||"").trim());
+  if(danfeMode() && !isHiveCode(hiveCode(v))){ const r=String(raw||"").trim(); if(ceChave(r)) return sepDanfe(r); feedback(false); return setMsg("Isto não é a DANFE: bipe o código de barras da DANFE simplificada (44 números)","bad"); }
   { const hv=hiveCode(v); if(isHiveCode(hv) && !["store","cmout","hvloc","hvmove","hvout","unstore"].includes(state.view) && !(state.view==="pick") && staleIn(hv).length){ feedback(true); openStaleCheck(hv); return; } }
   if(state.view==="tray") return scanTray(v);
   if(state.view==="mesa") return scanMesa(v);
@@ -6627,6 +6626,9 @@ async function ceFotos(o){
 }
 const ceThumb = x => { const u=ceImgUrl(x.code); return u ? `<img class="ceth" src="${esc(u)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=&quot;ceth vz&quot;>sem foto</span>'">` : `<span class="ceth vz">sem foto</span>`; };
 
+/* Fila do e-commerce na Separação: a barra de leitura fica à mostra para bipar a DANFE (câmera, coletor ou Bluetooth) */
+const sepCanalAtual = () => { const eco=canEco(), cons=canCons(); return eco && cons ? (state.canal || "consultiva") : eco ? "ecommerce" : "consultiva"; };
+const danfeMode = () => state.sector==="expedicao" && state.view==="orders" && (state.sepTab||"fila")==="fila" && sepCanalAtual()==="ecommerce" && can("coleta") && !!window.psNf;
 async function nfDaDanfe(v){
   const k=ceChave(v); if(!k) return {erro:"Isto não é o código de barras de uma DANFE (são 44 números)."};
   if(!window.psNf) return {erro:"Sem conexão com o banco de dados."};
@@ -8383,10 +8385,11 @@ function render(){
   if(state.view==="hvmove" && (!state.hvMove || !canHiveMove())) state.view="orders";
   if(state.view==="unstore" && (state.sector!=="compras" || !can("devolver") || !state.us)) state.view="orders";
   if(state.view==="vinc" && state.sector!=="estoque") state.view="orders";
-  const scanning = state.sector==="conferencia" || ((state.sector==="expedicao" || ["unstore","hvout","hvloc","hvmove","vinc"].includes(state.view)) && SCAN_VIEWS.includes(state.view)) || (state.sector==="recebimento" && state.view==="orders") || (onHiveTab() && !isDesk());
+  const scanning = state.sector==="conferencia" || danfeMode() || ((state.sector==="expedicao" || ["unstore","hvout","hvloc","hvmove","vinc"].includes(state.view)) && SCAN_VIEWS.includes(state.view)) || (state.sector==="recebimento" && state.view==="orders") || (onHiveTab() && !isDesk());
   scanbar.hidden = !scanning;
   app.classList.toggle("picking", scanning);
   if(scanning && onHiveTab() && !document.querySelector(".modal")) setMsg("Bipe uma colmeia para ver o pedido que está nela","info");
+  { const dm=danfeMode(); if(dm && !render._danfe && !document.querySelector(".modal")) setMsg("Bipe a DANFE simplificada para abrir o pedido","info"); render._danfe=dm; }
   // Administrador: Separação e Separados na largura do computador
   const adminWide = myRole()==="admin" && state.sector==="expedicao" && state.view==="orders" && ["fila","historico"].includes(state.sepTab||"fila");
   app.classList.toggle("wide", (state.sector!=="expedicao" && !(state.sector==="colmeias" && state.view==="hvout")) || state.view==="labels" || adminWide);
