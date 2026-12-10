@@ -1162,6 +1162,7 @@ select.tin{width:auto}
 /* Modo coletor: tela pequena, leitor embutido e teclado físico */
 .tbtn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 body.pda .cam, body.pda .demo{display:none}
+body.pda.scan-cam .cam{display:flex} /* escolheu Câmera depois de usar o coletor: o botão da câmera volta */
 body.pda .scanbar{padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}
 body.pda .scanfield input{height:40px}
 body.pda .app.picking{padding-bottom:106px}
@@ -6440,6 +6441,7 @@ document.getElementById("scanCfg").onclick = ()=>{
 function setScanMode(v){ const cur=scanMode(); try{ localStorage.setItem(scanModeKey(), v); }catch(e){}
   document.getElementById("kbd").classList.remove("on"); applyScanMode(true);
   if(v==="coletor"){ if(!PDA) setPDA(true, true); if(v!==cur && !colKb()){ openColTest(); return; } }
+  else if(PDA) setPDA(false, true); // saiu do coletor: tela normal, com o botão da câmera
   if(v!==cur) toast(v==="camera" ? "Leitura pela câmera: toque em Abrir câmera" : v==="coletor" ? "Leitura pelo coletor: aperte o gatilho" : "Leitura pelo leitor Bluetooth/USB: é só bipar");
 }
 document.querySelectorAll("#smodes [data-smode]").forEach(b=>b.onclick=()=>setScanMode(b.dataset.smode));
