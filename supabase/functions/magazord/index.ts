@@ -28,9 +28,20 @@ async function creds() {
   if (!url || !token || !senha) throw new Error("Integração Magazord não configurada.");
   return { url: baseUrl(url), auth: "Basic " + btoa(`${token}:${senha}`) };
 }
+// Limite de requisições da Magazord: o mesmo controle do programa de faturamento (fat-api), no banco e compartilhado:
+// no máximo 1 chamada por segundo somando as duas funções e, depois de um 429, nenhuma chamada por 15 min.
+class Pausado extends Error {}
 async function mz(path: string) {
   const c = await creds();
+  const { data: w, error } = await sb.rpc("fat_mz_reserve", { p_intervalo: 1.0 });
+  if (error) throw error;
+  if (w < 0) throw new Pausado("A Magazord pediu pausa (limite de requisições); a importação volta sozinha em alguns minutos.");
+  if (w > 0) { if (w > 20) throw new Pausado("Fila de chamadas à Magazord cheia; tento na próxima rodada."); await new Promise((z) => setTimeout(z, w * 1000)); }
   const r = await fetch(c.url + "/api" + path, { headers: { Authorization: c.auth, Accept: "application/json" } });
+  if (r.status === 429) {
+    await sb.rpc("fat_mz_block", { p_segundos: Math.max(900, Number(r.headers.get("retry-after")) || 0) });
+    throw new Pausado("A Magazord respondeu 429 (limite de requisições): pausa de 15 min.");
+  }
   const text = await r.text(); let body: unknown = text;
   try { body = JSON.parse(text); } catch { /* texto */ }
   return { status: r.status, body };
@@ -177,11 +188,18 @@ async function patchOrder(id: string, data: any, patch: Record<string, unknown>)
 async function sync(horas = JANELA_HORAS) {
   const t0 = Date.now(), idx = await productIndex();
   const fetched: any[] = [];
-  for (let page = 1; page <= 5; page++) {
-    const r = await mz(`/v2/site/pedido?limit=100&page=${page}&orderDirection=desc&situacao=${SITUACAO_IMPORTAR}`);
-    if (r.status >= 400) throw new Error(`A Magazord respondeu erro ${r.status}`);
-    fetched.push(...listOf(r.body));
-    if (!(r.body as any)?.data?.has_more) break;
+  try {
+    for (let page = 1; page <= 5; page++) {
+      const r = await mz(`/v2/site/pedido?limit=100&page=${page}&orderDirection=desc&situacao=${SITUACAO_IMPORTAR}`);
+      if (r.status >= 400) throw new Error(`A Magazord respondeu erro ${r.status}`);
+      fetched.push(...listOf(r.body));
+      if (!(r.body as any)?.data?.has_more) break;
+    }
+  } catch (e) {
+    if (!(e instanceof Pausado)) throw e;
+    const info = { lastRun: Date.now(), ms: Date.now() - t0, horas, pausado: e.message, found: 0, imported: 0, errors: [] };
+    await sb.from("config").upsert({ id: "magazord_sync", data: info, updated_at: new Date().toISOString() }, { onConflict: "id" });
+    return info;
   }
   const inicio = Number(await getSecret("magazord_inicio")) || 0; // ponto de partida da integração
   const corte = Math.max(Date.now() - horas * 36e5, inicio);
@@ -215,7 +233,7 @@ async function sync(horas = JANELA_HORAS) {
       }
       const { error } = await sb.from("orders").insert({ id: ord.id, data: ord });
       if (error) { if (!/duplicate|unique/i.test(error.message)) throw error; } else imported++;
-    } catch (e) { errors.push(`${o.codigo}: ${(e as Error).message}`); }
+    } catch (e) { errors.push(`${o.codigo}: ${(e as Error).message}`); if (e instanceof Pausado) break; }
   }
   // pedidos do ML na fila que ficaram sem prazo (ML fora do ar, token): tenta de novo, até 5 vezes
   { const { data: sem } = await sb.from("orders").select("id,data").like("id", "MZ-%").filter("data->>origem", "ilike", "%mercado%livre%")
@@ -241,26 +259,37 @@ async function sync(horas = JANELA_HORAS) {
         await sb.rpc("ml_prazo_set", { p_id: r.id, p_prazo: p });
       } catch (e) { errors.push(`${r.data.num} (reconsulta ML): ${(e as Error).message}`); }
     } }
-  // pedidos do e-commerce ainda na fila cuja situação mudou na Magazord (qualquer situação diferente da 5): saem da fila
+  // pedidos do e-commerce ainda na fila que não estão mais na situação 5:
+  //  - cancelado (2): sai da fila (ou avisa o separador, se já em separação)
+  //  - faturado / transporte (acima de 5): CONTINUA na fila. No fluxo novo o robô fatura antes da separação
+  //    (a DANFE vai junto com o pedido); só registra a situação
+  //  - voltou para antes da aprovação (1, 3, 4): sai da fila como antes
+  // Cada pedido é consultado no máximo a cada 20 min e no máximo 8 por rodada (limite de requisições da Magazord).
   const elig = new Set(fetched.map((o) => "MZ-" + o.id)); // ainda na situação 5 (mesmo fora da janela de dias)
   const { data: active } = await sb.from("orders").select("id,data").like("id", "MZ-%").filter("data->>status", "in", "(aguardando,separando)");
-  for (const row of (active || [])) {
-    if (elig.has(row.id)) continue;
+  let faturados = 0, consultas = 0;
+  const merge = (id: string, patch: Record<string, unknown>) => sb.rpc("merge_doc", { t: "orders", doc_id: id, patch });
+  const fila = (active || []).filter((row: any) => !elig.has(row.id) && Date.now() - (Number(row.data?.mzSitAt) || 0) > 20 * 60e3)
+    .sort((a: any, b: any) => (Number(a.data?.mzSitAt) || 0) - (Number(b.data?.mzSitAt) || 0));
+  for (const row of fila) {
+    if (consultas >= 8) break;
     try {
+      consultas++;
       const d = await mz(`/v2/site/pedido/${encodeURIComponent(String(row.data.num))}`);
       const det = (d.body as any)?.data; if (!det) continue;
       const sit = Number(det.pedidoSituacao), desc = det.pedidoSituacaoDescricao || "";
-      if (sit === SITUACAO_IMPORTAR) continue;
+      if (sit === SITUACAO_IMPORTAR) { await merge(row.id, { mzSitAt: Date.now() }); continue; }
+      if (sit > SITUACAO_IMPORTAR) { faturados++; await merge(row.id, { mzSituacao: sit, mzSituacaoDesc: desc, mzSitAt: Date.now(), mzFaturado: true }); continue; }
       if (sit === 2) cancelled++; else changed++;
       const motivo = sit === 2 ? "Cancelado na Magazord" : `Situação mudou na Magazord: ${desc || sit}`;
       if (row.data.status === "aguardando") // ainda não foi separado: sai da fila
-        await patchOrder(row.id, row.data, { status: "excluido", deletedAt: Date.now(), deletedBy: "", deleteReason: motivo, mzAuto: true, mzSituacao: sit, mzSituacaoDesc: desc });
+        await merge(row.id, { status: "excluido", deletedAt: Date.now(), deletedBy: "", deleteReason: motivo, mzAuto: true, mzSituacao: sit, mzSituacaoDesc: desc, mzSitAt: Date.now() });
       else // já em separação: avisa o separador na tela
-        await patchOrder(row.id, row.data, { mzCancelado: sit === 2, mzMudou: true, mzSituacao: sit, mzSituacaoDesc: desc });
-    } catch (e) { errors.push(`${row.data.num}: ${(e as Error).message}`); }
+        await merge(row.id, { mzCancelado: sit === 2, mzMudou: true, mzSituacao: sit, mzSituacaoDesc: desc, mzSitAt: Date.now() });
+    } catch (e) { errors.push(`${row.data.num}: ${(e as Error).message}`); if (e instanceof Pausado) break; }
   }
   const full = fetched.filter((o) => IGNORAR_CANAL.test(String(o.lojaDoMarketplaceNome || ""))).length;
-  const info = { lastRun: Date.now(), ms: Date.now() - t0, horas, found: eligible.length, full, old: fetched.length - eligible.length - full, imported, prazos, cancelled, changed, restored, errors: errors.slice(0, 5) };
+  const info = { lastRun: Date.now(), ms: Date.now() - t0, horas, found: eligible.length, full, old: fetched.length - eligible.length - full, imported, prazos, cancelled, changed, restored, faturados, consultas, errors: errors.slice(0, 5) };
   await sb.from("config").upsert({ id: "magazord_sync", data: info, updated_at: new Date().toISOString() }, { onConflict: "id" });
   return info;
 }
