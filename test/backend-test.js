@@ -258,6 +258,8 @@ document.documentElement.classList.add("ps-test"); // no teste os botões "Simul
     async pedirEtiqueta(id, re){ const n=nfT(String(id)), agora=new Date().toISOString(); if(!n.conferido_em || !re) n.conferido_em=agora; n.etiqueta_pedida_em=agora; if(re) n.etiqueta_impressa_em=null;
       setTimeout(()=>{ n.etiqueta_impressa_em=new Date().toISOString(); }, 4000); return n; }
   };
+  /* Fotos (simulação): desenho com o código no lugar da foto do CDN; 14410 fica "sem foto" */
+  window.psImg = { async get(cods){ return (cods||[]).filter(c=>c!=="14410").map(c=>({codigo:c, url:"data:image/svg+xml,"+encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='#e9eef2'/><rect x='18' y='44' width='64' height='12' rx='6' fill='#8a99a6'/><text x='50' y='82' font-size='12' text-anchor='middle' fill='#4a5866' font-family='sans-serif'>${c}</text></svg>`)})); } };
   window.psStorage = { async upload(path, file){ return URL.createObjectURL(file); }, async remove(){ } };
   /* Lucas no ambiente de teste: respostas simuladas (o de verdade usa a API no servidor) */
   window.psLucas = {

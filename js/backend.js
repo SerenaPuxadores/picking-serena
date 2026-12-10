@@ -30,6 +30,16 @@
     info: ids => rpcJ("ps_nf_info", { p_mz_ids: (ids || []).map(String) }),
     pedirEtiqueta: (mzId, reimprimir) => rpcJ("ps_pedir_etiqueta", { p_mz_id: String(mzId), p_reimprimir: !!reimprimir })
   };
+  /* Fotos dos produtos: a mesma tabela do "Vendas ao vivo" do Painel de Envios (projeto Supabase do Painel, só leitura de código -> URL) */
+  window.psImg = (cfg.PAINEL_SUPABASE_URL && cfg.PAINEL_ANON_KEY) ? {
+    async get(codigos){
+      const r = await fetch(cfg.PAINEL_SUPABASE_URL + "/rest/v1/rpc/pe_imagens_produtos", { method:"POST",
+        headers:{ "Content-Type":"application/json", apikey:cfg.PAINEL_ANON_KEY, Authorization:"Bearer "+cfg.PAINEL_ANON_KEY },
+        body: JSON.stringify({ p_codigos:(codigos||[]).map(String).slice(0,200) }) });
+      if(!r.ok) throw new Error("fotos "+r.status);
+      return await r.json();
+    }
+  } : null;
   /* Recebimento de UMA nota pelo celular sem login (#rc=<código>) */
   const RC_TOKEN = (location.hash.match(/^#rc=([A-Za-z0-9_-]{20,})$/) || [])[1] || null;
   window.psRc = {

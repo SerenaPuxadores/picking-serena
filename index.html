@@ -1448,6 +1448,12 @@ button.slot{cursor:pointer;padding:0}
 .cebig{border:2px dashed var(--route);border-radius:18px;padding:34px 18px;text-align:center;display:grid;gap:8px;justify-items:center;margin-top:12px}.cebig h2{margin:0;font-size:24px}.cebig p{margin:0;color:var(--muted)}
 .cefim{border:2px solid var(--ok);border-radius:16px;padding:16px;display:grid;gap:8px;background:var(--surface)}.cefim.wait{border-color:var(--route)}.cefim.err{border-color:var(--bad)}.cefim h3{margin:0;font-size:19px}.cefim .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
 .cegrid aside .li{width:100%;text-align:left}.cegrid aside .ln small{display:block;margin-top:2px;font-family:inherit}.cegrid aside .li[aria-current="true"]{border-color:var(--route)}
+.cetab td.ft{width:60px;padding:6px 8px}.ceth{width:48px;height:48px;border-radius:8px;border:1px solid var(--line);background:#fff;object-fit:contain;display:block}
+.ceth.vz{display:grid;place-items:center;background:var(--floor);color:var(--muted);font-size:9px;text-align:center;line-height:1.1}
+.cetop{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:start}@media (max-width:700px){.cetop{grid-template-columns:1fr}}
+.cefoto{border:1px solid var(--line);border-radius:14px;background:#fff;padding:8px;display:grid;gap:6px;justify-items:center}
+.cefoto img,.cefoto .vz{width:100%;aspect-ratio:1;object-fit:contain;border-radius:10px}.cefoto .vz{display:grid;place-items:center;background:var(--floor);color:var(--muted);font-size:13px}
+.cefoto b{font-size:13px;text-align:center;line-height:1.25;color:var(--ink)}.cefoto small{color:var(--muted);font-size:12px}
 .danfebox{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 2px;padding:10px 12px;border:1px dashed var(--route);border-radius:12px}.danfebox label{font-weight:600;font-size:14px}.danfebox input{flex:1;min-width:220px}
 
 @media (prefers-reduced-motion: reduce){
@@ -6595,6 +6601,18 @@ const ceSave = o => { try{ localStorage.setItem(ceKey(o.id), JSON.stringify(ceSt
 const ceChave = v => { const d=String(v||"").replace(/\D/g,""); return d.length===44 && String(v||"").replace(/[\s.\-/]/g,"").length===44 ? d : ""; };
 const ceHora = t => t ? new Date(t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}) : "";
 let ceTimer = null;
+/* Fotos dos produtos: mesma fonte do "Vendas ao vivo" do Painel de Envios (tabela mkt_product_images, CDN da Magazord), pelo código base */
+const CE_IMG = {}; // código base -> url | "" (sem foto)
+const ceBase = c => String(c||"").trim().split("-")[0];
+const ceImgUrl = c => CE_IMG[ceBase(c)] || "";
+async function ceFotos(o){
+  if(!window.psImg) return;
+  const falta=[...new Set(ceItens(o).map(x=>ceBase(x.code)).filter(c=>c && !(c in CE_IMG)))]; if(!falta.length) return;
+  falta.forEach(c=>CE_IMG[c]=""); // não pede de novo se falhar
+  try{ const r=await window.psImg.get(falta); (r||[]).forEach(x=>{ if(x?.codigo && x.url) CE_IMG[ceBase(x.codigo)]=x.url; }); }catch(e){ falta.forEach(c=>delete CE_IMG[c]); return; }
+  if(state.sector==="conferencia" && ceState().oid===o.id) render();
+}
+const ceThumb = x => { const u=ceImgUrl(x.code); return u ? `<img class="ceth" src="${esc(u)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=&quot;ceth vz&quot;>sem foto</span>'">` : `<span class="ceth vz">sem foto</span>`; };
 
 async function nfDaDanfe(v){
   const k=ceChave(v); if(!k) return {erro:"Isto não é o código de barras de uma DANFE (são 44 números)."};
@@ -6651,6 +6669,7 @@ function ceOpen(o, nf){
   feedback(true); render();
   setMsg(C.fim ? `#${o.num} já foi conferido às ${ceHora(C.fim.at)}` : `#${o.num} aberto. Bipe as peças (ou *quantidade e depois o produto).`, C.fim?"info":"good");
   if(!nf) ceInfo(o);
+  ceFotos(o);
   if(C.fim) cePoll();
 }
 async function ceInfo(o){
@@ -6705,14 +6724,18 @@ function renderConfEco(){
   } else {
     const lst=ceItens(o), tot=lst.reduce((s,x)=>s+x.need,0), got=lst.reduce((s,x)=>s+Math.min(C.got[x.i]||0,x.need),0), tp=transpOf(o);
     const r=res(o), falta=lst.filter(x=>r[x.i] && r[x.i].status!=="ok" && r[x.i].status!=="pend");
-    main = `<div class="product" style="display:block">
+    const foco = lst.find(x=>x.i===C.last) || lst.find(x=>(C.got[x.i]||0)<x.need) || lst[0], fu = foco ? ceImgUrl(foco.code) : "";
+    const fotoBox = foco ? `<div class="cefoto">${fu?`<img src="${esc(fu)}" alt="${esc(foco.name)}" onerror="this.outerHTML='<span class=&quot;vz&quot;>sem foto</span>'">`:`<span class="vz">sem foto</span>`}
+      <b>${esc(foco.name)}</b><small class="tnum">${esc(foco.code)} · ${C.got[foco.i]||0}/${foco.need} pç</small></div>` : "";
+    main = `<div class="product" style="display:block"><div class="cetop">${fotoBox}<div>
       <div class="cehead"><span class="cenum tnum">#${esc(o.num)}</span>${envTag(o)}<span class="cecli">${esc(o.client||"")}</span></div>
       <div class="cemeta">${tp?`<span>${transpBadge(tp)}</span>`:""}<span>NF <b class="tnum">${esc(C.nf?.nf_numero||"…")}</b></span><span><b class="tnum">${got}</b> de ${tot} pç conferidas</span>${o.pickedAt?`<span>Separado às ${ceHora(o.pickedAt)}</span>`:""}</div>
       ${falta.length?`<div class="banner" style="margin-top:8px">A separação registrou falta em ${falta.length} item(ns). Confira com atenção antes de fechar a caixa.</div>`:""}
       <div class="cebar"><i style="width:${tot?got/tot*100:0}%"></i></div>
       ${C.mult>1?`<div class="cemult">Próximo bipe conta ${C.mult} peças</div>`:""}
-      <table class="cetab"><thead><tr><th>Código</th><th>Produto</th><th class="r">Conferido</th></tr></thead><tbody>
-      ${lst.map(x=>{ const n=C.got[x.i]||0, ok=n>=x.need; return `<tr class="${ok?"ok":""} ${C.last===x.i?"last":""}"><td class="tnum">${esc(x.code)}<small>${esc(x.ean||PRODUCTS[x.code]?.ean||"sem EAN")}</small></td><td>${esc(x.name)}</td><td class="r q tnum">${ok?"✓ ":""}${n}/${x.need}</td></tr>`; }).join("")}
+      </div></div>
+      <table class="cetab"><thead><tr><th></th><th>Código</th><th>Produto</th><th class="r">Conferido</th></tr></thead><tbody>
+      ${lst.map(x=>{ const n=C.got[x.i]||0, ok=n>=x.need; return `<tr class="${ok?"ok":""} ${C.last===x.i?"last":""}"><td class="ft">${ceThumb(x)}</td><td class="tnum">${esc(x.code)}<small>${esc(x.ean||PRODUCTS[x.code]?.ean||"sem EAN")}</small></td><td>${esc(x.name)}</td><td class="r q tnum">${ok?"✓ ":""}${n}/${x.need}</td></tr>`; }).join("")}
       </tbody></table>
       ${C.fim ? `<div style="margin-top:14px">${ceFimHTML(o,C)}</div>` : `<div class="actions" style="margin-top:12px"><button class="btn" id="ceSair">Trocar de pedido</button>${hasRole("admin","supervisor")?`<button class="btn" id="ceZerar">Zerar a conferência</button>`:""}</div>`}
     </div>`;
