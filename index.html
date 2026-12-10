@@ -924,7 +924,7 @@ details.cpcard summary{display:flex;justify-content:space-between;align-items:ce
 .note{font-size:12px;color:var(--muted);margin-top:16px;text-align:center}
 
 /* Scan flow */
-.app.picking{padding-bottom:92px}
+.app.picking{padding-bottom:132px}
 .phases{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
 .phase{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:13px;font-weight:600;color:var(--muted)}
 .phase .n{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;background:var(--floor);flex:none}
@@ -954,6 +954,11 @@ body.scan-cam .in:has(.kbd.on) .cam{display:none}
 .scanbar .in{min-width:0}.scanfield input{min-width:0;max-width:100%;box-sizing:border-box}
 .slot{position:relative}.slotn{position:absolute;top:2px;right:3px;font-style:normal;font-size:9px;font-weight:700;background:var(--ink);color:var(--bg);border-radius:8px;min-width:14px;height:14px;line-height:14px;text-align:center;padding:0 3px}
 button.slot{padding:0;cursor:pointer;font-family:var(--mono)}button.slot:hover{outline:2px solid var(--route);outline-offset:1px}
+/* Tipo de leitura sempre à mostra na barra: Câmera · Coletor · Bluetooth */
+.smodes{max-width:520px;margin:0 auto 8px;display:flex;gap:3px;padding:3px;border-radius:11px;background:var(--floor)}
+.smodes button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.smodes button svg{flex:none}.smodes button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+body.pda .smodes{margin-bottom:5px}body.pda .smodes button{height:28px}
 .scancfg{flex:none;width:44px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);display:grid;place-items:center}
 body.scan-reader .cam{display:none}
 .colhint{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:0 0 6px;padding:8px 12px;border-radius:10px;border:1px solid var(--route);background:color-mix(in srgb,var(--route) 12%,var(--surface));color:var(--ink);font:inherit;font-size:13px;text-align:left;cursor:pointer}
@@ -1159,7 +1164,7 @@ select.tin{width:auto}
 body.pda .cam, body.pda .demo{display:none}
 body.pda .scanbar{padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}
 body.pda .scanfield input{height:40px}
-body.pda .app.picking{padding-bottom:72px}
+body.pda .app.picking{padding-bottom:106px}
 body.pda .bar{padding-block:8px 6px}
 body.pda .bar h1{font-size:20px}
 body.pda .steps{margin-top:8px}
@@ -1454,7 +1459,7 @@ button.slot{cursor:pointer;padding:0}
 .cefoto{border:1px solid var(--line);border-radius:14px;background:#fff;padding:8px;display:grid;gap:6px;justify-items:center}
 .cefoto img,.cefoto .vz{width:100%;aspect-ratio:1;object-fit:contain;border-radius:10px}.cefoto .vz{display:grid;place-items:center;background:var(--floor);color:var(--muted);font-size:13px}
 .cefoto b{font-size:13px;text-align:center;line-height:1.25;color:var(--ink)}.cefoto small{color:var(--muted);font-size:12px}
-.danfebox{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 2px;padding:10px 12px;border:1px dashed var(--route);border-radius:12px}.danfebox label{font-weight:600;font-size:14px}.danfebox input{flex:1;min-width:220px}
+.danfebox{display:flex;gap:12px;align-items:center;margin:10px 0 2px;padding:12px 14px;border:1px dashed var(--route);border-radius:12px}.danfebox b{display:block;font-size:15px}.danfebox small{display:block;color:var(--muted);font-size:13px;margin-top:2px}.danfebox .scanico{flex:none;color:var(--route)}
 
 @media (prefers-reduced-motion: reduce){
   .arrived .m-ring,.arrived .m-cell.target{animation:none}
@@ -1468,6 +1473,9 @@ button.slot{cursor:pointer;padding:0}
 <div class="toast" id="toast" hidden></div>
 <div class="alertbar" id="alertbar" role="alert" hidden></div>
 <div class="scanbar" id="scanbar" hidden>
+  <div class="smodes" id="smodes" role="group" aria-label="Tipo de leitura">
+    <button data-smode="camera" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-2.5h6L17 7h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Câmera</button><button data-smode="coletor" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M10 6h4M10 18h4"/></svg>Coletor</button><button data-smode="leitor" aria-pressed="false" title="Leitor Bluetooth ou USB"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg>Bluetooth</button>
+  </div>
   <div class="scanmsg info" id="scanmsg" aria-live="polite"></div>
   <div class="in">
     <button class="scancfg" id="scanCfg" aria-label="Tipo de leitura: câmera ou leitor" title="Tipo de leitura"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -4618,8 +4626,7 @@ function renderOrders(){
       <button data-canal="consultiva" aria-pressed="${canal==="consultiva"}">Venda Consultiva <b class="tnum">${qCons.length}</b></button>
       <button data-canal="ecommerce" aria-pressed="${canal==="ecommerce"}">E-commerce <b class="tnum">${qEco.length}</b></button></div>
     ${canal==="ecommerce" && can("coleta") ? loteBoxHTML() : ""}` : (canal==="ecommerce" && can("coleta") ? loteBoxHTML() : "");
-  const danfeBox = canal==="ecommerce" && can("coleta") && window.psNf ? `<div class="danfebox"><label for="danfeQ">Bipe a DANFE simplificada para abrir o pedido</label>
-      <input class="tin" id="danfeQ" data-scan data-scan-default inputmode="numeric" autocomplete="off" placeholder="Código de barras da DANFE (chave da NF)"></div>` : "";
+  const danfeBox = canal==="ecommerce" && can("coleta") && window.psNf ? `<div class="danfebox"><span class="scanico" aria-hidden="true">${ICON_SCAN}</span><div><b>Bipe a DANFE simplificada para abrir o pedido</b><small>Use a barra de leitura lá embaixo: câmera, coletor ou leitor Bluetooth.</small></div></div>` : "";
   if(tab==="fila" && !eco && !cons){
     body = `<div class="empty" style="margin-top:16px">Você ainda não está liberado para separar nenhum canal. Peça ao administrador para ligar <b>Venda Consultiva</b> e/ou <b>E-commerce</b> no seu usuário.</div>`;
   } else if(tab==="fila"){
@@ -4694,7 +4701,6 @@ function renderOrders(){
   app.querySelectorAll("[data-adj]").forEach(b=>b.onclick=()=>startAdjust(b.dataset.adj));
   app.querySelectorAll("[data-canal]").forEach(b=>b.onclick=()=>{ state.canal=b.dataset.canal; resetPage("fila"); try{ localStorage.setItem("ps-canal", state.canal); }catch(e){} render(); });
   bindLote();
-  { const dq=document.getElementById("danfeQ"); if(dq){ scanFieldPrep(dq); dq.onkeydown=e=>{ if(e.key!=="Enter") return; e.preventDefault(); const v=dq.value; dq.value=""; sepDanfe(v); }; } }
   app.querySelectorAll("[data-restart]").forEach(b=>b.onclick=()=>restartOrder(b.dataset.restart, false));
   app.querySelectorAll("[data-delord]").forEach(b=>b.onclick=()=>deleteOrder(b.dataset.delord));
   app.querySelectorAll("[data-qedit]").forEach(b=>b.onclick=()=>openOrderEdit(b.dataset.qedit));
@@ -6101,7 +6107,7 @@ async function keepAwake(on){
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && SCAN_VIEWS.includes(state.view)) keepAwake(true); });
 // Quantidade pelo teclado físico
 function qtyKey(delta){ if(state.view!=="pick" || state.phase!=="qty") return false; const b=document.getElementById(delta>0?"plus":"minus"); if(b){ b.click(); return true; } return false; }
-function focusScan(){ if(document.querySelector(".modal") || window.LUCAS_OPEN) return; if((SCAN_VIEWS.includes(state.view) || state.sector==="recebimento" || state.sector==="conferencia") && document.activeElement!==scanIn) try{ scanIn.focus({preventScroll:true}); }catch(e){} }
+function focusScan(){ if(document.querySelector(".modal") || window.LUCAS_OPEN) return; if((SCAN_VIEWS.includes(state.view) || state.sector==="recebimento" || state.sector==="conferencia" || danfeMode()) && document.activeElement!==scanIn && !isEditable(document.activeElement)) try{ scanIn.focus({preventScroll:true}); }catch(e){} }
 
 function handleScan(raw){
   const v0 = normSpot(String(raw||"").trim().toUpperCase().replace(/\s+/g,"")), v = locFromShort(v0) || v0; // etiqueta "Só endereço" (código curto) vira o endereço completo
@@ -6112,6 +6118,7 @@ function handleScan(raw){
   }
   if(!v || busy) return;
   if(state.sector==="conferencia") return scanConfEco(String(raw||"").trim());
+  if(danfeMode() && !isHiveCode(hiveCode(v))){ const r=String(raw||"").trim(); if(ceChave(r)) return sepDanfe(r); feedback(false); return setMsg("Isto não é a DANFE: bipe o código de barras da DANFE simplificada (44 números)","bad"); }
   { const hv=hiveCode(v); if(isHiveCode(hv) && !["store","cmout","hvloc","hvmove","hvout","unstore"].includes(state.view) && !(state.view==="pick") && staleIn(hv).length){ feedback(true); openStaleCheck(hv); return; } }
   if(state.view==="tray") return scanTray(v);
   if(state.view==="mesa") return scanMesa(v);
@@ -6344,6 +6351,7 @@ function scanMode(){ try{ return localStorage.getItem(scanModeKey()) || "leitor"
 function colKb(){ try{ return localStorage.getItem("ps-colkb") || ""; }catch(e){ return ""; } }
 function setColKb(v){ try{ localStorage.setItem("ps-colkb", v); }catch(e){} applyScanMode(true); }
 function applyScanMode(refocus){ const m=scanMode(), kbd=document.getElementById("kbd"), typing=kbd.classList.contains("on"), kb=colKb()||"show";
+  document.querySelectorAll("#smodes [data-smode]").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.smode===m)));
   document.body.classList.toggle("scan-cam", m==="camera"); document.body.classList.toggle("scan-reader", m!=="camera"); document.body.classList.toggle("scan-col", m==="coletor");
   const c=document.getElementById("cam"); if(c) c.lastChild.textContent = m==="camera" ? "Abrir câmera" : "Câmera";
   let im="none", pol="auto", ph = m==="camera" ? "Toque em Abrir câmera" : "Leitor pronto: bipe o código";
@@ -6426,11 +6434,15 @@ document.getElementById("scanCfg").onclick = ()=>{
   const close=()=>{ ov.remove(); focusScan(); };
   const mt=ov.querySelector("#mTest"); if(mt) mt.onclick=()=>{ ov.remove(); openColTest(); };
   ov.querySelector("#mNo").onclick=close; ov.onclick=e=>{ if(e.target===ov) close(); };
-  ov.querySelector("#mOk").onclick=()=>{ const v=ov.querySelector("input[name=smode]:checked")?.value||"leitor"; try{ localStorage.setItem(scanModeKey(), v); }catch(e){}
-    document.getElementById("kbd").classList.remove("on"); applyScanMode(); close();
-    if(v==="coletor"){ if(!PDA) setPDA(true, true); if(v!==cur || !colKb()){ openColTest(); return; } }
-    toast(v==="camera" ? "Leitura pela câmera" : v==="coletor" ? "Leitura pelo coletor" : "Leitura pelo leitor"); };
+  ov.querySelector("#mOk").onclick=()=>{ const v=ov.querySelector("input[name=smode]:checked")?.value||"leitor"; close(); setScanMode(v); };
 };
+/* Troca o tipo de leitura (botões da barra e janela da engrenagem). Coletor novo neste aparelho: abre o teste do leitor. */
+function setScanMode(v){ const cur=scanMode(); try{ localStorage.setItem(scanModeKey(), v); }catch(e){}
+  document.getElementById("kbd").classList.remove("on"); applyScanMode(true);
+  if(v==="coletor"){ if(!PDA) setPDA(true, true); if(v!==cur && !colKb()){ openColTest(); return; } }
+  if(v!==cur) toast(v==="camera" ? "Leitura pela câmera: toque em Abrir câmera" : v==="coletor" ? "Leitura pelo coletor: aperte o gatilho" : "Leitura pelo leitor Bluetooth/USB: é só bipar");
+}
+document.querySelectorAll("#smodes [data-smode]").forEach(b=>b.onclick=()=>setScanMode(b.dataset.smode));
 const camFile=document.getElementById("camfile");
 let liveBlocked = false;
 /* Leitura pela câmera: tocar no campo do código também abre a câmera (o teclado continua no botão ao lado) */
@@ -6614,6 +6626,9 @@ async function ceFotos(o){
 }
 const ceThumb = x => { const u=ceImgUrl(x.code); return u ? `<img class="ceth" src="${esc(u)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=&quot;ceth vz&quot;>sem foto</span>'">` : `<span class="ceth vz">sem foto</span>`; };
 
+/* Fila do e-commerce na Separação: a barra de leitura fica à mostra para bipar a DANFE (câmera, coletor ou Bluetooth) */
+const sepCanalAtual = () => { const eco=canEco(), cons=canCons(); return eco && cons ? (state.canal || "consultiva") : eco ? "ecommerce" : "consultiva"; };
+const danfeMode = () => state.sector==="expedicao" && state.view==="orders" && (state.sepTab||"fila")==="fila" && sepCanalAtual()==="ecommerce" && can("coleta") && !!window.psNf;
 async function nfDaDanfe(v){
   const k=ceChave(v); if(!k) return {erro:"Isto não é o código de barras de uma DANFE (são 44 números)."};
   if(!window.psNf) return {erro:"Sem conexão com o banco de dados."};
@@ -8370,10 +8385,11 @@ function render(){
   if(state.view==="hvmove" && (!state.hvMove || !canHiveMove())) state.view="orders";
   if(state.view==="unstore" && (state.sector!=="compras" || !can("devolver") || !state.us)) state.view="orders";
   if(state.view==="vinc" && state.sector!=="estoque") state.view="orders";
-  const scanning = state.sector==="conferencia" || ((state.sector==="expedicao" || ["unstore","hvout","hvloc","hvmove","vinc"].includes(state.view)) && SCAN_VIEWS.includes(state.view)) || (state.sector==="recebimento" && state.view==="orders") || (onHiveTab() && !isDesk());
+  const scanning = state.sector==="conferencia" || danfeMode() || ((state.sector==="expedicao" || ["unstore","hvout","hvloc","hvmove","vinc"].includes(state.view)) && SCAN_VIEWS.includes(state.view)) || (state.sector==="recebimento" && state.view==="orders") || (onHiveTab() && !isDesk());
   scanbar.hidden = !scanning;
   app.classList.toggle("picking", scanning);
   if(scanning && onHiveTab() && !document.querySelector(".modal")) setMsg("Bipe uma colmeia para ver o pedido que está nela","info");
+  { const dm=danfeMode(); if(dm && !render._danfe && !document.querySelector(".modal")) setMsg("Bipe a DANFE simplificada para abrir o pedido","info"); render._danfe=dm; }
   // Administrador: Separação e Separados na largura do computador
   const adminWide = myRole()==="admin" && state.sector==="expedicao" && state.view==="orders" && ["fila","historico"].includes(state.sepTab||"fila");
   app.classList.toggle("wide", (state.sector!=="expedicao" && !(state.sector==="colmeias" && state.view==="hvout")) || state.view==="labels" || adminWide);
@@ -9236,6 +9252,8 @@ function bindLucasCfg(){
 
 // redesenha o botão do Lucas depois de cada tela
 { const _render = render; render = function(){ const v = _render.apply(this, arguments); try{ lucasSync(); }catch(e){ console.warn(e); } return v; }; }
+// a barra do leitor muda de altura (aviso do coletor, mensagens): o botão do Lucas acompanha para não cobrir os botões de leitura
+try{ new ResizeObserver(()=>{ const f=document.getElementById("lucasFab"); if(f) f.style.bottom = !scanbar.hidden ? (scanbar.offsetHeight + 12) + "px" : ""; }).observe(scanbar); }catch(e){}
 render();
 (async ()=>{
   try{ db = window.claude?.use ? await window.claude.use("db") : null; }catch(e){ db=null; }
