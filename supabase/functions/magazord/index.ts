@@ -87,6 +87,8 @@ function distinct(list: any[]) {
 /* ================== Prazo de despacho do Mercado Livre ==================
    Na importação, todo pedido do ML consulta o envio e o SLA no Mercado Livre (mesma conexão do app Envio Full,
    tabela full_ml_auth) e entra no Picking já com mlPrazo = { limite, sla, tipo, envio, st, sub, at }.
+   limite = limite de despacho do envio (estimated_handling_limit), o mesmo "Até 16:00 h" do painel de vendas do ML;
+   o expected_date do SLA só é usado se o envio não trouxer o limite (o SLA às vezes vem mais cedo que o painel).
    O dia é definido na venda, mas o ML pode acertar a hora de corte depois (reconsulta a cada 30 min, só prazos de hoje/amanhã). Se o ML não responder, o pedido entra sem prazo
    e a próxima importação (2 min) tenta de novo só os que ficaram sem prazo (até 5 tentativas).
    codigoMarketplace "2000…" = pedido ou carrinho (pack); "S-4860…" = já é o número do envio. */
@@ -134,7 +136,7 @@ async function mlPrazo(tk: string, cod: string, envioAnt?: string) {
   if (!envio) throw new Error("envio não encontrado no Mercado Livre");
   const [sh, sla] = await Promise.all([mlGet(tk, `/shipments/${envio}`), mlGet(tk, `/shipments/${envio}/sla`)]);
   const S = sh.status === 200 ? sh.body : {}, L = sla.status === 200 ? sla.body : {};
-  const limite = L?.expected_date || S?.shipping_option?.estimated_handling_limit?.date || S?.lead_time?.estimated_handling_limit?.date || null;
+  const limite = S?.shipping_option?.estimated_handling_limit?.date || S?.lead_time?.estimated_handling_limit?.date || L?.expected_date || null;
   if (!limite) throw new Error(`prazo indisponível (envio ${envio}, ${sh.status}/${sla.status})`);
   return { envio, limite, sla: L?.status || null, tipo: S?.logistic_type || null, st: S?.status || null, sub: S?.substatus || null, at: Date.now() };
 }
