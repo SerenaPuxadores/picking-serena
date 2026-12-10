@@ -958,6 +958,7 @@ button.slot{padding:0;cursor:pointer;font-family:var(--mono)}button.slot:hover{o
 .smodes{max-width:520px;margin:0 auto 8px;display:flex;gap:3px;padding:3px;border-radius:11px;background:var(--floor)}
 .smodes button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .smodes button svg{flex:none}.smodes button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.smodes .sm-usb{display:none}@media (hover:hover) and (pointer:fine){.smodes .sm-bt{display:none}.smodes .sm-usb{display:inline}} /* no computador o leitor é USB */
 body.pda .smodes{margin-bottom:5px}body.pda .smodes button{height:28px}
 .scancfg{flex:none;width:44px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);display:grid;place-items:center}
 body.scan-reader .cam{display:none}
@@ -1475,7 +1476,7 @@ button.slot{cursor:pointer;padding:0}
 <div class="alertbar" id="alertbar" role="alert" hidden></div>
 <div class="scanbar" id="scanbar" hidden>
   <div class="smodes" id="smodes" role="group" aria-label="Tipo de leitura">
-    <button data-smode="camera" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-2.5h6L17 7h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Câmera</button><button data-smode="coletor" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M10 6h4M10 18h4"/></svg>Coletor</button><button data-smode="leitor" aria-pressed="false" title="Leitor Bluetooth ou USB"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg>Bluetooth</button>
+    <button data-smode="camera" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-2.5h6L17 7h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Câmera</button><button data-smode="coletor" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M10 6h4M10 18h4"/></svg>Coletor</button><button data-smode="leitor" aria-pressed="false" title="Leitor Bluetooth ou USB"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg><span class="sm-bt">Bluetooth</span><span class="sm-usb">Leitor USB</span></button>
   </div>
   <div class="scanmsg info" id="scanmsg" aria-live="polite"></div>
   <div class="in">
@@ -6427,7 +6428,7 @@ document.getElementById("scanCfg").onclick = ()=>{
   ov.innerHTML=`<div class="mbox" role="dialog" aria-modal="true" aria-label="Tipo de leitura"><h2>Como você vai bipar?</h2><p>Escolha uma vez neste aparelho. A tela de separação se ajusta ao tipo de leitura.</p>
     <div class="modes" role="radiogroup">
       ${opt("camera","Câmera do celular","Botão grande para abrir a câmera. A câmera fica aberta e lê um código atrás do outro, até você fechar.",`<span class="scanico" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l2-2.5h6L17 7h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>`)}
-      ${opt("leitor","Leitor de código (Bluetooth/USB)","Sem botão de câmera: é só bipar com o leitor. O campo fica sempre pronto para a próxima leitura.",`<span class="scanico" aria-hidden="true">${ICON_SCAN}</span>`)}
+      ${opt("leitor","Leitor de código (USB ou Bluetooth)","Sem botão de câmera: é só bipar com o leitor. O campo fica sempre pronto para a próxima leitura.",`<span class="scanico" aria-hidden="true">${ICON_SCAN}</span>`)}
       ${opt("coletor","Coletor (leitor embutido no aparelho)","Para coletor Android com gatilho de leitura. Lê sem o teclado na tela; o teclado só abre no botão de digitar.",`<span class="scanico" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M10 5h4M9 9h6v5H9z"/></svg></span>`)}
     </div>
     ${cur==="coletor" ? `<button class="btn ghost sm" id="mTest" style="margin-top:10px;width:100%">Testar o leitor do coletor</button>` : ""}
@@ -6442,7 +6443,7 @@ function setScanMode(v){ const cur=scanMode(); try{ localStorage.setItem(scanMod
   document.getElementById("kbd").classList.remove("on"); applyScanMode(true);
   if(v==="coletor"){ if(!PDA) setPDA(true, true); if(v!==cur && !colKb()){ openColTest(); return; } }
   else if(PDA) setPDA(false, true); // saiu do coletor: tela normal, com o botão da câmera
-  if(v!==cur) toast(v==="camera" ? "Leitura pela câmera: toque em Abrir câmera" : v==="coletor" ? "Leitura pelo coletor: aperte o gatilho" : "Leitura pelo leitor Bluetooth/USB: é só bipar");
+  if(v!==cur) toast(v==="camera" ? "Leitura pela câmera: toque em Abrir câmera" : v==="coletor" ? "Leitura pelo coletor: aperte o gatilho" : "Leitura pelo leitor USB/Bluetooth: é só bipar");
 }
 document.querySelectorAll("#smodes [data-smode]").forEach(b=>b.onclick=()=>setScanMode(b.dataset.smode));
 const camFile=document.getElementById("camfile");
