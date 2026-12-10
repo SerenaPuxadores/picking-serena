@@ -259,15 +259,11 @@ async function sync(horas = JANELA_HORAS) {
         await sb.rpc("ml_prazo_set", { p_id: r.id, p_prazo: p });
       } catch (e) { errors.push(`${r.data.num} (reconsulta ML): ${(e as Error).message}`); }
     } }
-  // pedidos do e-commerce ainda na fila que não estão mais na situação 5:
-  //  - cancelado (2): sai da fila (ou avisa o separador, se já em separação)
-  //  - faturado / transporte (acima de 5): CONTINUA na fila. No fluxo novo o robô fatura antes da separação
-  //    (a DANFE vai junto com o pedido); só registra a situação
-  //  - voltou para antes da aprovação (1, 3, 4): sai da fila como antes
+  // pedidos do e-commerce ainda na fila cuja situação mudou na Magazord (qualquer situação diferente da 5): saem da fila.
   // Cada pedido é consultado no máximo a cada 20 min e no máximo 8 por rodada (limite de requisições da Magazord).
   const elig = new Set(fetched.map((o) => "MZ-" + o.id)); // ainda na situação 5 (mesmo fora da janela de dias)
   const { data: active } = await sb.from("orders").select("id,data").like("id", "MZ-%").filter("data->>status", "in", "(aguardando,separando)");
-  let faturados = 0, consultas = 0;
+  let consultas = 0;
   const merge = (id: string, patch: Record<string, unknown>) => sb.rpc("merge_doc", { t: "orders", doc_id: id, patch });
   const fila = (active || []).filter((row: any) => !elig.has(row.id) && Date.now() - (Number(row.data?.mzSitAt) || 0) > 20 * 60e3)
     .sort((a: any, b: any) => (Number(a.data?.mzSitAt) || 0) - (Number(b.data?.mzSitAt) || 0));
@@ -279,7 +275,6 @@ async function sync(horas = JANELA_HORAS) {
       const det = (d.body as any)?.data; if (!det) continue;
       const sit = Number(det.pedidoSituacao), desc = det.pedidoSituacaoDescricao || "";
       if (sit === SITUACAO_IMPORTAR) { await merge(row.id, { mzSitAt: Date.now() }); continue; }
-      if (sit > SITUACAO_IMPORTAR) { faturados++; await merge(row.id, { mzSituacao: sit, mzSituacaoDesc: desc, mzSitAt: Date.now(), mzFaturado: true }); continue; }
       if (sit === 2) cancelled++; else changed++;
       const motivo = sit === 2 ? "Cancelado na Magazord" : `Situação mudou na Magazord: ${desc || sit}`;
       if (row.data.status === "aguardando") // ainda não foi separado: sai da fila
@@ -289,7 +284,7 @@ async function sync(horas = JANELA_HORAS) {
     } catch (e) { errors.push(`${row.data.num}: ${(e as Error).message}`); if (e instanceof Pausado) break; }
   }
   const full = fetched.filter((o) => IGNORAR_CANAL.test(String(o.lojaDoMarketplaceNome || ""))).length;
-  const info = { lastRun: Date.now(), ms: Date.now() - t0, horas, found: eligible.length, full, old: fetched.length - eligible.length - full, imported, prazos, cancelled, changed, restored, faturados, consultas, errors: errors.slice(0, 5) };
+  const info = { lastRun: Date.now(), ms: Date.now() - t0, horas, found: eligible.length, full, old: fetched.length - eligible.length - full, imported, prazos, cancelled, changed, restored, consultas, errors: errors.slice(0, 5) };
   await sb.from("config").upsert({ id: "magazord_sync", data: info, updated_at: new Date().toISOString() }, { onConflict: "id" });
   return info;
 }
