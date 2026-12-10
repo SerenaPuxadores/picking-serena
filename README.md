@@ -109,6 +109,18 @@ A partir daqui, cada `git push` na `main` publica sozinho.
 - **Atualização:** em tempo real, com uma busca completa a cada minuto.
 - **Tela ligada:** o painel mantém a tela acesa. Use **Tela cheia** na TV.
 
+## Conferência e-commerce (DANFE + etiqueta de transporte)
+
+Pedidos do e-commerce faturados pelo programa **Faturamento Serena** (robô do Gerentec) saem com a DANFE simplificada impressa na térmica 10x15.
+
+1. **Separação:** no canal E-commerce, o separador bipa a **DANFE** (o código de barras é a chave da NF) e o pedido abre para separar, como antes.
+2. **Mesa:** o separador finaliza na mesa, como hoje.
+3. **Conferência e-commerce** (menu, tela do computador): o conferente bipa a DANFE e depois as peças. Cada bipe conta 1 peça; para várias, digite `*quantidade` e bipe o produto. Peça de outro pedido e peça a mais são recusadas.
+4. Com tudo conferido, o Picking pede a **etiqueta de transporte**. O Faturamento Serena (no PC da expedição) confere a cada 5 s, busca a etiqueta na Magazord e imprime. A tela mostra quando a etiqueta saiu; dá para **Reimprimir**.
+
+- **Quem usa:** Administrador, Supervisor e Conferente (com a opção E-commerce ligada no usuário).
+- **Banco:** `supabase/conferencia_ecommerce.sql` (funções `ps_nf_pedido`, `ps_nf_info` e `ps_pedir_etiqueta` sobre a tabela `fat_pedidos` do faturamento).
+
 ## Notificação de novo pedido
 
 - **Quem recebe:** Administrador, Supervisor e Separador, exceto quem integrou o pedido.

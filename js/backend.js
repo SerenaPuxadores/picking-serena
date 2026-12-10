@@ -24,6 +24,12 @@
     info: t => rpcJ("hive_token_info", { p_token: t }),
     confirm: (t, colmeia) => rpcJ("hive_token_confirm", { p_token: t, p_colmeia: colmeia })
   };
+  /* NF do e-commerce (faturada pelo programa Faturamento Serena): DANFE simplificada → pedido, e pedido da etiqueta de transporte */
+  window.psNf = {
+    porChave: chave => rpcJ("ps_nf_pedido", { p_chave: String(chave || "") }),
+    info: ids => rpcJ("ps_nf_info", { p_mz_ids: (ids || []).map(String) }),
+    pedirEtiqueta: (mzId, reimprimir) => rpcJ("ps_pedir_etiqueta", { p_mz_id: String(mzId), p_reimprimir: !!reimprimir })
+  };
   /* Recebimento de UMA nota pelo celular sem login (#rc=<código>) */
   const RC_TOKEN = (location.hash.match(/^#rc=([A-Za-z0-9_-]{20,})$/) || [])[1] || null;
   window.psRc = {
