@@ -1677,7 +1677,11 @@ const grpHive = o => { const g=grpId(o); return g ? grpMembers(g).find(x=>x.id!=
 const pvNumOf = v => String(v||"").trim().replace(/^(PV-|CD-|Nº\s*|#)/i,"");
 const cliNorm = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Z0-9]/gi,"").toUpperCase();
 const mesmoCli = (a,b) => a.clientCode && b.clientCode ? String(a.clientCode)===String(b.clientCode) : !!cliNorm(a.client) && cliNorm(a.client)===cliNorm(b.client);
-const hiveAguardaAll = (num, exceptId) => ORDERS.filter(x=>x.id!==exceptId && x.aguardaOutraPv && usesHive(x) && pvNumOf(x.outraPv)===pvNumOf(num));
+/* Desempenho: durante um redesenho, os pedidos que aguardam outra PV ficam num índice montado uma vez (antes, cada pedido varria
+   todos os pedidos de novo: 2.800 × 2.800 checagens por tela, segundos no coletor). Fora do redesenho calcula direto. */
+let HAG = null, HAG_LIVE = false;
+const hagIdx = () => { if(HAG) return HAG; const m=new Map(); for(const x of ORDERS) if(x.aguardaOutraPv){ const k=pvNumOf(x.outraPv); if(!m.has(k)) m.set(k,[]); m.get(k).push(x); } return HAG_LIVE ? (HAG=m) : m; };
+const hiveAguardaAll = (num, exceptId) => (hagIdx().get(pvNumOf(num))||[]).filter(x=>x.id!==exceptId && usesHive(x));
 const hiveAguarda = o => o && !o.aguardaOutraPv && !["enviado","excluido"].includes(o.status) ? hiveAguardaAll(o.num, o.id).filter(x=>mesmoCli(x,o)) : [];
 const juntarRef = o => o?.juntar || (hiveAguarda(o)[0] ? {oid:hiveAguarda(o)[0].id, num:hiveAguarda(o)[0].num, auto:true} : null);
 const juntaDest = o => { const j=o?.juntar?.oid ? ORDERS.find(x=>x.id===o.juntar.oid) : null; return j && usesHive(j) ? j : hiveAguarda(o)[0] || grpHive(o); };
@@ -4482,7 +4486,7 @@ function confirmReceb(){
 
 /* ================== EXPEDIÇÃO: lista ================== */
 const trayTied = o => !!o.tray && (o.trayStatus==="mesa" || o.trayStatus==="lavagem");
-const inHive = o => toHive(o) && ["na_mesa","na_colmeia"].includes(o.status) && !trayTied(o);
+const inHive = o => ["na_mesa","na_colmeia"].includes(o.status) && toHive(o) && !trayTied(o); // status primeiro: a checagem de colmeia é a parte cara
 const isSeparated = o => trayTied(o) && !["aguardando","separando"].includes(o.status);
 const inHistory = o => !!o.pickedAt && !isSeparated(o) && !inHive(o) && !["aguardando","separando"].includes(o.status);
 function sepTab(o){ return isSeparated(o) ? "fila" : inHive(o) ? "colmeias" : inHistory(o) ? "historico" : "fila"; }
@@ -9302,7 +9306,7 @@ function bindLucasCfg(){
 }
 
 // redesenha o botão do Lucas depois de cada tela
-{ const _render = render; render = function(){ const v = _render.apply(this, arguments); try{ lucasSync(); }catch(e){ console.warn(e); } return v; }; }
+{ const _render = render; render = function(){ HAG=null; HAG_LIVE=true; let v; try{ v = _render.apply(this, arguments); } finally{ HAG_LIVE=false; HAG=null; } try{ lucasSync(); }catch(e){ console.warn(e); } return v; }; }
 // a barra do leitor muda de altura (aviso do coletor, mensagens): o botão do Lucas acompanha para não cobrir os botões de leitura
 try{ new ResizeObserver(()=>{ const f=document.getElementById("lucasFab"); if(f) f.style.bottom = !scanbar.hidden ? (scanbar.offsetHeight + 12) + "px" : ""; }).observe(scanbar); }catch(e){}
 render();
@@ -9342,11 +9346,15 @@ render();
     waLoad(); psWa.subscribe(()=>{ clearTimeout(waLoad._t); waLoad._t = setTimeout(waLoad, 400); });
   }
   col = db.collection("orders");
+  /* Desempenho: só copia e normaliza os pedidos que mudaram (o tempo real troca apenas o pedido alterado; os outros
+     continuam o mesmo objeto) e junta uma rajada de mudanças num único redesenho. */
+  const NORM = new WeakMap(); let rrT = null;
+  const rerenderSoon = () => { clearTimeout(rrT); rrT = setTimeout(rerender, 150); };
   col.onSnapshot(snap=>{
-    const allOrders = snap.docs.map(d=>normalize(JSON.parse(JSON.stringify(d.data()))));
+    const allOrders = snap.docs.map(d=>{ const raw=d.data(); let o=NORM.get(raw); if(!o){ o=normalize(JSON.parse(JSON.stringify(raw))); NORM.set(raw,o); } return o; });
     ORDERS = allOrders.filter(o=>o.status!=="excluido"); DELETED = allOrders.filter(o=>o.status==="excluido");
     if(authReady) checkNewOrders(); else seenOrders = null;
-    synced = true; rerender();
+    const primeira = !synced; synced = true; primeira ? rerender() : rerenderSoon();
   }, e=>{ col=null; synced=false; rerender(); });
 })();
 </script>
