@@ -6724,6 +6724,25 @@ function ceOpen(o, nf){
   if(!nf) ceInfo(o);
   ceFotos(o);
   if(C.fim) cePoll();
+  if(C.fim?.ja && window.psNf?.etiqueta) ceAskEtiqueta(o);
+}
+/* DANFE de pedido JÁ conferido: pergunta se imprime a etiqueta de transporte. Sim: confere no Faturamento Serena se a etiqueta
+   está liberada; liberada -> pede a impressão; ainda não liberada pelo Mercado Livre -> mostra quando ela deve ser liberada. */
+async function ceAskEtiqueta(o){
+  if(document.querySelector(".modal")) return;
+  const ok=await askModal({title:"Imprimir a etiqueta de transporte?", text:`O pedido <b>#${esc(o.num)}</b> · ${esc(o.client||"")} já foi conferido. Deseja imprimir a etiqueta de transporte?`, okText:"Sim, imprimir", cancelText:"Não"});
+  const C=ceState(); if(!ok || C.oid!==o.id){ focusScan(); return; }
+  setMsg("Consultando a etiqueta no Faturamento Serena…","info");
+  let st=null; try{ st=await window.psNf.etiqueta(ceMz(o)); }catch(e){ feedback(false); return setMsg("Não consegui consultar a etiqueta: "+(e.message||e),"bad"); }
+  if(C.oid!==o.id || !C.fim) return;
+  if(st?.etiqueta==="a_liberar"){ C.fim.aLiberar=ceLibera(st); feedback(false); render(); return setMsg(`Etiqueta do #${o.num} ainda não liberada pelo Mercado Livre${C.fim.aLiberar.quando?": "+C.fim.aLiberar.quando:""}`,"bad"); }
+  C.fim.aLiberar=null; await ceReimprimir();
+}
+// quando a etiqueta deve ser liberada: data informada pelo Faturamento (se vier) ou o prazo de despacho do envio no Mercado Livre
+function ceLibera(st){
+  const d=st?.etiqueta_det||{}, lib=d.libera||d.liberacao||d.buffer||d.buffering_date||d.liberada_em||null, lim=d.limite||null;
+  const fmt=v=>{ const t=new Date(v); if(isNaN(t)) return ""; return t.toLocaleDateString("pt-BR",{weekday:"long", day:"2-digit", month:"2-digit"}) + (/T23:59/.test(String(v)) ? "" : " às "+t.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})); };
+  return lib ? {quando:"liberação prevista para "+fmt(lib), tipo:"lib"} : lim ? {quando:"o Mercado Livre libera até "+fmt(lim)+" (prazo de despacho)", tipo:"lim"} : {quando:"", tipo:""};
 }
 async function ceInfo(o){
   const C=ceState(); try{ const r=await window.psNf.info([ceMz(o)]); const nf=(r||[])[0]||null;
@@ -6749,17 +6768,22 @@ async function ceFinish(o){
   render(); setMsg("Conferência concluída! Pedindo a etiqueta de transporte…","good");
   try{ const r=await window.psNf.pedirEtiqueta(ceMz(o), false); C.fim.pedida=r?.etiqueta_pedida_em||new Date().toISOString(); }
   catch(e){ C.fim.erro=e.message||String(e); feedback(false); }
-  render(); if(!C.fim.erro) cePoll();
+  if(!C.fim.erro && window.psNf.etiqueta){ try{ const st=await window.psNf.etiqueta(ceMz(o)); if(st?.etiqueta==="a_liberar") C.fim.aLiberar=ceLibera(st); }catch(e){} }
+  render(); if(!C.fim.erro && !C.fim.aLiberar) cePoll();
 }
 async function ceReimprimir(){
   const C=ceState(), o=ORDERS.find(x=>x.id===C.oid); if(!o || !C.fim) return;
-  try{ const r=await window.psNf.pedirEtiqueta(ceMz(o), true); C.fim.pedida=r?.etiqueta_pedida_em||new Date().toISOString(); C.fim.impressa=null; C.fim.erro=""; C.fim.ja=false;
+  try{ const r=await window.psNf.pedirEtiqueta(ceMz(o), true); C.fim.pedida=r?.etiqueta_pedida_em||new Date().toISOString(); C.fim.impressa=null; C.fim.erro=""; C.fim.ja=false; C.fim.aLiberar=null;
     patchOrder(o.id, {hist:[...(o.hist||[]), {t:Date.now(), by:ME.id||"", ev:"Etiqueta de transporte pedida de novo (reimpressão)"}]});
     toast("Etiqueta pedida de novo"); render(); cePoll(); }
   catch(e){ toast("Não consegui pedir a etiqueta: "+(e.message||e)); }
 }
 function ceFimHTML(o, C){
   const f=C.fim, imp=ceImpressa(f), lento = f.pedida && !imp && Date.now()-Date.parse(f.pedida) > 45e3;
+  if(f.aLiberar && !imp) return `<div class="cefim wait"><h3>Etiqueta ainda não liberada pelo Mercado Livre</h3>
+    <div>${f.aLiberar.quando ? `<b>${esc(f.aLiberar.quando.charAt(0).toUpperCase()+f.aLiberar.quando.slice(1))}</b>.<br>` : ""}Guarde a caixa separada. Quando a etiqueta for liberada, bipe a DANFE de novo para imprimir.</div>
+    <small class="muted-s">Conferido às ${ceHora(f.at)}</small>
+    <div class="acts"><button class="btn" id="ceReimp">Tentar imprimir mesmo assim</button><button class="btn primary" id="ceProx">Próximo pedido</button></div></div>`;
   const cls = f.erro ? "err" : imp ? "" : "wait";
   const tit = f.erro ? "Conferido, mas a etiqueta não foi pedida" : imp ? "Etiqueta de transporte impressa ✓" : f.pedida ? "Imprimindo a etiqueta de transporte…" : "Pedindo a etiqueta de transporte…";
   const txt = f.erro ? esc(f.erro)
