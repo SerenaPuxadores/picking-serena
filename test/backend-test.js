@@ -256,7 +256,9 @@ document.documentElement.classList.add("ps-test"); // no teste os botões "Simul
     async porChave(chave){ const k=String(chave||"").replace(/\D/g,""); if(k.length!==44) return null; const id=k.slice(-5); return DB.orders?.["MZ-"+id] ? nfT(id) : null; },
     async info(ids){ return (ids||[]).filter(id=>DB.orders?.["MZ-"+id]).map(nfT); },
     async pedirEtiqueta(id, re){ const n=nfT(String(id)), agora=new Date().toISOString(); if(!n.conferido_em || !re) n.conferido_em=agora; n.etiqueta_pedida_em=agora; if(re) n.etiqueta_impressa_em=null;
-      setTimeout(()=>{ n.etiqueta_impressa_em=new Date().toISOString(); }, 4000); return n; }
+      setTimeout(()=>{ n.etiqueta_impressa_em=new Date().toISOString(); }, 4000); return n; },
+    /* simulação: o pedido 50003 está com a etiqueta ainda não liberada pelo Mercado Livre */
+    async etiqueta(id){ const n=nfT(String(id)); return id==="50003" ? {...n, etiqueta:"a_liberar", etiqueta_det:{st:"pending", sub:"buffered", limite:new Date(Date.now()+3*864e5).toISOString()}} : {...n, etiqueta:"liberada"}; }
   };
   /* Fotos (simulação): desenho com o código no lugar da foto do CDN; 14410 fica "sem foto" */
   window.psImg = { async get(cods){ return (cods||[]).filter(c=>c!=="14410").map(c=>({codigo:c, url:"data:image/svg+xml,"+encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='#e9eef2'/><rect x='18' y='44' width='64' height='12' rx='6' fill='#8a99a6'/><text x='50' y='82' font-size='12' text-anchor='middle' fill='#4a5866' font-family='sans-serif'>${c}</text></svg>`)})); } };
