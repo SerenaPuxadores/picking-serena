@@ -958,7 +958,7 @@ button.slot{padding:0;cursor:pointer;font-family:var(--mono)}button.slot:hover{o
 .smodes{max-width:520px;margin:0 auto 8px;display:flex;gap:3px;padding:3px;border-radius:11px;background:var(--floor)}
 .smodes button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .smodes button svg{flex:none}.smodes button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
-.smodes .sm-usb{display:none}@media (hover:hover) and (pointer:fine){.smodes .sm-bt{display:none}.smodes .sm-usb{display:inline}} /* no computador o leitor é USB */
+.smodes .sm-usb{display:none}@media (hover:hover) and (pointer:fine){.smodes{display:none}} /* no computador é sempre o leitor USB: sem os botões */
 body.pda .smodes{margin-bottom:5px}body.pda .smodes button{height:28px}
 .scancfg{flex:none;width:44px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);display:grid;place-items:center}
 body.scan-reader .cam{display:none}
@@ -1458,6 +1458,36 @@ button.slot{cursor:pointer;padding:0}
 .cetab td.ft{width:60px;padding:6px 8px}.ceth{width:48px;height:48px;border-radius:8px;border:1px solid var(--line);background:#fff;object-fit:contain;display:block}
 .ceth.vz{display:grid;place-items:center;background:var(--floor);color:var(--muted);font-size:9px;text-align:center;line-height:1.1}
 .cetop{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:start}@media (max-width:700px){.cetop{grid-template-columns:1fr}}
+/* Conferência e-commerce: 1ª dobra = conferência (pedido à esquerda, item em foco à direita); 2ª dobra = listas */
+.cebarh{padding-bottom:4px}.cebarh h1{font-size:22px}
+.cefold{min-height:calc(100dvh - 280px);display:flex;flex-direction:column;justify-content:flex-start;padding-bottom:20px}
+.cefold .cebig{flex:1;align-content:center;margin-top:6px}
+.ceg2{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:18px;align-items:stretch;margin-top:6px}
+.celeft,.ceright{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:16px 18px;min-width:0}
+.celeft{display:flex;flex-direction:column}.celeft .cehead .cenum{font-size:28px}.celeft .cecli{font-size:16px;margin-top:2px}
+.ceprog{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;font-size:14px;color:var(--muted)}.ceprog b{color:var(--ink);font-size:16px}.ceprog>span{font:700 15px var(--mono,monospace);color:var(--ink)}
+.cebar.big{height:14px;margin-top:14px}
+.ceitens{display:grid;gap:6px;margin-top:6px;overflow:auto;max-height:max(150px,calc(100dvh - 560px));padding:2px}
+.ceit{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}
+.ceit .cn{min-width:0}.ceit .cn b{display:block;font-size:14px}.ceit .cn small{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ceit .cq{font:700 16px var(--mono,monospace);white-space:nowrap}
+.ceit[aria-current="true"]{border-color:var(--route);box-shadow:0 0 0 2px var(--route);background:var(--accent-soft)}
+.ceit.ok{background:var(--ok-soft)}.ceit.ok .cq{color:var(--ok)}
+.ceacts{margin-top:auto;padding-top:12px;flex-wrap:nowrap}.ceacts .btn{white-space:nowrap;padding:9px 14px;font-size:14px;min-height:0}
+.ceright{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(260px,1fr);gap:22px;align-items:center}
+.ceright>.cefim{grid-column:1/-1}
+.cefotobig{background:#fff;border-radius:14px;border:1px solid var(--line);aspect-ratio:1;max-height:calc(100dvh - 360px);width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;justify-self:center}
+.cefotobig img{width:100%;height:100%;object-fit:contain;display:block;min-height:0}.cefotobig .vz{color:var(--muted);font-size:15px}
+.ceinfo{display:flex;flex-direction:column;gap:6px;min-width:0}
+.cename{font-size:24px;font-weight:700;line-height:1.2}.cecode{color:var(--muted);font-size:14px}
+.cecount{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:12px}.cecount b{font:800 64px/1 var(--mono,monospace)}.cecount span{font:600 22px var(--mono,monospace);color:var(--muted)}
+.cecount em{font-style:normal;font-weight:700;color:var(--ok);font-size:15px;flex-basis:100%}.cecount.ok b{color:var(--ok)}
+.cehint{color:var(--muted);font-size:13px;margin-top:8px}.ceinfo #ceNext{align-self:flex-start;margin-top:8px}
+.cesecond{border-top:1px solid var(--line);padding-top:18px;margin-top:6px}.cesecond h2{font-size:18px;margin:0 0 10px}
+.cecols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.cecol .li{width:100%;text-align:left}.cecol .ln small{display:block;margin-top:2px;font-family:inherit}.cecol .li[aria-current="true"]{border-color:var(--route)}.cecol div.li{cursor:default}
+@media (max-width:1100px){.ceright{grid-template-columns:1fr}.cefotobig{max-height:42vh;aspect-ratio:auto;height:42vh}}
+@media (max-width:820px){.ceg2{grid-template-columns:1fr}.ceright{order:-1;gap:12px}.cecols{grid-template-columns:1fr}.cefold{min-height:0}.cecount b{font-size:48px}.cefotobig{height:28vh}.cename{font-size:19px}}
 .cefoto{border:1px solid var(--line);border-radius:14px;background:#fff;padding:8px;display:grid;gap:6px;justify-items:center}
 .cefoto img,.cefoto .vz{width:100%;aspect-ratio:1;object-fit:contain;border-radius:10px}.cefoto .vz{display:grid;place-items:center;background:var(--floor);color:var(--muted);font-size:13px}
 .cefoto b{font-size:13px;text-align:center;line-height:1.25;color:var(--ink)}.cefoto small{color:var(--muted);font-size:12px}
@@ -6347,7 +6377,8 @@ document.getElementById("kbd").onclick = ()=>{
 };
 /* Tipo de leitura, escolhido por cada separador neste aparelho: câmera do celular ou leitor de código (Bluetooth/USB) */
 const scanModeKey = () => "ps-scanmode:"+(ME.id||"");
-function scanMode(){ try{ return localStorage.getItem(scanModeKey()) || "leitor"; }catch(e){ return "leitor"; } }
+const IS_DESK = (()=>{ try{ return matchMedia("(hover:hover) and (pointer:fine)").matches; }catch(e){ return false; } })();
+function scanMode(){ if(IS_DESK) return "leitor"; /* computador: sempre o leitor USB */ try{ return localStorage.getItem(scanModeKey()) || "leitor"; }catch(e){ return "leitor"; } }
 /* Coletor: como o campo se comporta com o teclado da tela (guardado por aparelho, definido pelo teste do leitor):
    "manual" = campo ativo, teclado só aparece no botão do teclado · "none" = campo sem teclado · "show" = teclado sempre aberto (modo antigo) */
 function colKb(){ try{ return localStorage.getItem("ps-colkb") || ""; }catch(e){ return ""; } }
@@ -6605,7 +6636,7 @@ function finishPick(o){
    2) Na mesa, o conferente bipa a DANFE nesta tela e confere peça por peça (ou "*quantidade" e depois o produto).
    3) Tudo conferido: o Picking pede a etiqueta de transporte; o Faturamento Serena (no PC da expedição) busca a etiqueta
       na Magazord e imprime na térmica 10x15. A tela acompanha até a etiqueta sair. */
-const ceState = () => state.ce ||= { oid:null, got:{}, mult:1, nf:null, fim:null, busy:false, last:null };
+const ceState = () => state.ce ||= { oid:null, got:{}, mult:1, nf:null, fim:null, busy:false, last:null, sel:null };
 const ceKey = id => "ps-ce-"+id;
 const ceMz = o => String(o.mzId ?? String(o.id||"").replace(/^MZ-/,""));
 const ceItens = o => pickList(o);
@@ -6665,8 +6696,8 @@ async function scanConfEco(raw){
   if(!x){ feedback(false); const p=Object.values(PRODUCTS).find(p=>p.ean===V || p.code===V); render();
     return setMsg(p ? `${p.name} não é deste pedido. Separe à parte.` : `Código ${v} não é de nenhum item deste pedido`,"bad"); }
   const tem=C.got[x.i]||0;
-  if(tem+n > x.need){ feedback(false); C.last=x.i; render(); return setMsg(`${x.name}: o pedido tem ${x.need} pç e já foram conferidas ${tem}. Peça a mais!`,"bad"); }
-  C.got[x.i]=tem+n; C.last=x.i; ceSave(o); feedback(true);
+  if(tem+n > x.need){ feedback(false); C.last=x.i; C.sel=null; render(); return setMsg(`${x.name}: o pedido tem ${x.need} pç e já foram conferidas ${tem}. Peça a mais!`,"bad"); }
+  C.got[x.i]=tem+n; C.last=x.i; C.sel=null; ceSave(o); feedback(true); // o código de barras manda: o item bipado vira o item em foco
   if(ceDone(o,C)) return ceFinish(o);
   render(); setMsg(`${x.name}: ${C.got[x.i]} de ${x.need} pç`, C.got[x.i]>=x.need ? "good" : "info");
 }
@@ -6681,7 +6712,7 @@ function ceOpen(o, nf){
   if(o.status==="aguardando" || o.status==="separando"){ feedback(false); return setMsg(`#${o.num} ainda não foi separado (${o.status==="separando"?"em separação":"na fila"}). Separe antes de conferir.`,"bad"); }
   const atual=ORDERS.find(x=>x.id===C.oid);
   if(atual && atual.id!==o.id && !C.fim && Object.values(C.got).some(n=>n>0)) toast(`Conferência do #${atual.num} guardada; dá para voltar nela bipando a DANFE de novo`);
-  C.oid=o.id; C.nf=nf||null; C.mult=1; C.last=null; C.fim=null;
+  C.oid=o.id; C.nf=nf||null; C.mult=1; C.last=null; C.sel=null; C.fim=null;
   try{ C.got=JSON.parse(localStorage.getItem(ceKey(o.id))||"{}")||{}; }catch(e){ C.got={}; }
   if(o.confEco?.at){ C.got={...(o.confEco.got||C.got)}; C.fim={at:o.confEco.at, pedida:nf?.etiqueta_pedida_em||null, impressa:nf?.etiqueta_impressa_em||null, ja:true, erro:""}; }
   feedback(true); render();
@@ -6734,49 +6765,66 @@ function ceFimHTML(o, C){
   return `<div class="cefim ${cls}"><h3>${tit}</h3><div>${txt}</div><small class="muted-s">Conferido às ${ceHora(f.at)}</small>
     <div class="acts">${f.erro||imp||lento||f.ja ? `<button class="btn" id="ceReimp">${imp||f.ja?"Reimprimir etiqueta":"Pedir a etiqueta de novo"}</button>`:""}<button class="btn primary" id="ceProx">Próximo pedido</button></div></div>`;
 }
+const ceFoco = (lst, C) => lst.find(x=>x.i===C.sel) || lst.find(x=>x.i===C.last) || lst.find(x=>(C.got[x.i]||0)<x.need) || lst[0];
+const ceSeparar = () => ORDERS.filter(o=>isEco(o) && (o.status==="aguardando" || o.status==="separando")).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+function ceFotoBig(x){ const u=ceImgUrl(x.code); return u ? `<img src="${esc(u)}" alt="${esc(x.name)}" onerror="this.outerHTML='<span class=&quot;vz&quot;>sem foto</span>'">` : `<span class="vz">sem foto</span>`; }
 function renderConfEco(){
-  const C=ceState(), o=ORDERS.find(x=>x.id===C.oid), fila=ceFila(), feitos=ceFeitos();
-  let main="";
+  const C=ceState(), o=ORDERS.find(x=>x.id===C.oid), fila=ceFila(), feitos=ceFeitos(), sep=ceSeparar();
+  let fold="";
   if(!o){
-    main = `<div class="cebig">${ICON_SCAN}<h2>Bipe a DANFE simplificada do pedido</h2><p>O código de barras da DANFE abre o pedido. Depois bipe as peças: cada bipe conta 1 peça, ou digite *quantidade e bipe o produto.</p></div>`;
+    fold = `<div class="cebig">${ICON_SCAN}<h2>Bipe a DANFE simplificada do pedido</h2><p>O código de barras da DANFE abre o pedido. Depois bipe as peças: cada bipe conta 1 peça, ou digite *quantidade e bipe o produto.</p></div>`;
   } else {
     const lst=ceItens(o), tot=lst.reduce((s,x)=>s+x.need,0), got=lst.reduce((s,x)=>s+Math.min(C.got[x.i]||0,x.need),0), tp=transpOf(o);
     const r=res(o), falta=lst.filter(x=>r[x.i] && r[x.i].status!=="ok" && r[x.i].status!=="pend");
-    const foco = lst.find(x=>x.i===C.last) || lst.find(x=>(C.got[x.i]||0)<x.need) || lst[0], fu = foco ? ceImgUrl(foco.code) : "";
-    const fotoBox = foco ? `<div class="cefoto">${fu?`<img src="${esc(fu)}" alt="${esc(foco.name)}" onerror="this.outerHTML='<span class=&quot;vz&quot;>sem foto</span>'">`:`<span class="vz">sem foto</span>`}
-      <b>${esc(foco.name)}</b><small class="tnum">${esc(foco.code)} · ${C.got[foco.i]||0}/${foco.need} pç</small></div>` : "";
-    main = `<div class="product" style="display:block"><div class="cetop">${fotoBox}<div>
-      <div class="cehead"><span class="cenum tnum">#${esc(o.num)}</span>${envTag(o)}<span class="cecli">${esc(o.client||"")}</span></div>
-      <div class="cemeta">${tp?`<span>${transpBadge(tp)}</span>`:""}<span>NF <b class="tnum">${esc(C.nf?.nf_numero||"…")}</b></span><span><b class="tnum">${got}</b> de ${tot} pç conferidas</span>${o.pickedAt?`<span>Separado às ${ceHora(o.pickedAt)}</span>`:""}</div>
-      ${falta.length?`<div class="banner" style="margin-top:8px">A separação registrou falta em ${falta.length} item(ns). Confira com atenção antes de fechar a caixa.</div>`:""}
+    const foco=ceFoco(lst,C), pend=lst.filter(x=>(C.got[x.i]||0)<x.need), fn=foco?(C.got[foco.i]||0):0, fok=foco && fn>=foco.need;
+    const left = `<section class="celeft">
+      <div class="cehead"><span class="cenum tnum">#${esc(o.num)}</span>${envTag(o)}</div>
+      <div class="cecli">${esc(o.client||"")}</div>
+      <div class="cemeta">${tp?`<span>${transpBadge(tp)}</span>`:""}<span>NF <b class="tnum">${esc(C.nf?.nf_numero||"…")}</b></span>${o.pickedAt?`<span>Separado às ${ceHora(o.pickedAt)}</span>`:""}</div>
+      <div class="ceprog"><div><b class="tnum">${got}</b> de <b class="tnum">${tot}</b> peças conferidas</div><span class="tnum">${tot?Math.round(got/tot*100):0}%</span></div>
       <div class="cebar"><i style="width:${tot?got/tot*100:0}%"></i></div>
-      ${C.mult>1?`<div class="cemult">Próximo bipe conta ${C.mult} peças</div>`:""}
-      </div></div>
-      <table class="cetab"><thead><tr><th></th><th>Código</th><th>Produto</th><th class="r">Conferido</th></tr></thead><tbody>
-      ${lst.map(x=>{ const n=C.got[x.i]||0, ok=n>=x.need; return `<tr class="${ok?"ok":""} ${C.last===x.i?"last":""}"><td class="ft">${ceThumb(x)}</td><td class="tnum">${esc(x.code)}<small>${esc(x.ean||PRODUCTS[x.code]?.ean||"sem EAN")}</small></td><td>${esc(x.name)}</td><td class="r q tnum">${ok?"✓ ":""}${n}/${x.need}</td></tr>`; }).join("")}
-      </tbody></table>
-      ${C.fim ? `<div style="margin-top:14px">${ceFimHTML(o,C)}</div>` : `<div class="actions" style="margin-top:12px"><button class="btn" id="ceSair">Trocar de pedido</button>${hasRole("admin","supervisor")?`<button class="btn" id="ceZerar">Zerar a conferência</button>`:""}</div>`}
-    </div>`;
+      ${falta.length?`<div class="banner" style="margin-top:10px">A separação registrou falta em ${falta.length} item(ns). Confira com atenção antes de fechar a caixa.</div>`:""}
+      ${lst.length>1?`<div class="eyebrow" style="margin-top:14px">Itens do pedido · ${lst.length}</div>
+      <div class="ceitens">${lst.map(x=>{ const n=C.got[x.i]||0, ok=n>=x.need; return `<button class="ceit ${ok?"ok":""}" data-cei="${x.i}" ${foco&&x.i===foco.i&&!C.fim?'aria-current="true"':""}>${ceThumb(x)}<span class="cn"><b class="tnum">${esc(x.code)}</b><small>${esc(x.name)}</small></span><span class="cq tnum">${ok?"✓ ":""}${n}/${x.need}</span></button>`; }).join("")}</div>`:""}
+      ${C.fim?"":`<div class="actions ceacts"><button class="btn" id="ceSair">Trocar de pedido</button>${hasRole("admin","supervisor")?`<button class="btn" id="ceZerar">Zerar a conferência</button>`:""}</div>`}
+    </section>`;
+    const right = C.fim ? `<section class="ceright">${ceFimHTML(o,C)}</section>` : foco ? `<section class="ceright">
+      <div class="cefotobig">${ceFotoBig(foco)}</div>
+      <div class="ceinfo">
+        <div class="cename">${esc(foco.name)}</div>
+        <div class="cecode tnum">${esc(foco.code)} · EAN ${esc(foco.ean||PRODUCTS[foco.code]?.ean||"sem EAN")}</div>
+        <div class="cecount ${fok?"ok":""}"><b class="tnum">${fn}</b><span class="tnum">/ ${foco.need} pç</span>${fok?`<em>✓ item conferido</em>`:""}</div>
+        <div class="cebar big"><i style="width:${foco.need?Math.min(fn/foco.need,1)*100:0}%"></i></div>
+        ${C.mult>1?`<div class="cemult">Próximo bipe conta ${C.mult} peças</div>`:""}
+        <div class="cehint">Bipe o produto que está na mão: o leitor escolhe o item sozinho.</div>
+        ${pend.filter(x=>x.i!==foco.i).length?`<button class="btn" id="ceNext">Próximo item →</button>`:""}
+      </div></section>` : "";
+    fold = `<div class="ceg2">${left}${right}</div>`;
   }
-  const side = `<div class="section" style="margin-top:0"><div class="eyebrow">Aguardando conferência · ${fila.length}</div>
-      ${fila.length?`<div class="list" style="margin-top:0">${fila.slice(0,30).map(x=>`<button class="li" data-ceo="${esc(x.id)}" ${x.id===C.oid?'aria-current="true"':""}><span class="ln">#${esc(x.num)}${envTag(x)}<small>${esc(x.client||"")} · separado ${ceHora(x.pickedAt)}</small></span></button>`).join("")}</div>`:`<div class="empty">Nenhum pedido separado esperando conferência.</div>`}
-    </div>
-    <div class="section"><div class="eyebrow">Conferidos hoje · ${feitos.length}</div>
-      ${feitos.length?`<div class="list" style="margin-top:0">${feitos.map(x=>`<button class="li" data-ceo="${esc(x.id)}"><span class="ln">#${esc(x.num)}<small>${esc(x.client||"")} · ${ceHora(x.confEco.at)}</small></span></button>`).join("")}</div>`:`<div class="empty">Ainda nenhum.</div>`}
-    </div>`;
+  const li = (x, sub, click) => `<${click?"button":"div"} class="li" ${click?`data-ceo="${esc(x.id)}"`:""} ${x.id===C.oid?'aria-current="true"':""}><span class="ln">#${esc(x.num)}${envTag(x)}<small>${esc(x.client||"")} · ${sub}</small></span></${click?"button":"div"}>`;
+  const col = (tit, arr, fn, vazio) => `<div class="cecol"><div class="eyebrow">${tit} · ${arr.length}</div>${arr.length?`<div class="list" style="margin-top:0">${arr.slice(0,40).map(fn).join("")}</div>`:`<div class="empty">${vazio}</div>`}</div>`;
+  const listas = `<section class="cesecond"><h2>Pedidos do e-commerce</h2><div class="cecols">
+    ${col("A separar", sep, x=>li(x, x.status==="separando"?"em separação":"na fila há "+ceIdade(x.createdAt), false), "Nenhum pedido na fila de separação.")}
+    ${col("Aguardando conferência", fila, x=>li(x, "separado "+ceHora(x.pickedAt), true), "Nenhum pedido separado esperando conferência.")}
+    ${col("Conferidos hoje", feitos, x=>li(x, ceHora(x.confEco.at), true), "Ainda nenhum.")}
+  </div></section>`;
   app.innerHTML = topnav() + `
-    <header class="bar"><div class="grow"><h1>Conferência e-commerce</h1><div class="sub">Bipe a DANFE do pedido que chegou na mesa e confira as peças. A etiqueta de transporte sai quando tudo estiver conferido.</div></div></header>
+    <header class="bar cebarh"><div class="grow"><h1>Conferência e-commerce</h1></div></header>
     ${!synced ? `<div class="banner">Sem conexão com o banco de dados. Verifique a internet.</div>`:""}
-    <div class="cegrid"><div>${main}</div><aside>${side}</aside></div>`;
+    <div class="cefold">${fold}</div>${listas}`;
   bindNav();
-  app.querySelectorAll("[data-ceo]").forEach(b=>b.onclick=async ()=>{ const x=ORDERS.find(y=>y.id===b.dataset.ceo); if(x) ceOpen(x, null); });
+  app.querySelectorAll("[data-ceo]").forEach(b=>b.onclick=async ()=>{ const x=ORDERS.find(y=>y.id===b.dataset.ceo); if(x){ ceOpen(x, null); window.scrollTo({top:0,behavior:"smooth"}); } });
+  app.querySelectorAll("[data-cei]").forEach(b=>b.onclick=()=>{ C.sel=+b.dataset.cei; render(); });
+  const nx=document.getElementById("ceNext"); if(nx) nx.onclick=()=>{ const lst=ceItens(o), f=ceFoco(lst,C), pend=lst.filter(x=>(C.got[x.i]||0)<x.need && x.i!==f.i);
+    const prox=pend.find(x=>x.i>f.i) || pend[0]; if(prox){ C.sel=prox.i; render(); setMsg(`Próximo item: ${prox.name}`,"info"); } };
   const sair=document.getElementById("ceSair"); if(sair) sair.onclick=()=>{ C.oid=null; C.fim=null; render(); setMsg("Bipe a DANFE simplificada do pedido","info"); };
-  const zer=document.getElementById("ceZerar"); if(zer) zer.onclick=()=>{ if(!zer.dataset.c){ zer.dataset.c="1"; zer.textContent="Confirmar: zerar"; zer.classList.add("danger"); return; } C.got={}; C.last=null; if(o) ceSave(o); render(); setMsg("Conferência zerada. Bipe as peças de novo.","info"); };
+  const zer=document.getElementById("ceZerar"); if(zer) zer.onclick=()=>{ if(!zer.dataset.c){ zer.dataset.c="1"; zer.textContent="Confirmar: zerar"; zer.classList.add("danger"); return; } C.got={}; C.last=null; C.sel=null; if(o) ceSave(o); render(); setMsg("Conferência zerada. Bipe as peças de novo.","info"); };
   const rei=document.getElementById("ceReimp"); if(rei) rei.onclick=ceReimprimir;
   const prox=document.getElementById("ceProx"); if(prox) prox.onclick=()=>{ clearInterval(ceTimer); C.oid=null; C.fim=null; render(); setMsg("Bipe a DANFE do próximo pedido","info"); };
   if(!o && !document.querySelector(".modal")) setMsg("Bipe a DANFE simplificada do pedido","info");
   focusScan();
 }
+const ceIdade = t => { const m=Math.max(0,Math.round((Date.now()-(t||Date.now()))/60e3)); return m<60 ? m+" min" : m<1440 ? Math.floor(m/60)+" h" : Math.floor(m/1440)+" d"; };
 
 /* ================== Mesa de expedição ================== */
 function renderMesa(){
