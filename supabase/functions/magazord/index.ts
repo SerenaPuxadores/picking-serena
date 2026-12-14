@@ -148,6 +148,22 @@ const SITUACAO_IMPORTAR = 5;             // Crédito e Cadastro Aprovados
 const SITUACAO_TRANSPORTE = 7;
 const segueNaFila = (sit: number, desc: string) => sit === SITUACAO_TRANSPORTE || /transport|faturad/i.test(desc || "");
 const IGNORAR_CANAL = /full/i;           // Mercado Livre Full: sai do armazém do Mercado Livre
+// "Entrega Full" é um nome alternativo da transportadora Disk Tenha, não do canal ML Full.
+const entregaFull = (v: unknown) => /^entrega\s+full$/i.test(String(v ?? "").trim());
+const ignoraCanal = (o: any) => {
+  const loja = String(o.lojaDoMarketplaceNome || "");
+  // Exceção estrita para o alias. Se o marketplace também indicar Full, mantém a exclusão.
+  if (entregaFull(loja)) {
+    const marketplace = String(o.marketplaceNome || "");
+    return !entregaFull(marketplace) && IGNORAR_CANAL.test(marketplace);
+  }
+  return IGNORAR_CANAL.test(loja);
+};
+const transportadoraNormalizada = (nome: unknown, servico: unknown, loja: unknown = "") => {
+  const n = String(nome ?? "").trim();
+  if (entregaFull(n) || (!n && (entregaFull(servico) || entregaFull(loja)))) return "Disk Tenha";
+  return n;
+};
 const JANELA_HORAS = 72;                 // só entram pedidos feitos nas últimas 72 h (pendências antigas da loja ficam de fora)
 const eanNorm = (e: unknown) => { let s = String(e ?? "").replace(/\D/g, ""); while (s.length > 13 && s.startsWith("0")) s = s.slice(1); return s; };
 const toMs = (d: unknown) => { const t = Date.parse(String(d || "").replace(" ", "T").replace(/([+-]\d\d)$/, "$1:00")); return isNaN(t) ? Date.now() : t; };
@@ -182,7 +198,7 @@ function mapOrder(d: any, idx: { byEan: Map<string, any>; byId: Map<string, any>
     id: "MZ-" + d.id, num: String(d.codigo || d.id), mzId: d.id, codigoMarketplace: d.codigoMarketplace || "",
     client: d.pessoaNome || d.nomeDestinatario || "", city: d.cidadeNome || "", obs: "",
     canal: "ecommerce", origem: d.lojaDoMarketplaceNome || d.marketplaceNome || "Site",
-    transportadora: r0.transportadoraNome || "", servico: r0.transportadoraServicoDescricao || "",
+    transportadora: transportadoraNormalizada(r0.transportadoraNome, r0.transportadoraServicoDescricao, d.lojaDoMarketplaceNome), servico: r0.transportadoraServicoDescricao || "",
     mode: "total", v2: true, remessa: 1, status: "aguardando", items: [...items.values()],
     createdAt: toMs(d.dataHora), importedAt: Date.now(), mzSituacao: d.pedidoSituacao, createdBy: "",
     mzOrigem: d.origem ?? null, mzTipoCad: d.tipoCadastroPM ?? null, // como o pedido foi criado na Magazord (site, manual, marketplace)
@@ -220,7 +236,7 @@ async function sync(horas = JANELA_HORAS) {
   } catch (e) { if (!(e instanceof Pausado)) throw e; } // pausa da Magazord: segue só com a situação 5 nesta rodada
   const inicio = Number(await getSecret("magazord_inicio")) || 0; // ponto de partida da integração
   const corte = Math.max(Date.now() - horas * 36e5, inicio);
-  const eligible = fetched.filter((o) => !IGNORAR_CANAL.test(String(o.lojaDoMarketplaceNome || "")) && toMs(o.dataHora) >= corte);
+  const eligible = fetched.filter((o) => !ignoraCanal(o) && toMs(o.dataHora) >= corte);
   const ids = eligible.map((o) => "MZ-" + o.id);
   const have = new Map<string, any>();
   for (let i = 0; i < ids.length; i += 200) { const { data } = await sb.from("orders").select("id,data").in("id", ids.slice(i, i + 200)); (data || []).forEach((x) => have.set(x.id, x.data)); }
@@ -243,6 +259,7 @@ async function sync(horas = JANELA_HORAS) {
       const det = (d.body as any)?.data ?? d.body;
       if (d.status >= 400 || !det || typeof det !== "object") throw new Error("detalhe " + d.status);
       const ord = mapOrder(det, idx);
+      if (ignoraCanal(det)) continue; // mantém o bloqueio também após consultar o detalhe
       if (!ord.items.length) continue;
       if (isML(ord) && ord.codigoMarketplace) { // prazo de despacho do ML: se falhar, entra sem prazo e tenta na próxima
         try { (ord as any).mlPrazo = await mlPrazo(await tkGet(), ord.codigoMarketplace); prazos++; }
@@ -301,7 +318,7 @@ async function sync(horas = JANELA_HORAS) {
         await merge(row.id, { mzCancelado: sit === 2, mzMudou: true, mzSituacao: sit, mzSituacaoDesc: desc, mzSitAt: Date.now() });
     } catch (e) { errors.push(`${row.data.num}: ${(e as Error).message}`); if (e instanceof Pausado) break; }
   }
-  const full = fetched.filter((o) => IGNORAR_CANAL.test(String(o.lojaDoMarketplaceNome || ""))).length;
+  const full = fetched.filter(ignoraCanal).length;
   const info = { lastRun: Date.now(), ms: Date.now() - t0, horas, found: eligible.length, full, old: fetched.length - eligible.length - full, imported, prazos, cancelled, changed, restored, consultas, errors: errors.slice(0, 5) };
   await sb.from("config").upsert({ id: "magazord_sync", data: info, updated_at: new Date().toISOString() }, { onConflict: "id" });
   return info;
