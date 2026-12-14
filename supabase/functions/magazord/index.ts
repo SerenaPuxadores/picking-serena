@@ -86,9 +86,11 @@ function distinct(list: any[]) {
 
 /* ================== Prazo de despacho do Mercado Livre ==================
    Na importação, todo pedido do ML consulta o envio e o SLA no Mercado Livre (mesma conexão do app Envio Full,
-   tabela full_ml_auth) e entra no Picking já com mlPrazo = { limite, sla, tipo, envio, st, sub, at }.
+   tabela full_ml_auth) e entra no Picking já com mlPrazo = { limite, sla, tipo, envio, st, sub, entrega, entregaLimite, entregue, at }.
    limite = limite de despacho do envio (estimated_handling_limit), o mesmo "Até 16:00 h" do painel de vendas do ML;
    o expected_date do SLA só é usado se o envio não trouxer o limite (o SLA às vezes vem mais cedo que o painel).
+   entrega = previsão de entrega ao cliente (shipping_option.estimated_delivery_time), entregaLimite = data limite de entrega,
+   entregue = data real da entrega; lidos pelo Painel de Envios (usuário só de leitura).
    O dia é definido na venda, mas o ML pode acertar a hora de corte depois (reconsulta a cada 30 min, só prazos de hoje/amanhã). Se o ML não responder, o pedido entra sem prazo
    e a próxima importação (2 min) tenta de novo só os que ficaram sem prazo (até 5 tentativas).
    codigoMarketplace "2000…" = pedido ou carrinho (pack); "S-4860…" = já é o número do envio. */
@@ -138,18 +140,23 @@ async function mlPrazo(tk: string, cod: string, envioAnt?: string) {
   const S = sh.status === 200 ? sh.body : {}, L = sla.status === 200 ? sla.body : {};
   const limite = S?.shipping_option?.estimated_handling_limit?.date || S?.lead_time?.estimated_handling_limit?.date || L?.expected_date || null;
   if (!limite) throw new Error(`prazo indisponível (envio ${envio}, ${sh.status}/${sla.status})`);
-  return { envio, limite, sla: L?.status || null, tipo: S?.logistic_type || null, st: S?.status || null, sub: S?.substatus || null, at: Date.now() };
+  const so = S?.shipping_option || {};
+  return { envio, limite, sla: L?.status || null, tipo: S?.logistic_type || null, st: S?.status || null, sub: S?.substatus || null,
+    entrega: so?.estimated_delivery_time?.date || so?.estimated_delivery_final?.date || S?.lead_time?.estimated_delivery_time?.date || null,
+    entregaLimite: so?.estimated_delivery_limit?.date || S?.lead_time?.estimated_delivery_limit?.date || null,
+    entregue: S?.status_history?.date_delivered || null, at: Date.now() };
 }
 
 /* ================== Importação dos pedidos ================== */
 const SITUACAO_IMPORTAR = 5;             // Crédito e Cadastro Aprovados
 // O e-commerce é faturado ANTES da separação (programa Faturamento Serena): com a NF a Magazord passa o pedido para
 // "Transporte" (7). Esse pedido continua na fila do Picking para o separador bipar a DANFE e separar.
+const SITUACAO_NF_EMITIDA = 6;
 const SITUACAO_TRANSPORTE = 7;
-const segueNaFila = (sit: number, desc: string) => sit === SITUACAO_TRANSPORTE || /transport|faturad/i.test(desc || "");
+const segueNaFila = (sit: number, desc: string) => sit === SITUACAO_NF_EMITIDA || sit === SITUACAO_TRANSPORTE || /transport|faturad|nota fiscal emitida/i.test(desc || "");
 const IGNORAR_CANAL = /full/i;           // Mercado Livre Full: sai do armazém do Mercado Livre
 // "Entrega Full" é um nome alternativo da transportadora Disk Tenha, não do canal ML Full.
-const entregaFull = (v: unknown) => /^entrega\s+full$/i.test(String(v ?? "").trim());
+const entregaFull = (v: unknown) => /^entrega\s+full$/i.test(String(v ?? "").replace(/^[\s⚡\uFE0F]+|[\s⚡\uFE0F]+$/g, ""));
 const ignoraCanal = (o: any) => {
   const loja = String(o.lojaDoMarketplaceNome || "");
   // Exceção estrita para o alias. Se o marketplace também indicar Full, mantém a exclusão.
@@ -161,7 +168,7 @@ const ignoraCanal = (o: any) => {
 };
 const transportadoraNormalizada = (nome: unknown, servico: unknown, loja: unknown = "") => {
   const n = String(nome ?? "").trim();
-  if (entregaFull(n) || (!n && (entregaFull(servico) || entregaFull(loja)))) return "Disk Tenha";
+  if (entregaFull(n) || (entregaFull(servico) && (!n || /^entrega pr[oó]pria$/i.test(n))) || (!n && entregaFull(loja))) return "Disk Tenha";
   return n;
 };
 const JANELA_HORAS = 72;                 // só entram pedidos feitos nas últimas 72 h (pendências antigas da loja ficam de fora)
@@ -223,12 +230,14 @@ async function sync(horas = JANELA_HORAS) {
     await sb.from("config").upsert({ id: "magazord_sync", data: info, updated_at: new Date().toISOString() }, { onConflict: "id" });
     return info;
   }
-  // Faturados pelo Faturamento Serena que já estão em Transporte: entram (ou voltam) na fila como se estivessem na 5
-  try {
-    const r = await mz(`/v2/site/pedido?limit=100&page=1&orderDirection=desc&situacao=${SITUACAO_TRANSPORTE}`);
+  // Faturados pelo Faturamento Serena: NF emitida (6) ou Transporte (7), antes da separação.
+  for (const situacao of [SITUACAO_TRANSPORTE, SITUACAO_NF_EMITIDA]) try {
+    const r = await mz(`/v2/site/pedido?limit=100&page=1&orderDirection=desc&situacao=${situacao}`);
     const lst = r.status < 400 ? listOf(r.body) : [];
     if (lst.length) {
-      const { data: nfs } = await sb.from("fat_pedidos").select("mz_id").in("mz_id", lst.map((o: any) => String(o.id))).not("nf_chave", "is", null);
+      let nfQuery = sb.from("fat_pedidos").select("mz_id").in("mz_id", lst.map((o: any) => String(o.id))).not("nf_chave", "is", null);
+      if (situacao === SITUACAO_NF_EMITIDA) nfQuery = nfQuery.is("conferido_em", null).is("etiqueta_impressa_em", null);
+      const { data: nfs } = await nfQuery;
       const fat = new Set((nfs || []).map((x: any) => String(x.mz_id)));
       const ja = new Set(fetched.map((o) => String(o.id)));
       fetched.push(...lst.filter((o: any) => fat.has(String(o.id)) && !ja.has(String(o.id))));
@@ -248,7 +257,7 @@ async function sync(horas = JANELA_HORAS) {
     const cur = have.get("MZ-" + o.id);
     if (cur) {
       // saiu da fila sozinho porque a situação mudou e agora voltou para a 5: volta para a fila
-      if (cur.status === "excluido" && cur.mzAuto) { await patchOrder("MZ-" + o.id, cur, { status: "aguardando", mzAuto: false, deletedAt: null, deleteReason: "", mzSituacao: Number(o.pedidoSituacao) || SITUACAO_IMPORTAR, mzSituacaoDesc: o.pedidoSituacaoDescricao || "", mzMudou: false }); restored++; }
+      if (cur.status === "excluido" && cur.mzAuto) { await patchOrder("MZ-" + o.id, cur, { status: "aguardando", mzAuto: false, deletedAt: null, deleteReason: "", mzSituacao: Number(o.pedidoSituacao) || SITUACAO_IMPORTAR, mzSituacaoDesc: o.pedidoSituacaoDescricao || "", mzMudou: false, transportadora: transportadoraNormalizada(cur.transportadora, cur.servico) }); restored++; }
       else if (!("mzOrigem" in cur) && ["aguardando", "separando"].includes(cur.status)) { // pedidos importados antes de guardar a origem
         try { const d = await mz(`/v2/site/pedido/${encodeURIComponent(String(o.codigo))}`); const det = (d.body as any)?.data; if (det) await patchOrder("MZ-" + o.id, cur, { mzOrigem: det.origem ?? null, mzTipoCad: det.tipoCadastroPM ?? null }); } catch { /* tenta na próxima */ }
       }
