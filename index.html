@@ -4643,7 +4643,7 @@ function renderOrders(){
   const tab = state.sector==="colmeias" ? "colmeias" : (state.sepTab || "fila"), eco = canEco(), cons = canCons();
   const VIS = ORDERS.filter(ecoOk);
   const canal = eco && cons ? (state.canal || "consultiva") : eco ? "ecommerce" : "consultiva";
-  const allQ = VIS.filter(o=>(o.status==="aguardando"||o.status==="separando") && pickList(o).length && !notMine(o)).sort(byUrg);
+  const allQ = VIS.filter(o=>(o.status==="aguardando"||o.status==="separando") && nfReadyForPicking(o) && pickList(o).length && !notMine(o)).sort(byUrg);
   const qCons = allQ.filter(o=>!isEco(o)), qEco = allQ.filter(isEco);
   const queue = canal==="ecommerce" ? qEco : qCons;
   const parked = VIS.filter(isSeparated).sort((a,b)=>(a.pickedAt||0)-(b.pickedAt||0));
@@ -4662,7 +4662,7 @@ function renderOrders(){
       <button data-canal="consultiva" aria-pressed="${canal==="consultiva"}">Venda Consultiva <b class="tnum">${qCons.length}</b></button>
       <button data-canal="ecommerce" aria-pressed="${canal==="ecommerce"}">E-commerce <b class="tnum">${qEco.length}</b></button></div>
     ${canal==="ecommerce" && can("coleta") ? loteBoxHTML() : ""}` : (canal==="ecommerce" && can("coleta") ? loteBoxHTML() : "");
-  const danfeBox = canal==="ecommerce" && can("coleta") && window.psNf ? `<div class="danfebox"><span class="scanico" aria-hidden="true">${ICON_SCAN}</span><div><b>Bipe a DANFE simplificada para abrir o pedido</b><small>Use a barra de leitura lá embaixo: câmera, coletor ou leitor Bluetooth.</small></div></div>` : "";
+  const danfeBox = canal==="ecommerce" && can("coleta") && window.psNf ? `<div class="danfebox"><span class="scanico" aria-hidden="true">${ICON_SCAN}</span><div><b>Bipe a DANFE simplificada para abrir o pedido</b><small>Somente pedidos com nota fiscal emitida entram na fila. Use câmera, coletor ou leitor Bluetooth.</small></div></div>` : "";
   if(tab==="fila" && !eco && !cons){
     body = `<div class="empty" style="margin-top:16px">Você ainda não está liberado para separar nenhum canal. Peça ao administrador para ligar <b>Venda Consultiva</b> e/ou <b>E-commerce</b> no seu usuário.</div>`;
   } else if(tab==="fila"){
@@ -4756,6 +4756,7 @@ async function openOrderAsk(id){
 }
 function openOrder(id){
   const o=ORDERS.find(x=>x.id===id); if(!o || !ecoOk(o)) return;
+  if(o.status==="aguardando" && !nfReadyForPicking(o)){ toast("Pedido aguardando emissão da nota fiscal."); return; }
   if(notMine(o)){ toast(`#${o.num} passou a outro separador`); return; }
   if(offPick(o)) return offPickMsg(o);
   newIds.delete(id); alertQueue=alertQueue.filter(x=>x!==id); showAlert();
@@ -5258,7 +5259,7 @@ function tvPrazoTag(o){
 function tvColumn(canal, title){
   const today=new Date().toDateString(), isToday=t=>t && new Date(t).toDateString()===today, now=Date.now();
   const mine = ORDERS.filter(o=>(o.canal||"consultiva")===canal);
-  const queue = mine.filter(o=>o.status==="aguardando" && pickList(o).length).sort(byUrg);
+  const queue = mine.filter(o=>o.status==="aguardando" && nfReadyForPicking(o) && pickList(o).length).sort(byUrg);
   const doing = mine.filter(o=>o.status==="separando").sort((a,b)=>(a.startedAt||0)-(b.startedAt||0));
   const done = mine.filter(o=>isToday(o.pickedAt) && !o.semPecas).sort((a,b)=>(b.pickedAt||0)-(a.pickedAt||0));
   const avgPick = avg(done.filter(o=>o.startedAt).map(o=>o.pickedAt-o.startedAt).filter(x=>x>=0));
@@ -5525,7 +5526,7 @@ const LOTE_BY = { canal:{t:"Canal", f:"origem"}, transportadora:{t:"Transportado
 const loteVal = (o, by) => o[LOTE_BY[by].f] || (by==="canal" ? "Site" : "Sem transportadora");
 const loteMatch = (o, L=state.lote) => !!L && isEco(o) && L.vals.includes(loteVal(o, L.by));
 function lotePending(L=state.lote){ // pedidos do lote ainda por separar (os meus em andamento primeiro)
-  return ORDERS.filter(o=>loteMatch(o,L) && !isManual(o) && !(L?.skipped||[]).includes(o.id) && pickList(o).length && !o.mzCancelado && !o.mzMudou && !notMine(o) &&
+  return ORDERS.filter(o=>loteMatch(o,L) && nfReadyForPicking(o) && !isManual(o) && !(L?.skipped||[]).includes(o.id) && pickList(o).length && !o.mzCancelado && !o.mzMudou && !notMine(o) &&
       (o.status==="aguardando" || (o.status==="separando" && (!o.startedBy || o.startedBy===ME.id))))
     .sort((a,b)=>((b.status==="separando")-(a.status==="separando")) || byUrg(a,b));
 }
@@ -5548,7 +5549,7 @@ function bindLote(){
   const en=document.getElementById("loteEnd"); if(en) en.onclick=()=>{ state.lote=null; saveLote(); toast("Lote encerrado"); render(); };
 }
 function openLoteModal(){
-  const avail = ORDERS.filter(o=>isEco(o) && !isManual(o) && ecoOk(o) && pickList(o).length && !o.mzCancelado && !o.mzMudou && !notMine(o) && (o.status==="aguardando" || (o.status==="separando" && o.startedBy===ME.id)));
+  const avail = ORDERS.filter(o=>isEco(o) && nfReadyForPicking(o) && !isManual(o) && ecoOk(o) && pickList(o).length && !o.mzCancelado && !o.mzMudou && !notMine(o) && (o.status==="aguardando" || (o.status==="separando" && o.startedBy===ME.id)));
   let by="transportadora", sel=new Set();
   const ov=document.createElement("div"); ov.className="modal"; document.body.appendChild(ov); scanbar.hidden=true;
   const close=()=>{ ov.remove(); render(); };
@@ -5579,7 +5580,7 @@ async function refreshQueue(){
     if(!window.psRefresh){ location.reload(); return; }
     await Promise.race([window.psRefresh(), new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),15000))]);
     synced=true; checkNewOrders();
-    const q=ORDERS.filter(o=>(o.status==="aguardando"||o.status==="separando") && pickList(o).length).length;
+    const q=ORDERS.filter(o=>(o.status==="aguardando"||o.status==="separando") && nfReadyForPicking(o) && ecoOk(o) && pickList(o).length).length;
     render(); toast(`Fila atualizada · ${q} pedido${q===1?"":"s"}`);
   }catch(e){ toast("Não atualizou · sem conexão"); render(); }
   finally{ refreshing=false; }
@@ -6109,7 +6110,7 @@ function renderDone(){
   const hs=document.getElementById("handSeller"); if(hs) hs.onclick=()=>{ const now=Date.now(); patchOrder(o.id, {handedAt:now, handedBy:ME.id||"", hist:[...(o.hist||[]), {t:now, by:ME.id||"", ev:`Conferido no local e entregue ao vendedor${o.seller?" "+o.seller:""} (cliente na loja)`}]}); toast(`Pedido #${o.num} entregue`); render(); };
   document.getElementById("nextOrder").onclick = ()=>{
     if(state.lote && loteMatch(o)) return loteNext();
-    const nx = ORDERS.filter(x=>(x.status==="aguardando"||x.status==="separando") && pickList(x).length).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0))[0];
+    const nx = ORDERS.filter(x=>(x.status==="aguardando"||x.status==="separando") && nfReadyForPicking(x) && ecoOk(x) && !notMine(x) && pickList(x).length).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0))[0];
     nx ? openOrder(nx.id) : (state.view="orders", render());
   };
 }
@@ -6794,7 +6795,7 @@ function ceFimHTML(o, C){
     <div class="acts">${f.erro||imp||lento||f.ja ? `<button class="btn" id="ceReimp">${imp||f.ja?"Reimprimir etiqueta":"Pedir a etiqueta de novo"}</button>`:""}<button class="btn primary" id="ceProx">Próximo pedido</button></div></div>`;
 }
 const ceFoco = (lst, C) => lst.find(x=>x.i===C.sel) || lst.find(x=>x.i===C.last) || lst.find(x=>(C.got[x.i]||0)<x.need) || lst[0];
-const ceSeparar = () => ORDERS.filter(o=>isEco(o) && (o.status==="aguardando" || o.status==="separando")).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+const ceSeparar = () => ORDERS.filter(o=>isEco(o) && nfReadyForPicking(o) && (o.status==="aguardando" || o.status==="separando")).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
 function ceFotoBig(x){ const u=ceImgUrl(x.code); return u ? `<img src="${esc(u)}" alt="${esc(x.name)}" onerror="this.outerHTML='<span class=&quot;vz&quot;>sem foto</span>'">` : `<span class="vz">sem foto</span>`; }
 function renderConfEco(){
   const C=ceState(), o=ORDERS.find(x=>x.id===C.oid), fila=ceFila(), feitos=ceFeitos(), sep=ceSeparar();
@@ -7812,6 +7813,8 @@ function canEco(){ if(!db) return true; if(state.viewAs) return false; if(myRole
 /* Venda Consultiva: idem, com a opção "Venda Consultiva" em Usuários */
 function canCons(){ if(!db) return true; if(state.viewAs) return true; if(myRole()==="admin") return true; return !!(ME.id && USERS[ME.id]?.consultiva); }
 const isEco = o => o.canal==="ecommerce";
+// Pedidos aprovados continuam integrados, mas só entram na fila após emissão da NF.
+const nfReadyForPicking = o => !isEco(o) || o.status==="separando" || o.nfEmitida===true;
 const isManual = o => isEco(o) && Number(o.mzOrigem)===3; // Magazord: origem 1 = site, 2 = marketplace, 3 = pedido manual (painel)
 const manualTag = o => isManual(o) ? `<span class="chip manualc">Manual</span>` : "";
 // Urgência: "Cliente está na loja" (vermelho) primeiro, depois "Retira na Loja" (verde)
@@ -8330,13 +8333,13 @@ async function tvStaleSay(o, dias){
 function checkNewOrders(){
   if(IS_SHOWROOM){ seenOrders=new Set(); return; } // o painel do showroom tem a própria campainha (pedido pronto)
   const tv = state.view==="tv" || myRole()==="painel"; // painel da TV: todos os canais, só som (sem janela de aviso)
-  const open = ORDERS.filter(o=>o.status==="aguardando" && pickList(o).length && (tv || ecoOk(o)));
+  const open = ORDERS.filter(o=>o.status==="aguardando" && nfReadyForPicking(o) && pickList(o).length && (tv || ecoOk(o)));
   const sk = o => o.id+":"+(o.createdAt||0)+":"+(o.queuedAt||0);
-  if(seenOrders===null){ seenOrders = new Set(ORDERS.map(sk)); return; } // carga inicial: sem alerta
+  if(seenOrders===null){ seenOrders = new Set(ORDERS.filter(nfReadyForPicking).map(sk)); return; } // carga inicial: sem alerta
   const fresh = open.filter(o=>!seenOrders.has(sk(o)));
   const freshEnc = ORDERS.filter(o=>!isEco(o) && hasEnc(o) && (o.status==="analise_compras" || o.mode==="parcial") && !seenOrders.has(sk(o)) && !(ME.id && o.createdBy===ME.id));
   if(freshEnc.length && can("compras") && !tv){ toast(freshEnc.length===1 ? `Nova encomenda · #${freshEnc[0].num}` : `${freshEnc.length} novas encomendas`); if(!can("coleta")) chime(); }
-  ORDERS.forEach(o=>seenOrders.add(sk(o)));
+  ORDERS.filter(nfReadyForPicking).forEach(o=>seenOrders.add(sk(o)));
   if(tv){ if(fresh.length) chime(true); return; }
   const forMe = fresh.filter(o=>!(ME.id && o.createdBy===ME.id));
   if(!forMe.length || !myRole() || !can("coleta")) return;
@@ -8346,7 +8349,7 @@ function checkNewOrders(){
 }
 function showAlert(){
   const bar=document.getElementById("alertbar");
-  const list=alertQueue.map(id=>ORDERS.find(o=>o.id===id)).filter(Boolean);
+  const list=alertQueue.map(id=>ORDERS.find(o=>o.id===id)).filter(o=>o && nfReadyForPicking(o));
   if(!list.length){ bar.hidden=true; return; }
   const o=list[list.length-1], pl=pickList(o), more=list.length-1;
   bar.innerHTML = `<div class="ab-in"><span class="ab-ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
@@ -8541,7 +8544,7 @@ function gAlerts(){
   add("mz_mudou","crit","E-commerce cancelado ou alterado","O pedido mudou de situação na Magazord depois de entrar na separação. Confirme antes de enviar.",
     act.filter(o=>isEco(o) && (o.mzCancelado||o.mzMudou)).map(o=>row(o, o.mzCancelado?"Cancelado na Magazord":`Situação na Magazord: ${o.mzSituacaoDesc||o.mzSituacao}`, o.importedAt)));
   add("fila","warn","Fila atrasada","Pedido aguardando separação há mais de 2 horas.",
-    act.filter(o=>o.status==="aguardando" && pickList(o).length && now-(o.queuedAt||o.createdAt||now)>2*G_H).sort((a,b)=>(a.queuedAt||a.createdAt)-(b.queuedAt||b.createdAt))
+    act.filter(o=>o.status==="aguardando" && nfReadyForPicking(o) && pickList(o).length && now-(o.queuedAt||o.createdAt||now)>2*G_H).sort((a,b)=>(a.queuedAt||a.createdAt)-(b.queuedAt||b.createdAt))
       .map(o=>row(o, `${isEco(o)?"E-commerce":"Consultiva"} · na fila há ${gAgo(o.queuedAt||o.createdAt)}${o.naLoja?" · cliente na loja":""}`, o.queuedAt||o.createdAt)));
   add("mesa","warn","Parado na mesa","Separado e deixado na mesa há mais de 2 horas sem finalizar (embalar ou guardar na colmeia).",
     act.filter(o=>o.status==="na_mesa" && now-(o.atMesaAt||o.pickedAt||now)>2*G_H).map(o=>row(o, `${o.tray||"mesa"} · há ${gAgo(o.atMesaAt||o.pickedAt)}`, o.atMesaAt||o.pickedAt)));
@@ -8654,7 +8657,7 @@ function gHoje(){
   const entr=O.filter(o=>(o.createdAt||0)>=d0), sep=O.filter(o=>(o.pickedAt||0)>=d0 && o.pickedBy);
   const tms=sep.map(o=>o.pickedAt-(o.startedAt||0)).filter(x=>x>0 && x<4*G_H), wait=sep.map(o=>(o.startedAt||0)-(o.queuedAt||o.createdAt||0)).filter(x=>x>0 && x<3*G_D);
   const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
-  const fila=O.filter(o=>o.status==="aguardando" && pickList(o).length), doing=O.filter(o=>o.status==="separando"), mesa=O.filter(o=>o.status==="na_mesa");
+  const fila=O.filter(o=>o.status==="aguardando" && nfReadyForPicking(o) && pickList(o).length), doing=O.filter(o=>o.status==="separando"), mesa=O.filter(o=>o.status==="na_mesa");
   const pronto=O.filter(o=>o.status==="pronto_envio" && !o.colmeia && (o.pickedAt||o.atMesaAt||0)>=gDay0());
   const hiveN=O.filter(gHoldsHive).length, nfR=Object.values(NFS||{}).filter(n=>(n.received?.at||0)>=d0);
   const alerts=gAlerts(), crit=alerts.filter(a=>a.sev==="crit").reduce((t,a)=>t+a.rows.length,0), warn=alerts.filter(a=>a.sev==="warn").reduce((t,a)=>t+a.rows.length,0);
