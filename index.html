@@ -1894,6 +1894,16 @@ document.addEventListener("click", e => {
   if(t){ const y = t.getBoundingClientRect().top; if(y < 0 || y > innerHeight*0.6) t.scrollIntoView({block:"start"}); }
 });
 const state = { canal:(()=>{ try{ return localStorage.getItem("ps-canal")||"consultiva"; }catch(e){ return "consultiva"; } })(), sector:null, view:"orders", oid:null, idx:0, phase:"loc", count:0, draft:null, draftErr:"", parsing:false, etab:"enderecos", rua:1, lado:"A", selLoc:null, mesaLast:null };
+/* Painel TV: só na TV Box. No Windows fica bloqueado (cada tela aberta consulta o banco o dia todo) */
+const TV_BLOQ = window.psTvBloq ?? /Windows/i.test(navigator.userAgent);
+const tvHash = () => /^#tv(=|$)/.test(location.hash);
+const tvOn = () => !TV_BLOQ && !IS_SHOWROOM && (state.view==="tv" || myRole()==="painel");
+function renderTvBloq(){
+  scanbar.hidden=true; app.classList.remove("picking","wide","tv"); document.documentElement.classList.remove("tvmode");
+  app.innerHTML=`<div class="empty" style="margin:12vh auto 0;max-width:520px;text-align:center"><h2 style="margin:0 0 10px">Painel TV bloqueado neste computador</h2>
+    <p>Este painel abre somente na TV Box da expedição.</p><p style="margin-top:18px"><button class="btn primary" id="tvSair">${myRole()==="painel"?"Entrar com outro usuário":"Ir para o sistema"}</button></p></div>`;
+  document.getElementById("tvSair").onclick=()=>{ if(myRole()==="painel" && window.psLogout) return psLogout(); location.replace("/#expedicao"); location.reload(); };
+}
 if(location.hash==="#tv") state.view="tv";
 /* painel do showroom (monitor da loja) */
 let IS_SHOWROOM = /^#showroom(=|$)/.test(location.hash);
@@ -4718,7 +4728,7 @@ function renderOrders(){
   }
   app.innerHTML = topnav() + `
     <header class="bar"><div class="grow"><h1>${tab==="fila"?"Pedidos para separar":tab==="colmeias"?"Colmeias":"Pedidos separados"}</h1><div class="sub">CD Porto Belo${tab==="colmeias"?" · encomendas e pedidos aguardando retirada":can("coleta")?"":" · somente consulta"}</div></div>
-      ${tab==="colmeias"?"":`<a class="refbtn tvlink" href="/#tv" target="_blank" rel="noopener" title="Abrir o painel da fila para a TV"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg><span>Painel TV</span></a>`}
+      ${tab==="colmeias"?"":TV_BLOQ?"":`<a class="refbtn tvlink" href="/#tv" target="_blank" rel="noopener" title="Abrir o painel da fila para a TV"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg><span>Painel TV</span></a>`}
       <button class="refbtn" id="refreshQ" aria-label="Atualizar a fila" title="Atualizar a fila">${ICON_RESTART}<span>Atualizar</span></button></header>
     ${!synced ? `<div class="banner">Sem conexão com o banco de dados. Verifique a internet ou a configuração do Supabase.</div>`:""}
     ${body}`;
@@ -5217,7 +5227,7 @@ function mlAudLoad(){
 }
 let ML_AV_SAID={}; try{ ML_AV_SAID=JSON.parse(localStorage.getItem("ps_mlav2")||"{}"); }catch(e){}
 function tvMlTick(){
-  if(IS_SHOWROOM || !(state.view==="tv" || myRole()==="painel")) return;
+  if(!tvOn()) return;
   const now=Date.now(); let alvo=null;
   for(const g of mlEnvioProx(now)){ const falta=(g.t-now)/6e4;
     const e=ML_AV_ETAPAS.find(([m])=>falta<=m && falta>m-10); // só nos primeiros 10 min de cada aviso
@@ -5494,7 +5504,7 @@ function renderTV(){
   const f=document.getElementById("tvFull"); if(f) f.onclick=()=>{ unlockAudio(); document.documentElement.requestFullscreen?.().then(()=>render()).catch(()=>{}); };
   const ex=document.getElementById("tvExit"); if(ex) ex.onclick=e=>{ e.preventDefault(); history.replaceState(null,"","/#expedicao"); state.view="orders"; state.sector="expedicao"; document.documentElement.classList.remove("tvmode"); render(); };
   // a cada minuto: busca tudo de novo (garante a fila mesmo se o tempo real cair) e redesenha
-  if(!tvRefreshT) tvRefreshT=setInterval(()=>{ if(state.view!=="tv" && myRole()!=="painel"){ clearInterval(tvRefreshT); tvRefreshT=null; return; }
+  if(!tvRefreshT) tvRefreshT=setInterval(()=>{ if(!tvOn()){ clearInterval(tvRefreshT); tvRefreshT=null; return; }
     (window.psRefresh?window.psRefresh():Promise.resolve()).then(()=>{ synced=true; }, ()=>{}).finally(()=>rerender()); }, 60000);
 }
 /* Mostra só as linhas da fila que cabem na tela e conta o resto em "+ N pedidos" */
@@ -8289,7 +8299,7 @@ async function tvAnnounce(num){
 const tvLastTxt = () => TVV.last ? `Último aviso de voz: ${/^\d/.test(TVV.last.num)?"#":""}${TVV.last.num} às ${new Date(TVV.last.at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})} · ${TVV.last.via}` : "";
 let tvLastSync=Date.now(), tvAudioSeen="";
 function tvAnnounceTick(){
-  if(IS_SHOWROOM || !(state.view==="tv" || myRole()==="painel")) return;
+  if(!tvOn()) return;
   /* o navegador da TV pode suspender o som depois de um tempo: tenta religar e mostra a faixa vermelha se não conseguir */
   try{ if(audioCtx && audioCtx.state!=="running") audioCtx.resume().catch(()=>{}); }catch(e){}
   const as=audioCtx?audioCtx.state:"none"; if(as!==tvAudioSeen){ const was=tvAudioSeen; tvAudioSeen=as; if(was) render(); }
@@ -8308,7 +8318,7 @@ setInterval(tvAnnounceTick, 5000);
    Só no horário de trabalho e nunca por cima do sinal de novo pedido ou da voz do Cliente na loja */
 const STALE_SAID={}; let staleCueAt=0;
 function tvStaleTick(){
-  if(IS_SHOWROOM || !(state.view==="tv" || myRole()==="painel")) return;
+  if(!tvOn()) return;
   const now=Date.now(), st=staleOrders(), ids=new Set(st.map(o=>o.id)); Object.keys(STALE_SAID).forEach(k=>{ if(!ids.has(k)) delete STALE_SAID[k]; });
   if(!st.length || !staleTalkTime() || !tvVoiceFree()) return;
   // Cliente na loja tem prioridade: se algum está esperando e o aviso dele vence nos próximos segundos, espera
@@ -8440,6 +8450,7 @@ function render(){
   if(HV_TK) return renderTk();
   if(RC_TK) return renderRcTk();
   if(SR_PUB){ scanbar.hidden=true; IS_SHOWROOM=true; return renderShowroom(); }
+  if(TV_BLOQ && (tvHash() || state.view==="tv" || myRole()==="painel")) return renderTvBloq();
   keepAwake(IS_SHOWROOM || state.view==="tv" || (state.sector==="expedicao" && ["pick","tray","tomesa","store","cmout","mesa","trays"].includes(state.view)));
   if(!authReady){ scanbar.hidden=true; return renderLoading(); }
   if(!myRole()){ scanbar.hidden=true; app.classList.remove("picking"); return renderNoAccess(); }
@@ -9342,6 +9353,7 @@ render();
   try{ userCap = window.claude?.use ? await window.claude.use("user") : null; }catch(e){ userCap=null; }
   if(userCap){ const me = await userCap.me(); ME = {id:me.id, name:me.name, isOwner:me.isOwner, avatarUrl:me.avatarUrl}; }
   if(!db){ synced=false; authReady=true; rerender(); return; }
+  if(TV_BLOQ && ME.id && userCap && (await userCap.me()).role==="painel"){ synced=false; USERS[ME.id]={role:"painel",roles:["painel"],active:true}; authReady=true; rerender(); return; } // Painel TV no Windows: não carrega nada
   cfgDoc = db.doc("config/picking");
   cfgDoc.onSnapshot(snap=>{ const d=snap.exists?snap.data():null; CONFIG = {requireLoc:false, useTray: d?.useTray ?? true, binStacks: Array.isArray(d?.binStacks) && d.binStacks.length ? d.binStacks : (d?.binStack ? Array(d.binShelves||2).fill(d.binStack) : [6,4]), staleDays: d?.staleDays ?? 7, armazens: Array.isArray(d?.armazens) ? JSON.parse(JSON.stringify(d.armazens)) : []}; rerender(); }, ()=>{ cfgDoc=null; });
   db.doc("config/magazord_sync").onSnapshot(snap=>{ MZSYNC = snap.exists ? JSON.parse(JSON.stringify(snap.data())) : null; if(state.sector==="usuarios") rerender(); }, ()=>{});

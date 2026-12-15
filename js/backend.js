@@ -66,6 +66,9 @@
     status: () => rpcJ("liberacao_status", {}),
     set: senha => rpcJ("liberacao_set", { p_senha: senha })
   };
+  /* O Painel TV só roda na TV Box: no Windows não entra, não carrega nada e o app mostra o aviso */
+  window.psTvBloq = /Windows/i.test(navigator.userAgent);
+  if(window.psTvBloq && /^#tv(=|$)/.test(location.hash)){ window.claude = { use: async () => null }; return; }
   if(HV_TOKEN || RC_TOKEN || SR_KEY){ window.claude = { use: async () => null }; return; } // sem tela de login: só a conferência pelo link / o painel
 
   let session = null, profile = null, readyResolve;
@@ -200,7 +203,7 @@
     async id(){ return session?.user?.id || null; },
     async me(){
       const id = session?.user?.id || null, name = profile?.name || session?.user?.email || "";
-      return { id, name, email:session?.user?.email || null, avatarUrl:avatar(name, colorOf(id)), color:colorOf(id), isOwner: profile?.role === "admin", canEdit: profile?.role === "admin" };
+      return { id, name, email:session?.user?.email || null, avatarUrl:avatar(name, colorOf(id)), color:colorOf(id), isOwner: profile?.role === "admin", role: profile?.role || "", canEdit: profile?.role === "admin" };
     },
     async profiles(ids){
       const list = [...new Set([].concat(ids))]; const out = {};
