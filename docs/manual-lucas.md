@@ -2,7 +2,7 @@
 
 Base de conhecimento do assistente **Lucas**. Descreve como o sistema funciona hoje, tela por tela e passo a passo. Sempre que uma atualização for publicada, este manual é atualizado junto.
 
-Última atualização: 15/12/2026 (Separação só no celular ou coletor; conferência digitando o código só com a senha do gestor e o motivo; Painel TV só na TV Box; o sistema abre com os pedidos em operação e os dos últimos 7 dias).
+Última atualização: 15/12/2026 (Conferência e-commerce com gravação de vídeo e backup às 19h no Google Drive; Separação só no celular ou coletor; conferência digitando o código só com a senha do gestor e o motivo; Painel TV só na TV Box; o sistema abre com os pedidos em operação e os dos últimos 7 dias).
 
 ---
 
@@ -209,6 +209,18 @@ Endereço `/#showroom`, para o monitor da loja (entre com um usuário **Painel T
 
 ### Como funcionam as buscas
 Em todos os buscadores (Compras, amarração da nota, Recebimento, Colmeias, Separados, Locais, Etiquetas e Chamados) as palavras podem vir **em qualquer ordem**, sem acento e sem diferença de maiúscula ("gold phenix 320" acha "PHENIX 320MM GOLD"). Palavras de 4 letras ou mais aceitam pequenos erros de digitação (uma letra trocada, faltando ou sobrando; duas a partir de 8 letras) e som parecido ("fenix" acha "phenix"). Pedaços de palavra também valem ("pux bel 96"). **Números** só por trecho exato, para não confundir códigos.
+
+---
+
+### 4.4a Gravação da Conferência e-commerce
+Quando a gravação está ligada, cada conferência do e-commerce vira um vídeo (sem som), feito pela câmera USB do computador da conferência.
+- **Começa** ao bipar a DANFE e **termina** cerca de 2 segundos depois da última peça conferida (ou na hora, se a próxima DANFE for bipada antes). A tela mostra a imagem e "Gravando #pedido".
+- **Sem câmera, a conferência fica bloqueada**: as peças não contam. Confira o cabo USB, feche outros programas que usam a câmera e toque em **Ativar câmera**. Em celular ou em outro computador sem a câmera, a conferência também fica bloqueada.
+- **Vídeo incompleto**: trocar de pedido, sair da tela, ficar 10 minutos sem bipar ou a câmera cair fecha o vídeo como "incompleta"; ao continuar, começa outro. Se o computador desligar, o vídeo é recuperado na próxima vez que a tela abrir.
+- **Onde fica**: na pasta escolhida no computador, uma pasta por dia, com o número do pedido no nome (ex.: 12612427705_2026-12-15_17-40-10.mp4). **Ver vídeo** aparece ao abrir o pedido já conferido; o nome do arquivo fica no histórico do pedido. Para achar depois, procure o número do pedido no Google Drive.
+- **Backup às 19h**: o Picking copia os vídeos para a pasta do Google Drive. Precisa estar **aberto no Chrome** daquele computador; se estava fechado às 19h, o backup é feito na próxima abertura. O computador precisa ficar ligado até o Google Drive terminar de enviar. A tela mostra o último backup e, em vermelho, se falhou.
+- **Prazos**: no computador, 7 dias (só apaga o que já foi copiado e conferido); no Google Drive, 45 dias.
+- **Configurar** (botão **Câmera**, no computador da conferência): 1. câmera; 2. pasta dos vídeos; 3. pasta do Google Drive; **Fazer backup agora**. O Administrador liga **Gravar e exigir vídeo em toda conferência**, que vale para todos os aparelhos. Se o Chrome perguntar sobre as pastas, escolha **Permitir em todas as visitas**.
 
 ---
 

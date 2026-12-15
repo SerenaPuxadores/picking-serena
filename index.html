@@ -245,6 +245,7 @@ html.srmode .scanbar,html.srmode #alertbar{display:none!important}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
 <script src="/js/config.js"></script>
 <script src="/js/backend.js"></script>
+<script src="/js/gravacao.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&family=JetBrains+Mono:wght@500;700&family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
@@ -1460,6 +1461,8 @@ button.slot{cursor:pointer;padding:0}
 .ceth.vz{display:grid;place-items:center;background:var(--floor);color:var(--muted);font-size:9px;text-align:center;line-height:1.1}
 .cetop{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:start}@media (max-width:700px){.cetop{grid-template-columns:1fr}}
 /* Conferência e-commerce: 1ª dobra = conferência (pedido à esquerda, item em foco à direita); 2ª dobra = listas */
+.cegrav{display:flex;align-items:center;gap:14px;border:1px solid var(--line);border-left:5px solid var(--line);border-radius:14px;background:var(--surface);padding:8px 14px;margin:4px 0 8px}.cegrav>div{flex:1;min-width:0}.cegrav small{display:block;color:var(--muted)}.cegrav small.bad{color:var(--bad);font-weight:600}.cegrav.rec,.cegrav.bad{border-left-color:var(--bad)}.cegrav.ok{border-left-color:var(--ok)}.cegrav.rec #cgT::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--bad);margin-right:8px}.cegrav.bad #cgT{color:var(--bad)}
+.cgv:empty{display:none}.cgv video{display:block;width:128px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#000}.cgcfg{max-width:560px}.cgl{display:block;margin-top:12px}.cgl>span{display:block;font-weight:600;margin-bottom:4px}.cgl>div{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.cgl select{width:100%}.cgl small,.cgchk small{display:block;color:var(--muted)}.cgprev video{width:100%;max-height:220px;object-fit:contain;background:#000;border-radius:10px;margin-top:8px}.cgchk{display:flex;gap:10px;align-items:flex-start;margin-top:16px}.cgchk input{width:20px;height:20px;flex:none}
 .cebarh{padding-bottom:4px}.cebarh h1{font-size:22px}
 .cefold{min-height:calc(100dvh - 280px);display:flex;flex-direction:column;justify-content:flex-start;padding-bottom:20px}
 .cefold .cebig{flex:1;align-content:center;margin-top:6px}
@@ -4548,6 +4551,7 @@ function orderTimeline(o){
   (o.restarts||[]).forEach(r=>add(r.at, `Separação reiniciada${r.done?` (${r.done} item(ns) já coletados voltaram a zero)`:""}`, r.by, "warn"));
   if(o.startedAt) add(o.startedAt, "Separação iniciada", o.startedBy);
   (o.bipErr||[]).forEach(e=>add(e.at, `Bipagem incorreta · item ${e.cod}: ${e.txt}`, e.by, "bad"));
+  (o.confVid||[]).forEach(v=>add(v.t1||v.t0, `Vídeo da conferência ${v.fim==="concluida"?"salvo":"salvo incompleto ("+v.fim+")"}: ${v.f}`, "", v.fim==="concluida"?"":"warn"));
   (o.libs||[]).forEach(e=>add(e.at, `Liberado com senha do gestor · item ${e.cod}: ${e.dig ? `código digitado em ${e.dig}` : `OK sem ler o EAN (código bipado: ${e.v})`}${e.motivo?` · motivo: ${e.motivo}`:""}`, e.by, "warn"));
   const its0 = sepIts(o.res);
   if(o.pickedAt && o.conferidoLocal) add(o.pickedAt, "Conferido no local, peça por peça (cliente na loja)", o.pickedBy, "ok", its0);
@@ -5742,7 +5746,7 @@ const cur = () => { const o=ORDERS.find(x=>x.id===state.oid); if(!o) return null
 const scanCode = it => it.ean || it.code;
 const hasTray = o => !!o.tray && o.trayStatus==="separando";
 /* ---- Pedido parado na colmeia: pronto para retirar/enviar há mais de N dias (Administrador configura) ---- */
-const cfgData = () => ({useTray:CONFIG.useTray, binStacks:binStacks(), staleDays:CONFIG.staleDays??7, armazens:CONFIG.armazens||[]});
+const cfgData = () => ({useTray:CONFIG.useTray, binStacks:binStacks(), staleDays:CONFIG.staleDays??7, armazens:CONFIG.armazens||[], gravaConf:!!CONFIG.gravaConf});
 const staleRef = o => Math.max(+o.staleOkAt||0, +o.storedAt||0, +o.atMesaAt||0, +o.pickedAt||0) || +o.createdAt || 0;
 const staleAge = o => Math.floor((Date.now()-staleRef(o))/864e5);
 function staleOrders(){ const n=+(CONFIG.staleDays??7); if(!n) return [];
@@ -6786,6 +6790,8 @@ async function scanConfEco(raw){
   const o=ORDERS.find(x=>x.id===C.oid);
   if(!o){ feedback(false); return setMsg("Bipe primeiro a DANFE simplificada do pedido","bad"); }
   if(C.fim){ feedback(false); return setMsg("Este pedido já foi conferido. Bipe a DANFE do próximo pedido.","bad"); }
+  if(CONFIG.gravaConf && !(await ceGrava(o))){ feedback(false); render(); return setMsg("Conferência bloqueada: "+(window.psGrav?.G.erro||"sem câmera"),"bad"); }
+  if(C.oid!==o.id || C.fim) return;
   const V=v.toUpperCase(), x=ceItens(o).find(x=>isItem(x,V)), n=C.mult; C.mult=1;
   if(!x){ feedback(false); const p=Object.values(PRODUCTS).find(p=>p.ean===V || p.code===V); render();
     return setMsg(p ? `${p.name} não é deste pedido. Separe à parte.` : `Código ${v} não é de nenhum item deste pedido`,"bad"); }
@@ -6812,6 +6818,7 @@ function ceOpen(o, nf){
   feedback(true); render();
   setMsg(C.fim ? `#${o.num} já foi conferido às ${ceHora(C.fim.at)}` : `#${o.num} aberto. Bipe as peças (ou *quantidade e depois o produto).`, C.fim?"info":"good");
   if(!nf) ceInfo(o);
+  if(CONFIG.gravaConf && !C.fim) ceGrava(o).then(ok=>{ if(C.oid!==o.id) return; if(!ok){ feedback(false); setMsg("Conferência bloqueada: "+(window.psGrav?.G.erro||"sem câmera"),"bad"); } render(); });
   ceFotos(o);
   if(C.fim) cePoll();
   if(C.fim?.ja && window.psNf?.etiqueta) ceAskEtiqueta(o);
@@ -6850,11 +6857,67 @@ function cePoll(){
     if(!antes && ceImpressa(C.fim)){ clearInterval(ceTimer); feedback(true); setMsg(`Etiqueta do #${o.num} impressa. Bipe a DANFE do próximo pedido.`,"good"); }
   }, 3000);
 }
+/* ---- Gravação da conferência (js/gravacao.js): começa ao abrir o pedido pela DANFE, termina ao concluir ---- */
+const ceGrava = o => window.psGrav ? window.psGrav.inicia(o) : Promise.resolve(false);
+const cgVideo = document.createElement("video"); cgVideo.muted=true; cgVideo.autoplay=true; cgVideo.playsInline=true;
+let cgTent=false;
+function cgTxt(){ const G=window.psGrav.G, r=G.rec;
+  if(r){ const s=Math.floor((Date.now()-r.t0)/1000); return {c:"rec", t:`Gravando #${r.num} · ${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`}; }
+  if(G.erro) return {c:"bad", t:G.erro, b:true};
+  return G.stream ? {c:"ok", t:"Câmera pronta"} : {c:"", t:"Ligando a câmera…"}; }
+function cgBk(){ const G=window.psGrav.G, b=G.bk; if(G.bkRodando) return {t:"Fazendo backup…"}; if(!G.drive) return {c:"bad", t:"Backup: escolha a pasta do Drive em Câmera"};
+  if(!b) return {t:"Backup: todo dia às 19h"}; const q=new Date(b.em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+  return b.ok ? {t:`Último backup: ${q}`} : {c:"bad", t:`Backup falhou (${q}): ${b.erro}`}; }
+function ceGravHTML(){ if(!CONFIG.gravaConf) return "";
+  if(!window.psGrav?.suporta) return `<div class="cegrav bad"><div><b>Conferência bloqueada neste aparelho</b><small>A conferência é gravada. Use o Chrome no computador que tem a câmera.</small></div></div>`;
+  const a=cgTxt(), k=cgBk(), n=window.psGrav.G.pend;
+  return `<div class="cegrav ${a.c}" id="ceGrav"><span class="cgv"></span><div><b id="cgT">${esc(a.t)}</b><small class="${k.c||""}">${esc(k.t)}${n?` · ${n} vídeo(s) aguardando para salvar`:""}</small></div>${a.b?`<button class="btn primary" id="cgOn">Ativar câmera</button>`:""}</div>`; }
+function ceGravLiga(){
+  const b=document.getElementById("cgCfg"); if(b) b.onclick=ceGravCfg;
+  const P=window.psGrav; if(!CONFIG.gravaConf || !P?.suporta) return; const G=P.G;
+  const el=document.querySelector("#ceGrav .cgv"); if(el && G.stream){ if(cgVideo.srcObject!==G.stream) cgVideo.srcObject=G.stream; el.append(cgVideo); cgVideo.play().catch(()=>{}); }
+  const on=document.getElementById("cgOn"); if(on) on.onclick=async()=>{ on.disabled=true; const ok=await P.abre(true), C=ceState(), o=ORDERS.find(x=>x.id===C.oid); if(ok && o && !C.fim) await ceGrava(o); render(); if(ok) setMsg(o&&!C.fim?"Câmera gravando. Bipe as peças.":"Câmera pronta. Bipe a DANFE do pedido.","good"); };
+  if(!G.stream && !G.abrindo && !G.erro && !cgTent){ cgTent=true; P.abre(false).finally(()=>{ cgTent=false; if(state.sector!=="conferencia") P.solta(); }); }
+}
+if(window.psGrav){
+  window.psGrav.onMuda=()=>{ if(state.sector==="conferencia" && !document.querySelector(".modal")) render(); };
+  window.psGrav.onSalvo=async(oid, v)=>{ if(!ORDERS.some(o=>o.id===oid) && HIST) await HIST.ids([oid]).catch(()=>{}); const o=ORDERS.find(x=>x.id===oid); if(o) patchOrder(oid,{confVid:[...(o.confVid||[]), v].slice(-20)}); };
+  setInterval(()=>{ const t=document.getElementById("cgT"); if(t && window.psGrav.G.rec) t.textContent=cgTxt().t; },1000);
+}
+async function ceVerVideo(f){ const a=await window.psGrav?.arquivo(f); if(!a) return toast("Vídeo não encontrado neste computador. Procure pelo número do pedido no Google Drive.");
+  const u=URL.createObjectURL(a), ov=document.createElement("div"); ov.className="modal"; scanbar.hidden=true;
+  ov.innerHTML=`<div class="mbox" style="max-width:900px" role="dialog" aria-modal="true" aria-label="Vídeo da conferência"><h2>Vídeo da conferência</h2><video src="${u}" controls autoplay muted style="width:100%;max-height:65vh;background:#000;border-radius:10px"></video><p><small class="muted-s">${esc(f)}</small></p><div class="mact"><button class="btn primary" id="vvX">Fechar</button></div></div>`;
+  document.body.appendChild(ov); ov.querySelector("#vvX").onclick=()=>{ ov.remove(); URL.revokeObjectURL(u); render(); }; }
+/* Câmera, pastas e backup deste computador. Exigir a gravação é do Administrador e vale para todos */
+async function ceGravCfg(){
+  const P=window.psGrav, G=P.G; if(document.querySelector(".modal")) return; if(!P.suporta) return toast("Use o Chrome no computador da conferência"); await P.carrega();
+  const ov=document.createElement("div"); ov.className="modal"; scanbar.hidden=true; document.body.appendChild(ov); let cams=[], err="", aviso="";
+  const fim=()=>{ ov.remove(); G.erro=""; render(); };
+  const faz=fn=>async()=>{ err=""; aviso=""; try{ await fn(); }catch(e){ if(e.name!=="AbortError") err=e.message||String(e); } if(ov.isConnected) draw(); };
+  const draw=()=>{ ov.innerHTML=`<div class="mbox cgcfg" role="dialog" aria-modal="true" aria-label="Câmera da conferência"><h2>Câmera da conferência</h2>
+      <label class="cgl"><span>1. Câmera</span><select class="tin" id="cgCam"><option value="">Escolha</option>${cams.map(c=>`<option value="${esc(c.id)}" ${c.id===G.cam?"selected":""}>${esc(c.nome)}</option>`).join("")}</select></label>
+      <div class="cgprev"></div>
+      <div class="cgl"><span>2. Pasta dos vídeos neste computador</span><div><b>${G.pasta?esc(G.pasta.name):"Nenhuma"}</b><button class="mini" id="cgP">Escolher pasta</button></div></div>
+      <div class="cgl"><span>3. Pasta do Google Drive (backup às 19h)</span><div><b>${G.drive?esc(G.drive.name):"Nenhuma"}</b><button class="mini" id="cgD">Escolher pasta</button>${G.pasta&&G.drive?`<button class="mini" id="cgB" ${G.bkRodando?"disabled":""}>Fazer backup agora</button>`:""}</div><small>${esc(cgBk().t)}</small></div>
+      ${hasRole("admin")?`<label class="cgchk"><input type="checkbox" id="cgE" ${CONFIG.gravaConf?"checked":""}><span><b>Gravar e exigir vídeo em toda conferência</b><small>Sem a câmera gravando, a conferência fica bloqueada em todos os aparelhos.</small></span></label>`:""}
+      <div class="merr">${esc(err)}</div>${aviso?`<p>${esc(aviso)}</p>`:""}
+      <div class="mact"><button class="btn primary" id="cgX">Fechar</button></div></div>`;
+    const q=s=>ov.querySelector(s); if(G.stream){ cgVideo.srcObject=G.stream; q(".cgprev").append(cgVideo); cgVideo.play().catch(()=>{}); }
+    q("#cgX").onclick=fim;
+    q("#cgCam").onchange=e=>faz(async()=>{ const c=cams.find(x=>x.id===e.target.value); if(!c) return; await P.usaCamera(c.id,c.nome); if(G.pasta && !(await P.abre(true))) throw new Error(G.erro); })();
+    q("#cgP").onclick=faz(async()=>{ await P.escolhe("pasta"); if(!(await P.abre(true))) throw new Error(G.erro); });
+    q("#cgD").onclick=faz(()=>P.escolhe("drive"));
+    if(q("#cgB")) q("#cgB").onclick=faz(async()=>{ q("#cgB").disabled=true; q("#cgB").textContent="Copiando…"; await P.backup(true,true); if(G.bk && !G.bk.ok) throw new Error(G.bk.erro); aviso=`Backup concluído: ${G.bk?.n||0} vídeo(s) novo(s) na pasta do Drive.`; });
+    if(q("#cgE")) q("#cgE").onchange=e=>{ const on=e.target.checked; faz(async()=>{ if(on){ if(!G.cam) throw new Error("Escolha a câmera primeiro."); if(!G.drive) throw new Error("Escolha a pasta do Google Drive primeiro."); if(!(await P.abre(true))) throw new Error(G.erro); } else await P.para("gravação desligada");
+      CONFIG={...CONFIG, gravaConf:on}; if(cfgDoc) queueWrite("cfg", ()=>cfgDoc.update({gravaConf:on})); toast(on?"Gravação exigida em toda conferência":"Gravação desligada"); })(); };
+  };
+  draw(); try{ cams=await P.cameras(); if(G.pasta) await P.abre(true); }catch(e){ err="Não consegui ler as câmeras. Libere a câmera no cadeado ao lado do endereço."; } if(ov.isConnected) draw();
+}
 async function ceFinish(o){
   const C=ceState(), now=Date.now();
   patchOrder(o.id, {confEco:{at:now, by:ME.id||"", got:{...C.got}}, hist:[...(o.hist||[]), {t:now, by:ME.id||"", ev:"Conferência e-commerce concluída (tela do computador); etiqueta de transporte pedida"}]});
   try{ localStorage.removeItem(ceKey(o.id)); }catch(e){}
-  C.fim={at:now, pedida:null, impressa:null, erro:""};
+  C.fim={at:now, pedida:null, impressa:null, erro:""}; window.psGrav?.conclui(o.id);
   render(); setMsg("Conferência concluída! Pedindo a etiqueta de transporte…","good");
   try{ const r=await window.psNf.pedirEtiqueta(ceMz(o), false); C.fim.pedida=r?.etiqueta_pedida_em||new Date().toISOString(); }
   catch(e){ C.fim.erro=e.message||String(e); feedback(false); }
@@ -6906,7 +6969,7 @@ function renderConfEco(){
       <div class="ceitens">${lst.map(x=>{ const n=C.got[x.i]||0, ok=n>=x.need; return `<button class="ceit ${ok?"ok":""}" data-cei="${x.i}" ${foco&&x.i===foco.i&&!C.fim?'aria-current="true"':""}>${ceThumb(x)}<span class="cn"><b class="tnum">${esc(x.code)}</b><small>${esc(x.name)}</small></span><span class="cq tnum">${ok?"✓ ":""}${n}/${x.need}</span></button>`; }).join("")}</div>`:""}
       ${C.fim?"":`<div class="actions ceacts"><button class="btn" id="ceSair">Trocar de pedido</button>${hasRole("admin","supervisor")?`<button class="btn" id="ceZerar">Zerar a conferência</button>`:""}</div>`}
     </section>`;
-    const right = C.fim ? `<section class="ceright">${ceFimHTML(o,C)}</section>` : foco ? `<section class="ceright">
+    const right = C.fim ? `<section class="ceright">${ceFimHTML(o,C)}${(o.confVid||[]).length&&NO_PC?`<div class="acts" style="margin-top:12px">${o.confVid.map((v,i)=>`<button class="mini" data-vv="${esc(v.f)}">Ver vídeo${o.confVid.length>1?" "+(i+1):""}</button>`).join("")}</div>`:""}</section>` : foco ? `<section class="ceright">
       <div class="cefotobig">${ceFotoBig(foco)}</div>
       <div class="ceinfo">
         <div class="cename">${esc(foco.name)}</div>
@@ -6927,7 +6990,8 @@ function renderConfEco(){
     ${col("Conferidos hoje", feitos, x=>li(x, ceHora(x.confEco.at), true), "Ainda nenhum.")}
   </div></section>`;
   app.innerHTML = topnav() + `
-    <header class="bar cebarh"><div class="grow"><h1>Conferência e-commerce</h1></div></header>
+    <header class="bar cebarh"><div class="grow"><h1>Conferência e-commerce</h1></div>${NO_PC && window.psGrav && (CONFIG.gravaConf || hasRole("admin")) ? `<button class="mini" id="cgCfg">Câmera</button>` : ""}</header>
+    ${ceGravHTML()}
     ${!synced ? `<div class="banner">Sem conexão com o banco de dados. Verifique a internet.</div>`:""}
     <div class="cefold">${fold}</div>${listas}`;
   bindNav();
@@ -6935,10 +6999,12 @@ function renderConfEco(){
   app.querySelectorAll("[data-cei]").forEach(b=>b.onclick=()=>{ C.sel=+b.dataset.cei; render(); });
   const nx=document.getElementById("ceNext"); if(nx) nx.onclick=()=>{ const lst=ceItens(o), f=ceFoco(lst,C), pend=lst.filter(x=>(C.got[x.i]||0)<x.need && x.i!==f.i);
     const prox=pend.find(x=>x.i>f.i) || pend[0]; if(prox){ C.sel=prox.i; render(); setMsg(`Próximo item: ${prox.name}`,"info"); } };
-  const sair=document.getElementById("ceSair"); if(sair) sair.onclick=()=>{ C.oid=null; C.fim=null; render(); setMsg("Bipe a DANFE simplificada do pedido","info"); };
+  const sair=document.getElementById("ceSair"); if(sair) sair.onclick=()=>{ window.psGrav?.para("trocou de pedido"); C.oid=null; C.fim=null; render(); setMsg("Bipe a DANFE simplificada do pedido","info"); };
   const zer=document.getElementById("ceZerar"); if(zer) zer.onclick=()=>{ if(!zer.dataset.c){ zer.dataset.c="1"; zer.textContent="Confirmar: zerar"; zer.classList.add("danger"); return; } C.got={}; C.last=null; C.sel=null; if(o) ceSave(o); render(); setMsg("Conferência zerada. Bipe as peças de novo.","info"); };
+  app.querySelectorAll("[data-vv]").forEach(b=>b.onclick=()=>ceVerVideo(b.dataset.vv));
   const rei=document.getElementById("ceReimp"); if(rei) rei.onclick=ceReimprimir;
   const prox=document.getElementById("ceProx"); if(prox) prox.onclick=()=>{ clearInterval(ceTimer); C.oid=null; C.fim=null; render(); setMsg("Bipe a DANFE do próximo pedido","info"); };
+  ceGravLiga();
   if(!o && !document.querySelector(".modal")) setMsg("Bipe a DANFE simplificada do pedido","info");
   focusScan();
 }
@@ -8539,6 +8605,7 @@ function render(){
   if(HV_TK) return renderTk();
   if(RC_TK) return renderRcTk();
   if(SR_PUB){ scanbar.hidden=true; IS_SHOWROOM=true; return renderShowroom(); }
+  if(window.psGrav && state.sector!=="conferencia" && (window.psGrav.G.rec || window.psGrav.G.stream) && !render._gs){ render._gs=true; window.psGrav.sai().finally(()=>{ render._gs=false; }); }
   if(TV_BLOQ && !IS_SHOWROOM && (tvHash() || state.view==="tv" || myRole()==="painel")) return renderTvBloq();
   keepAwake(IS_SHOWROOM || state.view==="tv" || (state.sector==="expedicao" && ["pick","tray","tomesa","store","cmout","mesa","trays"].includes(state.view)));
   if(!authReady){ scanbar.hidden=true; return renderLoading(); }
@@ -9463,7 +9530,7 @@ render();
   if(TV_BLOQ && !IS_SHOWROOM && ME.id && userCap && (await userCap.me()).role==="painel"){ synced=false; USERS[ME.id]={role:"painel",roles:["painel"],active:true}; authReady=true; rerender(); return; } // Painel TV no Windows: não carrega nada
   const soTv = !!(userCap && (await userCap.me()).soTv); // TV: só pedidos, configuração e usuários
   cfgDoc = db.doc("config/picking");
-  cfgDoc.onSnapshot(snap=>{ const d=snap.exists?snap.data():null; CONFIG = {requireLoc:false, useTray: d?.useTray ?? true, binStacks: Array.isArray(d?.binStacks) && d.binStacks.length ? d.binStacks : (d?.binStack ? Array(d.binShelves||2).fill(d.binStack) : [6,4]), staleDays: d?.staleDays ?? 7, armazens: Array.isArray(d?.armazens) ? JSON.parse(JSON.stringify(d.armazens)) : []}; rerender(); }, ()=>{ cfgDoc=null; });
+  cfgDoc.onSnapshot(snap=>{ const d=snap.exists?snap.data():null; CONFIG = {requireLoc:false, useTray: d?.useTray ?? true, binStacks: Array.isArray(d?.binStacks) && d.binStacks.length ? d.binStacks : (d?.binStack ? Array(d.binShelves||2).fill(d.binStack) : [6,4]), staleDays: d?.staleDays ?? 7, armazens: Array.isArray(d?.armazens) ? JSON.parse(JSON.stringify(d.armazens)) : [], gravaConf: !!d?.gravaConf}; rerender(); }, ()=>{ cfgDoc=null; });
   db.doc("config/magazord_sync").onSnapshot(snap=>{ MZSYNC = snap.exists ? JSON.parse(JSON.stringify(snap.data())) : null; if(state.sector==="usuarios") rerender(); }, ()=>{});
   srDoc = db.doc("config/showroom");
   srDoc.onSnapshot(snap=>{ SRCFG=srCfgFrom(snap.exists?snap.data():null); if(IS_SHOWROOM || state.sector==="usuarios") rerender(); }, ()=>{});
