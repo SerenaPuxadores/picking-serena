@@ -73,7 +73,6 @@
 
   let session = null, profile = null, readyResolve;
   const ready = new Promise(r => readyResolve = r);
-  const DOC_TABLES = ["orders","products","blocks","config"];
   /* Usuário sem e-mail: "joao.silva" vira joao.silva@usuarios.picking-serena.invalid (domínio que nunca recebe e-mail) */
   const USER_DOMAIN = "usuarios.picking-serena.invalid";
   const loginToEmail = l => { l = String(l||"").trim().toLowerCase(); if(l.includes("@")) return l;
@@ -87,6 +86,8 @@
   };
   const uid = () => Math.random().toString(36).slice(2);
 
+  /* Regra de leitura do sistema: nunca baixar a tabela inteira de novo. Cada coleção carrega o necessário uma vez,
+     o tempo real mantém atualizado e "Atualizar"/reconexão buscam só o que mudou desde a última consulta. */
   const refreshers = new Set();
   window.psRefresh = async () => { await Promise.all([...refreshers].map(f => f())); };
   /* erros técnicos capturados nos aparelhos (tabela app_errors; só o administrador lê) */
@@ -106,44 +107,208 @@
     async audio(path){ const { data, error } = await sb.storage.from("wa-audios").createSignedUrl(path, 600); if(error) throw new Error(error.message); return data.signedUrl; },
     subscribe(cb){ const ch = sb.channel("wa_pedidos").on("postgres_changes", { event:"*", schema:"public", table:"wa_pedidos" }, p => cb(p)).subscribe(); return () => sb.removeChannel(ch); }
   };
-  async function fetchAll(t, cols="id,data"){
+  async function fetchPages(build, size=1000){
     let out = [], from = 0;
     for(;;){
-      const { data, error } = await sb.from(t).select(cols).order("id").range(from, from+999);
+      const { data, error } = await build().range(from, from+size-1);
       if(error) throw error;
       out = out.concat(data);
-      if(data.length < 1000) break;
-      from += 1000;
+      if(data.length < size) break;
+      from += size;
     }
     return out;
   }
+  const fetchAll = (t, cols="id,data,updated_at") => fetchPages(() => sb.from(t).select(cols).order("id"));
+  const DOC_COLS = "id,data,updated_at";
+  const isoOf = ms => new Date(ms).toISOString();
+  const diaAtras = n => { const d = new Date(); d.setHours(0,0,0,0); return d.getTime() - n*864e5; };
+  /* aparelho que só mostra o Painel TV: carrega apenas pedidos em operação e os de hoje */
+  const soTv = () => /^#tv(=|$)/.test(location.hash) || profile?.role === "painel";
+
+  /* ---------- cópia local de uma tabela: carga inicial + tempo real + só o que mudou ----------
+     op.first()   : busca inicial (já filtrada)
+     op.keep(id)  : ids que interessam (ex.: config)
+     op.ids       : confere exclusões ao reconectar (só tabelas pequenas) */
+  const FOLGA = 30e3; // relê 30 s para trás: uma gravação demorada pode confirmar depois de outra mais nova
+  function tableStore(t, op={}){
+    const rows = new Map(), ts = new Map(), subs = new Set();
+    let loaded = false, last = 0, ch = null, deltaP = null, caiu = false, perdeu = false;
+    const st = {
+      rows, has: id => rows.has(id), get loaded(){ return loaded; },
+      emit(){ if(!loaded) return; const snap = { docs: [...rows].map(([id,d]) => ({ id, exists:true, data:()=>d })) }; subs.forEach(s => s.cb(snap)); op.changed && op.changed(st); },
+      /* grava o que veio do servidor; ignora versão mais velha e o que não mudou (não redesenha a tela) */
+      put(list, consulta){
+        let n = 0;
+        (list||[]).forEach(r => {
+          if(op.keep && !op.keep(r.id)) return;
+          const u = Date.parse(r.updated_at) || 0; if(consulta && u > last) last = u;
+          if(rows.has(r.id)){ if(u < (ts.get(r.id)||0)) return; ts.set(r.id, u); if(JSON.stringify(rows.get(r.id)) === JSON.stringify(r.data)) return; }
+          ts.set(r.id, u); rows.set(r.id, r.data); n++;
+        });
+        return n;
+      },
+      drop(id){ ts.delete(id); return rows.delete(id); },
+      tsOf: id => ts.get(id) || 0,
+      /* só o que mudou desde a última consulta */
+      delta(completo){
+        if(!loaded) return st.load();
+        if(deltaP) return deltaP;
+        return deltaP = (async () => {
+          const desde = isoOf(Math.max(0, last - FOLGA));
+          let n = st.put(await fetchPages(() => { let q = sb.from(t).select(DOC_COLS).gte("updated_at", desde); if(op.filter) q = op.filter(q); return q.order("updated_at").order("id"); }), true);
+          if(completo && op.ids){ const vivos = new Set((await fetchPages(() => sb.from(t).select("id").order("id"))).map(r => r.id)); [...rows.keys()].forEach(id => { if(!vivos.has(id) && st.drop(id)) n++; }); }
+          if(op.prune) n += op.prune(st);
+          if(n) st.emit();
+        })().finally(() => { deltaP = null; });
+      },
+      async load(){ const l = await (op.first ? op.first(st) : fetchAll(t)); st.put(l, true); loaded = true; st.emit(); if(perdeu){ perdeu = false; st.delta().catch(()=>{}); } },
+      listen(){
+        let antes = false; // a primeira confirmação é a abertura; as próximas são reconexões
+        ch = sb.channel(`rt-${t}-${uid()}`)
+          .on("postgres_changes", { event:"*", schema:"public", table:t }, p => {
+            if(p.eventType === "DELETE"){ if(st.drop(p.old.id)) st.emit(); return; }
+            if(st.put([p.new])) st.emit();
+          }).subscribe(status => {
+            if(status === "SUBSCRIBED"){ if(loaded) st.delta(antes || caiu).catch(()=>{}); else perdeu = true; /* mudou algo durante a carga inicial? confere no fim dela */ antes = true; caiu = false; }
+            else if(status === "CHANNEL_ERROR" || status === "TIMED_OUT") caiu = true;
+          });
+      },
+      async refresh(){ if(ch && ch.state !== "joined" && ch.state !== "joining"){ sb.removeChannel(ch); st.listen(); } await st.delta(true); },
+      sub(cb, onErr){
+        const s = { cb, onErr }; subs.add(s);
+        if(subs.size === 1 && !ch){ st.listen(); refreshers.add(st.refresh); st.load().catch(e => { const x = toErr(e); subs.forEach(z => z.onErr && z.onErr(x)); st.retry(); }); }
+        else if(loaded) st.emit();
+        return () => { subs.delete(s); if(!subs.size){ refreshers.delete(st.refresh); sb.removeChannel(ch); ch = null; } };
+      },
+      /* abriu sem conexão: tenta de novo sozinho, cada vez mais espaçado */
+      retry(n=0){ setTimeout(() => { if(loaded || !subs.size) return; st.load().catch(() => st.retry(n+1)); }, Math.min(60e3, 5e3 * 2**n)); }
+    };
+    return st;
+  }
+  const stores = {};
+  const store = t => stores[t] ||= tableStore(t,
+    t === "orders" ? ORDERS_OP :
+    t === "products" ? PRODUCTS_OP :
+    t === "config" ? { keep: id => CFG_IDS.has(id), first: () => fetchPages(() => sb.from("config").select(DOC_COLS).in("id", [...CFG_IDS]).order("id")), filter: q => q.in("id", [...CFG_IDS]) } :
+    { ids: true });
+  /* voltou a internet ou a tela ficou escondida por mais de 1 min: busca só o que mudou */
+  let escondidaEm = 0;
+  const reconecta = () => { if(Object.keys(stores).length) window.psRefresh().catch(()=>{}); };
+  addEventListener("online", reconecta);
+  document.addEventListener("visibilitychange", () => { if(document.hidden) escondidaEm = Date.now(); else if(escondidaEm && Date.now()-escondidaEm > 60e3){ escondidaEm = 0; reconecta(); } });
+
+  /* ---------- config: só os documentos que o app usa, numa leitura só ---------- */
+  const CFG_IDS = new Set(["picking","magazord_sync","showroom","transportadoras","mesas"]);
+
+  /* ---------- produtos: o cadastro fica guardado no aparelho; ao abrir, vem só o que mudou ---------- */
+  const PKEY = "ps-produtos-v1"; let pSaveT = null;
+  const PRODUCTS_OP = {
+    async first(st){
+      let g = null; try{ g = JSON.parse(localStorage.getItem(PKEY) || "null"); }catch(e){}
+      if(g && Array.isArray(g.rows) && g.rows.length){
+        const novos = await fetchPages(() => sb.from("products").select(DOC_COLS).gte("updated_at", isoOf(g.last - FOLGA)).order("updated_at").order("id"));
+        const { count, error } = await sb.from("products").select("id", { count:"exact", head:true }); if(error) throw error;
+        const m = new Map(g.rows.map(r => [r.id, r])); novos.forEach(r => m.set(r.id, r));
+        if(m.size === count) return [...m.values()];
+      }
+      return fetchAll("products"); // primeira vez neste aparelho (ou produto apagado do cadastro)
+    },
+    changed(st){ clearTimeout(pSaveT); pSaveT = setTimeout(() => { try{ let last = 0; const rows = [...st.rows].map(([id,data]) => { const u = st.tsOf(id); if(u > last) last = u; return { id, data, updated_at: u ? isoOf(u) : null }; }); if(rows.length) localStorage.setItem(PKEY, JSON.stringify({ last, rows })); }catch(e){ try{ localStorage.removeItem(PKEY); }catch(x){} } }, 3000); }
+  };
+
+  /* ---------- pedidos: abre com o que está em operação + os recentes; os antigos vêm quando alguém precisa ---------- */
+  const DIAS = 7; // pedidos finalizados carregados ao abrir (o Painel TV carrega só os de hoje)
+  const FINAIS = ["pronto_envio","enviado","excluido"];
+  /* "pronto_envio" que ainda tem algo pendente: na colmeia, com bandeja/mesa, 2º envio por sair, ajuste ou mudança na Magazord */
+  const PRONTO_PEND = "data->>colmeia.like.CM*,data->>trayStatus.in.(separando,lavagem,mesa),and(data->>mode.eq.parcial,data->>remessa.neq.2),data->adj->>status.eq.pendente,data->adjCompras->>ok.eq.false,data->>mzCancelado.eq.true,data->>mzMudou.eq.true";
+  const aberto = d => !FINAIS.includes(d?.status) || (d.status === "pronto_envio" && (/^CM/.test(d.colmeia||"") || ["separando","lavagem","mesa"].includes(d.trayStatus)));
+  const antigos = new Set(), pedidos = new Set(); // antigos: vieram do histórico (não são novidade); pedidos: ids já procurados
+  let cover = null, fim = false; // cover: até onde o histórico já foi carregado {t, id}
+  const q$ = v => '"' + String(v).replace(/["\\]/g, "") + '"';
+  const ligados = d => [d.remDe, d.envio1De, d.envio1?.id, d.juntar?.oid, ...(d.rems||[]).map(r => r.id)].filter(Boolean);
+  const ORDERS_OP = {
+    async first(st){
+      const ini = isoOf(diaAtras(soTv() ? 0 : DIAS)), o = () => sb.from("orders").select(DOC_COLS);
+      const partes = await Promise.all([
+        fetchPages(() => o().not("data->>status", "in", "(" + FINAIS.join(",") + ")").order("id")),
+        fetchPages(() => o().eq("data->>status", "pronto_envio").or(PRONTO_PEND).order("id")),
+        fetchPages(() => o().gte("updated_at", ini).order("updated_at").order("id"))
+      ]);
+      cover = { t: ini, id: "" }; fim = false;
+      return partes.flat();
+    },
+    /* pré-vendas ligadas (remessa, 1º envio, juntar) de pedidos em operação: busca as que faltam */
+    changed(st){ if(soTv()) return; clearTimeout(st._lig); st._lig = setTimeout(() => { const f = []; st.rows.forEach(d => { if(aberto(d)) ligados(d).forEach(id => { if(!st.has(id)) f.push(id); }); }); if(f.length) psOrders.ids(f).catch(()=>{}); }, 300); },
+    prune(st){ if(!soTv()) return 0; const ini = diaAtras(0); let n = 0; st.rows.forEach((d, id) => { if(!aberto(d) && st.tsOf(id) < ini && st.drop(id)) n++; }); return n; } // TV ligada há dias: solta os de ontem
+  };
+  const junta = list => { const st = store("orders"); list.forEach(r => { if(!st.has(r.id)) antigos.add(r.id); }); const n = st.put(list); if(n) st.emit(); return n; };
+  let sinceP = null;
+  const psOrders = window.psOrders = {
+    antigo: id => antigos.has(id),
+    get desde(){ return cover ? Date.parse(cover.t) : 0; },
+    get fim(){ return fim; },
+    /* só os que ainda não estão no aparelho */
+    async ids(list){
+      const st = store("orders"), f = [...new Set(list)].filter(id => id && !st.has(id) && !pedidos.has(id)); if(!f.length) return 0;
+      f.forEach(id => pedidos.add(id)); let out = [];
+      try{ for(let i=0;i<f.length;i+=100){ const { data, error } = await sb.from("orders").select(DOC_COLS).in("id", f.slice(i,i+100)); if(error) throw error; out = out.concat(data); } }
+      finally{ f.forEach(id => pedidos.delete(id)); }
+      const ok = new Set(out.map(r => r.id)); f.forEach(id => { if(!ok.has(id)) pedidos.add(id); }); setTimeout(() => f.forEach(id => pedidos.delete(id)), 60e3); // não existe: não procura de novo por 1 min
+      return junta(out);
+    },
+    /* todas as versões de uma pré-venda (PV-123, PV-123-2, CD-123...) antes de cadastrar o mesmo número */
+    async num(n){
+      n = String(n||"").trim(); if(!/^[\w./-]{1,40}$/.test(n)) return 0;
+      const { data, error } = await sb.from("orders").select(DOC_COLS).or(`id.in.(${q$("PV-"+n)},${q$("CD-"+n)}),id.like.${q$("PV-"+n+"-*")},id.like.${q$("CD-"+n+"-*")}`).limit(120);
+      if(error) throw error; return junta(data);
+    },
+    /* relatórios: garante o período pedido (tudo o que foi alterado desde então) */
+    async since(ms){
+      if(sinceP) await sinceP.catch(()=>{});
+      if(!cover || fim || ms >= Date.parse(cover.t)) return 0;
+      return sinceP = (async () => { const ini = isoOf(ms), ate = cover.t;
+        const l = await fetchPages(() => sb.from("orders").select(DOC_COLS).gte("updated_at", ini).lte("updated_at", ate).order("updated_at").order("id"));
+        cover = { t: ini, id: "" }; return junta(l); })().finally(() => { sinceP = null; });
+    },
+    /* histórico: próximos 100 mais antigos */
+    async older(){
+      if(sinceP) await sinceP.catch(()=>{}); if(!cover || fim) return 0;
+      const { data, error } = await sb.from("orders").select(DOC_COLS).or(`updated_at.lt.${q$(cover.t)},and(updated_at.eq.${q$(cover.t)},id.gt.${q$(cover.id)})`).order("updated_at", { ascending:false }).order("id").limit(100);
+      if(error) throw error; if(data.length < 100) fim = true;
+      if(data.length) cover = { t: data[data.length-1].updated_at, id: data[data.length-1].id };
+      return junta(data);
+    },
+    /* busca por número ou cliente em todo o histórico (vogais valem com ou sem acento) */
+    async search(q){
+      const w = String(q||"").replace(/[^\p{L}\p{N} .-]/gu, " ").trim().split(/\s+/).filter(Boolean).join(" "); if(w.length < 3) return 0;
+      const pad = q$("*" + w.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[aeiouc]/gi, "_").replace(/ /g, "*") + "*"), num = q$("*" + w + "*");
+      const { data, error } = await sb.from("orders").select(DOC_COLS).or(`data->>num.ilike.${num},data->>mzNum.ilike.${num},data->>codigoMarketplace.ilike.${num},data->>client.ilike.${pad}`).order("updated_at", { ascending:false }).limit(60);
+      if(error) throw error; return junta(data);
+    },
+    /* Compras: últimas encomendas que chegaram */
+    async arrived(){
+      const { data, error } = await sb.from("orders").select(DOC_COLS).not("data->>arrivedAt", "is", null).order("data->>arrivedAt", { ascending:false }).limit(60);
+      if(error) throw error; return junta(data);
+    }
+  };
+  /* Painel TV: confere só os pedidos alterados (o Wi-Fi da TV pode derrubar o tempo real sem avisar) */
+  window.psCatchUp = () => store("orders").refresh();
 
   /* ---------- coleções de documentos ---------- */
-  function docCollection(t){
-    return {
-      onSnapshot(cb, onErr){
-        const rows = new Map(); let loaded = false;
-        const emit = () => { if(loaded) cb({ docs: [...rows].map(([id,d]) => ({ id, exists:true, data:()=>d })) }); };
-        const listen = () => sb.channel(`rt-${t}-${uid()}`)
-          .on("postgres_changes", { event:"*", schema:"public", table:t }, p => {
-            if(p.eventType === "DELETE"){ if(!rows.has(p.old.id)) return; rows.delete(p.old.id); }
-            else { const prev = rows.get(p.new.id); if(prev !== undefined && JSON.stringify(prev) === JSON.stringify(p.new.data)) return; rows.set(p.new.id, p.new.data); } // nada mudou: não redesenha a tela
-            emit();
-          }).subscribe();
-        let ch = listen();
-        const load = () => fetchAll(t).then(d => { rows.clear(); d.forEach(r => rows.set(r.id, r.data)); loaded = true; emit(); });
-        load().catch(e => onErr && onErr(toErr(e)));
-        /* "Atualizar": busca tudo de novo no servidor e reabre o tempo real se ele caiu */
-        const refresh = async () => { if(ch.state !== "joined"){ sb.removeChannel(ch); ch = listen(); } await load(); };
-        refreshers.add(refresh);
-        return () => { refreshers.delete(refresh); sb.removeChannel(ch); };
-      },
-      doc(id){ return docRef(t, id); }
-    };
-  }
+  function docCollection(t){ return { onSnapshot: (cb, onErr) => store(t).sub(cb, onErr), doc: id => docRef(t, id) }; }
   function docRef(t, id){
     return {
-      async set(d){ const { error } = await sb.from(t).upsert({ id, data:d, updated_at:new Date().toISOString() }); if(error) throw toErr(error); },
+      async set(d){
+        const linha = { id, data:d, updated_at:new Date().toISOString() };
+        /* pedido que este aparelho não conhece: só cria. Se já existir um com este número no histórico, não grava por cima */
+        if(t === "orders" && !store(t).has(id)){
+          const { error } = await sb.from(t).insert(linha);
+          if(!error){ const st = store(t); if(!st.has(id)){ st.rows.set(id, JSON.parse(JSON.stringify(d))); } return; }
+          if(error.code === "23505"){ await psOrders.ids([id]).catch(()=>{}); store(t).emit(); throw { code:"exists", message:`O pedido ${id} já existe` }; }
+          throw toErr(error);
+        }
+        const { error } = await sb.from(t).upsert(linha); if(error) throw toErr(error);
+      },
       async update(p){ const { error } = await sb.rpc("merge_doc", { t, doc_id:id, patch:p }); if(error) throw toErr(error); },
       async delete(){ const { error } = await sb.from(t).delete().eq("id", id); if(error) throw toErr(error); },
       onSnapshot(cb, onErr){
@@ -203,7 +368,7 @@
     async id(){ return session?.user?.id || null; },
     async me(){
       const id = session?.user?.id || null, name = profile?.name || session?.user?.email || "";
-      return { id, name, email:session?.user?.email || null, avatarUrl:avatar(name, colorOf(id)), color:colorOf(id), isOwner: profile?.role === "admin", role: profile?.role || "", canEdit: profile?.role === "admin" };
+      return { id, name, email:session?.user?.email || null, avatarUrl:avatar(name, colorOf(id)), color:colorOf(id), isOwner: profile?.role === "admin", soTv: soTv(), role: profile?.role || "", canEdit: profile?.role === "admin" };
     },
     async profiles(ids){
       const list = [...new Set([].concat(ids))]; const out = {};

@@ -1841,9 +1841,28 @@ setInterval(()=>{ const n=Date.now(); document.querySelectorAll("[data-since]").
 
 /* ================== Armazenamento compartilhado ================== */
 let ORDERS = [], DELETED = [], db = null, col = null, synced = false;
+/* O app abre com os pedidos em operação e os dos últimos dias. O que é mais antigo vem do banco só quando alguém precisa
+   (histórico, busca, relatórios, DANFE, pré-venda com o mesmo número). Na versão de teste tudo já está carregado. */
+const HIST = window.psOrders || null;
+const BUSCA = {n:0, err:""}; // buscas do histórico em andamento
+async function histLoad(fn){ if(!HIST) return 0; BUSCA.n++; BUSCA.err=""; redesenha();
+  try{ return await fn(); }catch(e){ BUSCA.err="Não consegui buscar os pedidos antigos. Confira a conexão e tente de novo."; return 0; }finally{ BUSCA.n--; redesenha(); } }
+const PER_TRY={};
+/* relatórios: pede o período e desenha de novo quando chegar (se falhar, tenta de novo depois de 30 s) */
+function histDesde(ms){ if(!HIST || !synced || HIST.fim || !HIST.desde || ms>=HIST.desde || BUSCA.n) return; const k=Math.floor(ms/864e5); if(Date.now()-(PER_TRY[k]||0)<3e4) return; PER_TRY[k]=Date.now(); setTimeout(()=>histLoad(()=>HIST.since(ms)),0); }
+const histAviso = () => BUSCA.n ? `<p class="hint" role="status">Buscando pedidos antigos…</p>` : BUSCA.err ? `<p class="hint" role="status" style="color:var(--bad)">${BUSCA.err}</p>` : "";
+/* pedidos citados em notas fiscais e em pedidos ao fornecedor (para mostrar número e cliente) */
+const REF_OK=new Set();
+function histRefs(){ if(!HIST || !synced) return; const f=[], add=id=>{ if(id && !REF_OK.has(id)){ REF_OK.add(id); f.push(id); } };
+  Object.values(NFS||{}).forEach(n=>(n.lines||[]).forEach(l=>(l.alloc||[]).forEach(a=>add(a.oid)))); Object.values(PURCHASES||{}).forEach(p=>(p.lines||[]).forEach(l=>(l.links||[]).forEach(k=>add(k.oid))));
+  if(f.length) HIST.ids(f).catch(()=>f.forEach(id=>REF_OK.delete(id))); }
+let compDone=false; // Compras > concluídas: as últimas encomendas que chegaram
+function histCompras(){ histRefs(); if(!HIST || !synced || compDone) return; compDone=true; HIST.arrived().catch(()=>{ compDone=false; }); }
+/* antes de cadastrar uma pré-venda, confere no banco se o número já existe (o cadastro também é barrado lá se existir) */
+const histNum = n => HIST ? HIST.num(n).catch(()=>0) : Promise.resolve(0);
 const writeQ = {};
 function queueWrite(id, fn){
-  writeQ[id] = (writeQ[id]||Promise.resolve()).then(fn).catch(e=>{ console.warn(e); toast(e?.code==="quota_exceeded" ? "Limite de armazenamento atingido" : "Não salvou · sem conexão"); });
+  writeQ[id] = (writeQ[id]||Promise.resolve()).then(fn).catch(e=>{ console.warn(e); toast(e?.code==="quota_exceeded" ? "Limite de armazenamento atingido" : e?.code==="exists" ? "Este número já está no sistema. Nada foi gravado por cima: abra o pedido existente" : "Não salvou · sem conexão"); });
   return writeQ[id];
 }
 function saveOrder(o){
@@ -2039,7 +2058,7 @@ async function readPresalePdf(file){
   const pdf = await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise, pages=[];
   // lê todas as páginas (pré-venda com muitos itens ocupa 2 ou mais)
   for(let n=1;n<=pdf.numPages;n++){ const tc=await (await pdf.getPage(n)).getTextContent(); pages.push(tc.items.map(i=>({s:i.str, x:i.transform[4], y:i.transform[5], w:i.width}))); }
-  return parsePresale(pages);
+  const p = parsePresale(pages); if(p?.num) await histNum(p.num); return p;
 }
 async function importPdf(file){
   if(!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)){ state.draftErr="Escolha um arquivo PDF."; return render(); }
@@ -2242,10 +2261,11 @@ function openHiveNew(){
     ov.querySelectorAll("[data-hneall]").forEach(cb=>cb.onchange=()=>{ const i=+cb.dataset.hneall; f.enc[i]=cb.checked?p.items[i].qty:0; draw(); });
     const ea=ov.querySelector("#hnEncAll"); if(ea) ea.onclick=()=>{ p.items.forEach((it,i)=>f.enc[i]=it.qty); draw(); };
     g("mNo").onclick=close;
-    g("mOk").onclick=()=>{
+    g("mOk").onclick=async()=>{
       const num=f.num.trim().replace(/^(PV-|Nº\s*)/i,""), cli=f.cli.trim();
       if(!num){ err="Informe o número da pré-venda."; return draw(); }
       if(!cli){ err="Informe o cliente."; return draw(); }
+      if(HIST){ if(f.saving) return; f.saving=true; g("mOk").disabled=true; await Promise.all([histNum(num), f.outra && f.outraNum.trim() ? histNum(pvNumOf(f.outraNum)) : 0]); f.saving=false; if(!ov.isConnected) return; }
       if(!f.why){ err="Escolha por que o pedido vai para a colmeia."; return draw(); }
       if(f.why==="encomenda" && !f.outra && p && p.num===num && p.items.length && !p.items.some((it,i)=>(f.enc[i]||0)>0)){ err="Marque quais itens estão aguardando encomenda."; return draw(); }
       const sl=pvSlot({num, docType: p&&p.num===num ? p.docType : ""}), id=sl.id, ex=sl.prev && sl.prev.status!=="excluido" ? sl.prev : null;
@@ -2846,6 +2866,7 @@ function printEncReport(L, f){
   setTimeout(()=>{ try{ fr.contentWindow.focus(); fr.contentWindow.print(); }catch(e){ toast("Não consegui abrir a impressão"); } setTimeout(()=>fr.remove(), 60000); }, 250);
 }
 function renderCompras(){
+  histCompras();
   if(state.nfEdit) return renderNfEdit();
   const decide = ORDERS.filter(o=>toDecide(o)).sort((a,b)=>(urgRank(b)-urgRank(a)) || (a.createdAt||0)-(b.createdAt||0));
   const desm = ORDERS.filter(o=>o.status==="desmembrar").sort((a,b)=>(a.decidedAt||a.createdAt||0)-(b.decidedAt||b.createdAt||0));
@@ -3848,10 +3869,11 @@ function openPvEnc(done){
     ov.querySelectorAll("[data-peq]").forEach(inp=>inp.oninput=()=>{ f.rows[+inp.dataset.peq].qty=inp.value; });
     ov.querySelectorAll("[data-perm]").forEach(b=>b.onclick=()=>{ f.rows.splice(+b.dataset.perm,1); draw(); });
     if(g("peAdd")) g("peAdd").onclick=()=>{ f.rows.push({code:"",name:"",qty:"",enc:""}); draw(); const l=ov.querySelectorAll("[data-pec]"); l[l.length-1]?.focus(); };
-    if(g("mOk")) g("mOk").onclick=()=>{
+    if(g("mOk")) g("mOk").onclick=async()=>{
       const num=f.num.trim().replace(/^(PV-|Nº\s*)/i,""), cli=f.cli.trim();
       if(!num){ err="Informe o número da pré-venda."; return draw(); }
       if(!cli){ err="Informe o cliente."; return draw(); }
+      if(HIST){ if(f.saving) return; f.saving=true; g("mOk").disabled=true; await histNum(num); f.saving=false; if(!ov.isConnected) return; }
       let items;
       if(tab==="pdf"){ items=p.items.map((it,i)=>({code:it.code, name:it.name, ean:it.ean||PRODUCTS[it.code]?.ean||"", un:it.un, qty:it.qty, price:it.price, loc:"", qtyEnc:Math.min(it.qty, f.rows[i].enc||0), eta:""}));
         if(!items.some(it=>it.qtyEnc>0)){ err="Marque pelo menos um item como encomenda."; return draw(); } }
@@ -4235,6 +4257,7 @@ function startFase2(o, n, parcial){
 
 /* ---- tela de Recebimento (Estoque) ---- */
 function renderReceb(){
+  histRefs();
   const sel = state.rc && NFS[state.rc.id], pend = Object.values(NFS).filter(n=>!n.received).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)),
     done = Object.values(NFS).filter(n=>n.received).sort((a,b)=>(b.received.at||0)-(a.received.at||0)).slice(0,30);
   const pvs = n => [...new Set((n.lines||[]).flatMap(l=>(l.alloc||[]).map(a=>a.oid)))].map(id=>ORDERS.find(o=>o.id===id)).filter(Boolean);
@@ -4664,7 +4687,7 @@ function renderOrders(){
   const hist = histAll.filter(o=> (hCanal==="todos" || (hCanal==="ecommerce") === isEco(o)) && (!hq || fz([o.num,o.client,o.mzNum||"",o.codigoMarketplace||""].join(" "), hq)));
   const canEditOrd = hasRole("admin");
   const units = queue.reduce((s,o)=>s+pickList(o).reduce((a,x)=>a+x.need,0),0);
-  const tabs = [["fila","Separação",queue.length+parked.length],["colmeias","Colmeias · encomenda",hive.length],["historico","Histórico",hist.length]];
+  const tabs = [["fila","Separação",queue.length+parked.length],["colmeias","Colmeias · encomenda",hive.length],["historico","Histórico",HIST?"":hist.length]];
   let body = "";
   const pgQ = pageOf(queue, "fila", 20), pgP = pageOf(parked, "mesa", 20), pgH = pageOf(hist, "hist", 25);
   const count = (list, k) => { const m={}; list.forEach(o=>{ const v=o[k]||"—"; m[v]=(m[v]||0)+1; }); return Object.entries(m).sort((a,b)=>b[1]-a[1]); };
@@ -4714,7 +4737,7 @@ function renderOrders(){
     body = `
     <div class="section"><div class="histbar">${eco && cons ? `<div class="seg" role="group" aria-label="Canal">${[["todos","Todos",histAll.length],["consultiva","Venda Consultiva",histAll.filter(o=>!isEco(o)).length],["ecommerce","E-commerce",histAll.filter(isEco).length]].map(([k,t,n])=>`<button data-hcanal="${k}" aria-pressed="${hCanal===k}">${t} <b class="tnum">${n}</b></button>`).join("")}</div>`:""}
       <input class="tin" id="histQ" type="search" placeholder="Buscar nº do pedido ou cliente" value="${esc(state.histQ||"")}" autocomplete="off"></div>
-      <div class="eyebrow">Pedidos separados · ${hist.length}</div>${pgH.top}
+      <div class="eyebrow">Pedidos separados · ${hist.length}${HIST && !HIST.fim && !hq ? ` · desde ${new Date(HIST.desde).toLocaleDateString("pt-BR")}` : ""}</div>${histAviso()}${pgH.top}
       ${hist.length ? `<div class="list" style="margin-top:0">${pgH.items.map(o=>{ const st=statusInfo(o), pk=o.pickedAt&&o.startedAt?o.pickedAt-o.startedAt:null;
         const tp=transpOf(o), fin=/^Finalizado/.test(st.t);
         const hop=(state.histOpen||[]).includes(o.id);
@@ -4723,7 +4746,8 @@ function renderOrders(){
           <small>${o.status==="excluido"?`Excluído ${fmtClock(o.deletedAt)} · motivo: ${esc(o.deleteReason||"")}`:fmtClock(o.pickedAt)}${pk!=null?" · picking "+fmtDur(pk).replace(/ \d+s$/,""):""}${o.tray||bigOnMesa(o)?" · "+esc(spotsTxt(o)):""}</small></div>
           <span class="chip ${st.c} ${fin?"okc":""}" title="${esc(st.t)}">${fin?"OK":esc(st.t.split(" · ")[0])}</span>${canEditOrd && o.status!=="excluido" ? `<button class="mini hedit" data-oedit="${esc(o.id)}" title="Editar pedido">Editar</button>`:""}
           <button type="button" class="icbtn sm htlbtn" data-htl="${esc(o.id)}" aria-expanded="${hop}" aria-label="${hop?"Esconder":"Ver"} itens e histórico do pedido ${esc(o.num)}" title="Itens bipados e histórico">${ICON_CHEV}</button>
-          <div class="htlbox${hop?" xopen":""}">${hop?bipItemsHTML(o)+timelineHTML(o):""}</div></div>`; }).join("")}</div>${pgH.pager}` : `<div class="empty">${histAll.length?"Nenhum pedido encontrado com este filtro.":"Nenhum pedido separado ainda."}</div>`}
+          <div class="htlbox${hop?" xopen":""}">${hop?bipItemsHTML(o)+timelineHTML(o):""}</div></div>`; }).join("")}</div>${pgH.pager}` : `<div class="empty">${BUSCA.n ? "Buscando…" : histAll.length?"Nenhum pedido encontrado com este filtro.":"Nenhum pedido separado ainda."}</div>`}
+      ${HIST && !HIST.fim && !hq ? `<div style="text-align:center;margin:14px 0"><button class="mini" id="histOlder" ${BUSCA.n?"disabled":""}>${BUSCA.n?"Carregando…":"Carregar pedidos mais antigos"}</button></div>` : ""}
     </div>`;
   }
   app.innerHTML = topnav() + `
@@ -4737,7 +4761,8 @@ function renderOrders(){
   const hn=document.getElementById("hiveNew"); if(hn) hn.onclick=openHiveNew;
   const hd=document.getElementById("hiveDim"); if(hd) hd.onclick=openHiveDim;
   app.querySelectorAll("[data-hcanal]").forEach(b=>b.onclick=()=>{ state.histCanal=b.dataset.hcanal; resetPage("hist"); render(); });
-  const hqi=document.getElementById("histQ"); if(hqi) hqi.oninput=()=>{ state.histQ=hqi.value; resetPage("hist"); const pos=hqi.selectionStart; render(); const n=document.getElementById("histQ"); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} } };
+  const hqi=document.getElementById("histQ"); const ho=document.getElementById("histOlder"); if(ho) ho.onclick=()=>histLoad(()=>HIST.older());
+  if(hqi) hqi.oninput=()=>{ clearTimeout(render._hq); if(HIST && hqi.value.trim().length>=3) render._hq=setTimeout(()=>histLoad(()=>HIST.search(state.histQ)), 450); state.histQ=hqi.value; resetPage("hist"); const pos=hqi.selectionStart; render(); const n=document.getElementById("histQ"); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} } };
   app.querySelectorAll("[data-oedit]").forEach(b=>b.onclick=()=>openOrderEdit(b.dataset.oedit));
   app.querySelectorAll("[data-htl]").forEach(b=>b.onclick=()=>{ const id=b.dataset.htl, row=b.closest(".htlwrap"), box=row.querySelector(".htlbox"), open=b.getAttribute("aria-expanded")!=="true";
     const o=[...ORDERS,...DELETED].find(x=>x.id===id); if(open && o) box.innerHTML=bipItemsHTML(o)+timelineHTML(o);
@@ -5502,10 +5527,9 @@ function renderTV(){
   const tst=document.getElementById("tvTest"); if(tst) tst.onclick=ev=>{ ev.stopPropagation(); unlockAudio(); TV_MENU=!TV_MENU; render(); };
   app.querySelectorAll("[data-tvt]").forEach(b=>b.onclick=ev=>{ ev.stopPropagation(); TV_MENU=false; render(); tvTeste(b.dataset.tvt); });
   const f=document.getElementById("tvFull"); if(f) f.onclick=()=>{ unlockAudio(); document.documentElement.requestFullscreen?.().then(()=>render()).catch(()=>{}); };
-  const ex=document.getElementById("tvExit"); if(ex) ex.onclick=e=>{ e.preventDefault(); history.replaceState(null,"","/#expedicao"); state.view="orders"; state.sector="expedicao"; document.documentElement.classList.remove("tvmode"); render(); };
-  // a cada minuto: busca tudo de novo (garante a fila mesmo se o tempo real cair) e redesenha
-  if(!tvRefreshT) tvRefreshT=setInterval(()=>{ if(!tvOn()){ clearInterval(tvRefreshT); tvRefreshT=null; return; }
-    (window.psRefresh?window.psRefresh():Promise.resolve()).then(()=>{ synced=true; }, ()=>{}).finally(()=>rerender()); }, 60000);
+  const ex=document.getElementById("tvExit"); if(ex) ex.onclick=e=>{ e.preventDefault(); history.replaceState(null,"","/#expedicao"); location.reload(); /* o painel carrega só o que mostra: o sistema abre de novo com o resto */ };
+  // a cada minuto só redesenha (tempos de espera); os dados chegam pelo tempo real e pela conferência do que mudou (tvAnnounceTick)
+  if(!tvRefreshT) tvRefreshT=setInterval(()=>{ if(!tvOn()){ clearInterval(tvRefreshT); tvRefreshT=null; return; } rerender(); }, 60000);
 }
 /* Mostra só as linhas da fila que cabem na tela e conta o resto em "+ N pedidos" */
 function tvFit(){
@@ -6683,7 +6707,8 @@ async function nfDaDanfe(v){
   if(!window.psNf) return {erro:"Sem conexão com o banco de dados."};
   let nf=null; try{ nf=await window.psNf.porChave(k); }catch(e){ return {erro:"Não consegui consultar a NF: "+(e.message||e)}; }
   if(!nf) return {erro:"Esta DANFE ainda não está ligada a nenhum pedido. Se a NF acabou de sair, espere 1 minuto e bipe de novo."};
-  const o=ORDERS.find(x=>x.id==="MZ-"+nf.mz_id) || ORDERS.find(x=>isEco(x) && String(x.num)===String(nf.codigo));
+  const acha=()=>ORDERS.find(x=>x.id==="MZ-"+nf.mz_id) || ORDERS.find(x=>isEco(x) && String(x.num)===String(nf.codigo));
+  let o=acha(); if(!o && HIST){ try{ await HIST.ids(["MZ-"+nf.mz_id]); }catch(e){ return {erro:"Sem conexão para procurar o pedido. Bipe de novo."}; } o=acha(); }
   if(!o) return {erro:`O pedido ${nf.codigo} (NF ${nf.nf_numero||"?"}) não está no Picking.`};
   return {o, nf};
 }
@@ -6984,10 +7009,10 @@ function calorSVG(D){
   return s+`</svg>`;
 }
 function calorHTML(){
-  const dias=state.calorDias||30, by=state.calorBy==="pecas"?"pecas":"bip", D=calorData(dias, by);
+  const dias=state.calorDias||30, by=state.calorBy==="pecas"?"pecas":"bip"; histDesde(Date.now()-dias*864e5); const D=calorData(dias, by);
   const top=D.locs.slice(0,15), max=Math.max(1,...D.locs.map(e=>e.v)), pct=D.tot?Math.round(D.sem*100/D.tot):0;
   const prodTxt=e=>[...e.codes].map(c=>PRODUCTS[c]?.name||c).join(" · ");
-  return `<section class="card calor">
+  return `<section class="card calor">${histAviso()}
     <div class="calorbar">
       <label><span>Período</span><select class="tin" id="calorDias">${CALOR_DIAS.map(d=>`<option value="${d}" ${d===dias?"selected":""}>Últimos ${d} dias</option>`).join("")}</select></label>
       <label><span>Medir por</span><select class="tin" id="calorBy"><option value="bip" ${by==="bip"?"selected":""}>Bipagens do endereço</option><option value="pecas" ${by==="pecas"?"selected":""}>Peças separadas</option></select></label>
@@ -8303,8 +8328,8 @@ function tvAnnounceTick(){
   /* o navegador da TV pode suspender o som depois de um tempo: tenta religar e mostra a faixa vermelha se não conseguir */
   try{ if(audioCtx && audioCtx.state!=="running") audioCtx.resume().catch(()=>{}); }catch(e){}
   const as=audioCtx?audioCtx.state:"none"; if(as!==tvAudioSeen){ const was=tvAudioSeen; tvAudioSeen=as; if(was) render(); }
-  /* o tempo real pode cair sem aviso (Wi-Fi da TV, aba parada): busca a fila de novo a cada 1 min para não perder pedido */
-  if(Date.now()-tvLastSync>60000 && window.psRefresh){ tvLastSync=Date.now(); window.psRefresh().then(()=>{ synced=true; checkNewOrders(); render(); tvAnnounceTick(); }).catch(()=>{}); }
+  /* o tempo real pode cair sem aviso (Wi-Fi da TV, aba parada): a cada 1 min pergunta só o que mudou, para não perder pedido */
+  if(Date.now()-tvLastSync>60000 && window.psCatchUp){ tvLastSync=Date.now(); window.psCatchUp().then(()=>{ if(!synced){ synced=true; render(); } checkNewOrders(); }).catch(()=>{ if(synced){ synced=false; render(); } }); }
   const now=Date.now(), wait=ORDERS.filter(o=>o.status==="aguardando" && naLojaNow(o) && !o.startedBy && pickList(o).length);
   const ids=new Set(wait.map(o=>o.id)); Object.keys(TV_SAID).forEach(k=>{ if(!ids.has(k)) delete TV_SAID[k]; });
   const due=wait.filter(o=>!TV_SAID[o.id] || now-TV_SAID[o.id]>=60000);
@@ -8347,7 +8372,7 @@ function checkNewOrders(){
   const sk = o => o.id+":"+(o.createdAt||0)+":"+(o.queuedAt||0);
   if(seenOrders===null){ seenOrders = new Set(ORDERS.filter(nfReadyForPicking).map(sk)); return; } // carga inicial: sem alerta
   const fresh = open.filter(o=>!seenOrders.has(sk(o)));
-  const freshEnc = ORDERS.filter(o=>!isEco(o) && hasEnc(o) && (o.status==="analise_compras" || o.mode==="parcial") && !seenOrders.has(sk(o)) && !(ME.id && o.createdBy===ME.id));
+  const freshEnc = ORDERS.filter(o=>!isEco(o) && hasEnc(o) && (o.status==="analise_compras" || o.mode==="parcial") && !seenOrders.has(sk(o)) && !HIST?.antigo(o.id) && !(ME.id && o.createdBy===ME.id));
   if(freshEnc.length && can("compras") && !tv){ toast(freshEnc.length===1 ? `Nova encomenda · #${freshEnc[0].num}` : `${freshEnc.length} novas encomendas`); if(!can("coleta")) chime(); }
   ORDERS.filter(nfReadyForPicking).forEach(o=>seenOrders.add(sk(o)));
   if(tv){ if(fresh.length) chime(true); return; }
@@ -8430,6 +8455,15 @@ function setSound(on, quiet){ SOUND=on; try{ localStorage.setItem("ps-sound", on
 
 let tt; function toast(msg){ const t=document.getElementById("toast"); t.textContent=msg; t.hidden=false; clearTimeout(tt); tt=setTimeout(()=>t.hidden=true,2400); }
 let pendingRender=false;
+/* redesenha sem tirar o cursor do campo de busca/filtro que pediu os dados */
+const FOCO_OK=["histQ","calorDias","calorBy","gCarrWho","gWho","gArea","gQ"];
+function redesenha(){
+  const ae=document.activeElement, id=ae?.id, dig = ae && /INPUT|SELECT/.test(ae.tagName) && app.contains(ae);
+  if(document.querySelector(".modal") || (dig && !FOCO_OK.includes(id))) return rerender();
+  let p=null; try{ p=ae?.selectionStart; }catch(e){}
+  render();
+  if(dig){ const n=document.getElementById(id); if(n){ n.focus({preventScroll:true}); try{ if(p!=null) n.setSelectionRange(p,p); }catch(e){} } }
+}
 function rerender(){
   if(document.querySelector(".modal")){ pendingRender=true; return; } // janela aberta: atualiza depois
   // Não redesenha a tela do comercial enquanto há uma pré-venda em edição (só a lateral)
@@ -8439,6 +8473,7 @@ function rerender(){
   if(state.view==="pick" && state.phase==="qty") return; // não interrompe a contagem
   const ae=document.activeElement;
   if((state.sector==="estoque"||state.sector==="usuarios"||state.sector==="compras"||state.sector==="recebimento") && ae && /INPUT|SELECT/.test(ae.tagName) && app.contains(ae)){ pendingRender=true; return; } // não apaga o que está sendo digitado
+  if(ae?.id==="histQ") return redesenha();
   render();
 }
 app.addEventListener("focusout", ()=>{ if(pendingRender) setTimeout(()=>{ const ae=document.activeElement; if(pendingRender && !(ae && /INPUT|SELECT/.test(ae.tagName) && app.contains(ae))){ pendingRender=false; render(); } }, 250); });
@@ -8804,13 +8839,14 @@ function gOpen(k, id){
   if(k==="tab"){ state.gTab=id; render(); }
 }
 function renderGestao(){
+  histRefs(); histDesde(gSince(Math.max((state.gTab||"hoje")==="hoje" && state.gSepV==="transp" ? state.gCarrDays||1 : 1, ["equipe","atividade"].includes(state.gTab) ? state.gDays||1 : 1)));
   const tab=state.gTab||"hoje", A=gAlerts(), nCrit=A.filter(a=>a.sev==="crit").reduce((t,a)=>t+a.rows.length,0), nWarn=A.filter(a=>a.sev==="warn").reduce((t,a)=>t+a.rows.length,0);
   if(tab==="hoje" || tab==="alertas") gLoadErrors(false);
   const body = tab==="alertas" ? gAlertas() : tab==="equipe" ? gEquipe() : tab==="atividade" ? gAtividade() : tab==="erros" ? gErros() : gHoje();
   app.innerHTML = topnav() + `<header class="bar"><div class="grow"><h1>Gestão</h1><div class="sub">Visão do gerente: números do dia, conferências automáticas, equipe e tudo o que foi feito</div></div>
     <div class="gupd"><small>Atualizado às ${new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</small></div></header>
     <div class="seg gtabs" role="tablist">${G_TABS.map(([k,t])=>`<button data-gtab="${k}" aria-pressed="${tab===k}" role="tab">${t}${k==="alertas" && (nCrit+nWarn)?` <span class="gbadge s-${nCrit?"crit":"warn"}">${nCrit+nWarn}</span>`:""}</button>`).join("")}</div>
-    <div class="gbody">${body}</div>`;
+    ${histAviso()}<div class="gbody">${body}</div>`;
   bindNav(); fillNames(app);
   app.querySelectorAll("[data-gtab]").forEach(b=>b.onclick=()=>{ state.gTab=b.dataset.gtab; if(b.dataset.gal) state.gAl=b.dataset.gal; render(); scrollTo(0,0); });
   app.querySelectorAll(".galh[data-gal]").forEach(b=>b.onclick=()=>{ state.gAl = state.gAl===b.dataset.gal ? "" : b.dataset.gal; render(); });
@@ -9354,6 +9390,7 @@ render();
   if(userCap){ const me = await userCap.me(); ME = {id:me.id, name:me.name, isOwner:me.isOwner, avatarUrl:me.avatarUrl}; }
   if(!db){ synced=false; authReady=true; rerender(); return; }
   if(TV_BLOQ && ME.id && userCap && (await userCap.me()).role==="painel"){ synced=false; USERS[ME.id]={role:"painel",roles:["painel"],active:true}; authReady=true; rerender(); return; } // Painel TV no Windows: não carrega nada
+  const soTv = !!(userCap && (await userCap.me()).soTv); // TV: só pedidos, configuração e usuários
   cfgDoc = db.doc("config/picking");
   cfgDoc.onSnapshot(snap=>{ const d=snap.exists?snap.data():null; CONFIG = {requireLoc:false, useTray: d?.useTray ?? true, binStacks: Array.isArray(d?.binStacks) && d.binStacks.length ? d.binStacks : (d?.binStack ? Array(d.binShelves||2).fill(d.binStack) : [6,4]), staleDays: d?.staleDays ?? 7, armazens: Array.isArray(d?.armazens) ? JSON.parse(JSON.stringify(d.armazens)) : []}; rerender(); }, ()=>{ cfgDoc=null; });
   db.doc("config/magazord_sync").onSnapshot(snap=>{ MZSYNC = snap.exists ? JSON.parse(JSON.stringify(snap.data())) : null; if(state.sector==="usuarios") rerender(); }, ()=>{});
@@ -9366,6 +9403,7 @@ render();
     const hd=d?.colmeias; if(hd && hd.cols>0 && hd.rows>0){ HIVE_DIM={cols:Math.min(26,+hd.cols), rows:Math.min(30,+hd.rows)}; buildHive(); } rerender(); }, ()=>{ mesasDoc=null; });
   usersCol = db.collection("users");
   usersCol.onSnapshot(snap=>{ USERS = Object.fromEntries(snap.docs.map(d=>[d.id, JSON.parse(JSON.stringify(d.data()))])); authReady=true; rerender(); }, e=>{ usersCol=null; authReady=true; rerender(); });
+  if(!soTv){
   blockCol = db.collection("blocks");
   blockCol.onSnapshot(snap=>{ BLOCKS = Object.fromEntries(snap.docs.map(d=>[d.id, JSON.parse(JSON.stringify(d.data()))])); rerender(); }, e=>{ blockCol=null; });
   prodCol = db.collection("products");
@@ -9383,6 +9421,7 @@ render();
       if(waSeen && can("compras")){ const fresh = conf.filter(p=>!waSeen.has(p.id)); if(fresh.length){ toast(fresh.length===1 ? `Pedido ao fornecedor pelo WhatsApp · ${fresh[0].fornecedor||""} (${fresh[0].nome||""})` : `${fresh.length} pedidos novos pelo WhatsApp`); chime(); } }
       waSeen = new Set(conf.map(p=>p.id)); WA = l; if(state.sector==="compras") rerender(); }catch(e){ /* sem acesso ou sem conexão: tenta no próximo aviso */ } };
     waLoad(); psWa.subscribe(()=>{ clearTimeout(waLoad._t); waLoad._t = setTimeout(waLoad, 400); });
+  }
   }
   col = db.collection("orders");
   /* Desempenho: só copia e normaliza os pedidos que mudaram (o tempo real troca apenas o pedido alterado; os outros
