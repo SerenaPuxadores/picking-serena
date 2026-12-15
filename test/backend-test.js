@@ -183,7 +183,11 @@ document.documentElement.classList.add("ps-test"); // no teste os botões "Simul
     async status(){ return !!DB.libPw; },
     async set(v){ if(String(v||"").length<4) throw new Error("A senha precisa ter pelo menos 4 caracteres."); DB.libPw=v; save(); return true; },
     async check(v){ if(!DB.libPw) return { ok:false, error:"O administrador ainda não definiu a senha de liberação (Usuários → Configuração)." };
-      return v===DB.libPw ? { ok:true } : { ok:false, error:"Senha incorreta." }; }
+      return v===DB.libPw ? { ok:true } : { ok:false, error:"Senha incorreta." }; },
+    async digitacao(v, d){ if(String(d?.motivo||"").trim().length<3) return { ok:false, error:"Informe o motivo." }; const r=await this.check(v); if(!r.ok) return r;
+      (DB.eanp ||= []).unshift({ id:Date.now(), criado_em:new Date().toISOString(), ...d, usuario:ls.get(UKEY)||"u-admin" }); save(); return { ok:true }; },
+    async pendencias(){ return DB.eanp||[]; },
+    async resolver(c){ DB.eanp=(DB.eanp||[]).filter(x=>x.codigo!==c); save(); return 1; }
   };
   /* painel do showroom sem login (mesma regra da função showroom_feed) */
   const SR_KEY = (location.hash.match(/^#showroom=([A-Za-z0-9_-]{16,})$/) || [])[1] || null;

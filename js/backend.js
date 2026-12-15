@@ -64,7 +64,11 @@
   window.psLib = {
     check: senha => rpcJ("liberacao_check", { p_senha: senha }),
     status: () => rpcJ("liberacao_status", {}),
-    set: senha => rpcJ("liberacao_set", { p_senha: senha })
+    set: senha => rpcJ("liberacao_set", { p_senha: senha }),
+    /* conferência sem ler o EAN: confere a senha e grava o motivo em "Produtos para cadastrar EAN" */
+    digitacao: (senha, dados) => rpcJ("liberacao_digitacao", { p_senha: senha, p_dados: dados }),
+    pendencias: async () => { const { data, error } = await sb.from("ean_pendencias").select("*").is("resolvido_em", null).order("criado_em", { ascending:false }).limit(300); if(error) throw new Error(error.message); return data; },
+    resolver: codigo => rpcJ("ean_pendencia_ok", { p_codigo: codigo })
   };
   /* O Painel TV só roda na TV Box: no Windows não entra, não carrega nada e o app mostra o aviso */
   window.psTvBloq = /Windows/i.test(navigator.userAgent);

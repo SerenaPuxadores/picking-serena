@@ -108,6 +108,7 @@ img{max-width:100%}
 .glist{display:flex;flex-direction:column;gap:6px}
 .grow2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.6fr) auto;gap:4px 12px;align-items:center;text-align:left;width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:inherit;font:inherit;cursor:pointer}
 .grow2:hover{border-color:var(--ink)}.grow2 b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.grow2 span{color:var(--muted);font-size:13px;min-width:0}.grow2 small{color:var(--muted);font-size:12px;white-space:nowrap}
+.grow2.eanp{cursor:default;align-items:start}.eanpb{display:flex;gap:6px;flex-wrap:wrap}
 @media (max-width:700px){.grow2{grid-template-columns:1fr}.grow2 small{white-space:normal}}
 .gsum{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
 .gsumi{display:flex;gap:10px;align-items:center;text-align:left;background:var(--bg);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:10px;padding:10px 12px;color:inherit;font:inherit;cursor:pointer}
@@ -1913,6 +1914,16 @@ document.addEventListener("click", e => {
   if(t){ const y = t.getBoundingClientRect().top; if(y < 0 || y > innerHeight*0.6) t.scrollIntoView({block:"start"}); }
 });
 const state = { canal:(()=>{ try{ return localStorage.getItem("ps-canal")||"consultiva"; }catch(e){ return "consultiva"; } })(), sector:null, view:"orders", oid:null, idx:0, phase:"loc", count:0, draft:null, draftErr:"", parsing:false, etab:"enderecos", rua:1, lado:"A", selLoc:null, mesaLast:null };
+/* Separação (fila e coleta) só no celular ou coletor. No computador continuam Separados, Colmeias, a mesa do conferente e as outras telas */
+const NO_PC = (()=>{ try{ return matchMedia("(hover:hover) and (pointer:fine)").matches && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent); }catch(e){ return false; } })();
+const SEP_PC_OFF = ["pick","tray","tomesa","done","adjust"];
+const sepBloq = () => NO_PC && state.sector==="expedicao" && (SEP_PC_OFF.includes(state.view) || (state.view==="orders" && (state.sepTab||"fila")==="fila"));
+function renderSepBloq(){
+  scanbar.hidden=true; app.classList.remove("picking"); app.classList.add("wide");
+  app.innerHTML = topnav() + `<div class="empty" style="margin:10vh auto 0;max-width:520px;text-align:center"><h2 style="margin:0 0 10px">Separação só no celular ou coletor</h2>
+    <p>Abra o Picking no celular para ver a fila e separar os pedidos. Neste computador você continua com as outras telas do menu.</p></div>`;
+  bindNav();
+}
 /* Painel TV: só na TV Box. No Windows fica bloqueado (cada tela aberta consulta o banco o dia todo) */
 const TV_BLOQ = window.psTvBloq ?? /Windows/i.test(navigator.userAgent);
 const tvHash = () => /^#tv(=|$)/.test(location.hash);
@@ -1921,7 +1932,7 @@ function renderTvBloq(){
   scanbar.hidden=true; app.classList.remove("picking","wide","tv"); document.documentElement.classList.remove("tvmode");
   app.innerHTML=`<div class="empty" style="margin:12vh auto 0;max-width:520px;text-align:center"><h2 style="margin:0 0 10px">Painel TV bloqueado neste computador</h2>
     <p>Este painel abre somente na TV Box da expedição.</p><p style="margin-top:18px"><button class="btn primary" id="tvSair">${myRole()==="painel"?"Entrar com outro usuário":"Ir para o sistema"}</button></p></div>`;
-  document.getElementById("tvSair").onclick=()=>{ if(myRole()==="painel" && window.psLogout) return psLogout(); location.replace("/#expedicao"); location.reload(); };
+  document.getElementById("tvSair").onclick=()=>{ if(myRole()==="painel" && window.psLogout) return psLogout(); history.replaceState(null,"","/"); location.reload(); };
 }
 if(location.hash==="#tv") state.view="tv";
 /* painel do showroom (monitor da loja) */
@@ -1971,7 +1982,7 @@ function topnav(){
     <div class="navshade ${state.navOpen?"open":""}" id="navShade"></div>
     <div class="navdrawer ${state.navOpen?"open":""}" id="navDrawer"><div class="dhead">Menu</div>
     <div class="seg mainnav" role="group">${allowedSectors().flatMap(k=> k==="expedicao"
-      ? [["fila","Separação"],["historico","Separados"]].map(([t,n])=>`<button data-sec="expedicao" data-tab="${t}" aria-pressed="${state.sector==="expedicao" && (state.sepTab||"fila")===t}">${n}</button>`)
+      ? [["fila","Separação"],["historico","Separados"]].filter(([t])=>t!=="fila" || !NO_PC || (can("mesa") && !can("coleta"))).map(([t,n])=>`<button data-sec="expedicao" data-tab="${t}" aria-pressed="${state.sector==="expedicao" && (state.sepTab||"fila")===t}">${n}</button>`)
       : [`<button data-sec="${k}" aria-pressed="${state.sector===k}">${names[k]}${k==="gestao" && gAlertCount().n ? ` <span class="gbadge s-${gAlertCount().c?"crit":"warn"}">${gAlertCount().n}</span>`:""}</button>`]).join("")}</div>
     ${userChip()}</div>
   </nav>${state.viewAs?`<div class="viewas"><span>Simulando o nível ${ROLES[state.viewAs].t}. Os dados são reais.</span><button class="mini" id="exitViewAs">Voltar ao meu acesso</button></div>`:""}`;
@@ -4537,7 +4548,7 @@ function orderTimeline(o){
   (o.restarts||[]).forEach(r=>add(r.at, `Separação reiniciada${r.done?` (${r.done} item(ns) já coletados voltaram a zero)`:""}`, r.by, "warn"));
   if(o.startedAt) add(o.startedAt, "Separação iniciada", o.startedBy);
   (o.bipErr||[]).forEach(e=>add(e.at, `Bipagem incorreta · item ${e.cod}: ${e.txt}`, e.by, "bad"));
-  (o.libs||[]).forEach(e=>add(e.at, `Liberado com senha do gestor · item ${e.cod}: OK sem ler o EAN (código bipado: ${e.v})`, e.by, "warn"));
+  (o.libs||[]).forEach(e=>add(e.at, `Liberado com senha do gestor · item ${e.cod}: ${e.dig ? `código digitado em ${e.dig}` : `OK sem ler o EAN (código bipado: ${e.v})`}${e.motivo?` · motivo: ${e.motivo}`:""}`, e.by, "warn"));
   const its0 = sepIts(o.res);
   if(o.pickedAt && o.conferidoLocal) add(o.pickedAt, "Conferido no local, peça por peça (cliente na loja)", o.pickedBy, "ok", its0);
   else if(o.pickedAt && o.pickedAtAprox) add(o.pickedAt, "Separação concluída e finalizada na mesa · antes desta hora (registro original perdido)", o.pickedBy, "ok", its0);
@@ -4578,7 +4589,7 @@ function bipItemsHTML(o){
     const t=x.at || (st!=="pend" && st!=="enc" ? lh?.at : 0), who=x.by || lh?.by || (st!=="pend"&&st!=="enc" ? o.pickedBy : "");
     const chip = st==="enc" ? `<span class="bipst s-enc">Encomenda</span>` : st==="ok" ? `<span class="bipst s-ok">✓ ${x.got||need}/${need}</span>` : st==="part" ? `<span class="bipst s-part">${x.got||0}/${need}</span>` : st==="miss" ? `<span class="bipst s-miss">Falta 0/${need}</span>` : `<span class="bipst s-pend">0/${need}</span>`;
     const det=[loc ? (lh && x.how!=="local" ? `${loc} bipado` : loc) : (st==="enc"?"":"sem endereço"),
-      x.how==="peca" ? `EAN lido peça por peça (${x.bips||x.got})` : x.how==="conta" ? "EAN lido + contagem" : x.how==="lib" ? `🔓 liberado pelo gestor, sem ler o EAN · ${x.lib?.cod?"código digitado":"OK"} (EAN bipado: ${x.lib?.v||"?"})` : x.how==="local" ? (eanExpected(o) ? "endereço + OK, sem ler o EAN (fora do padrão)" : "endereço bipado + OK") : x.how==="manual" && st!=="miss" ? "OK sem bipar endereço nem produto (fora do padrão)" : "",
+      x.how==="peca" ? `EAN lido peça por peça (${x.bips||x.got})` : x.how==="conta" ? "EAN lido + contagem" : x.how==="lib" ? `🔓 liberado pelo gestor, sem ler o EAN · ${x.lib?.motivo ? `código digitado (${x.lib.motivo})` : `${x.lib?.cod?"código digitado":"OK"} (EAN bipado: ${x.lib?.v||"?"})`}` : x.how==="local" ? (eanExpected(o) ? "endereço + OK, sem ler o EAN (fora do padrão)" : "endereço bipado + OK") : x.how==="manual" && st!=="miss" ? "OK sem bipar endereço nem produto (fora do padrão)" : "",
       (()=>{ const n=(o.bipErr||[]).filter(e=>e.i===i).length; return n ? `⚠ ${n} bip(s) incorreto(s)` : ""; })(),
 
       x.spot ? `na ${spotName(x.spot)}` : "", enc && need ? `${enc} pç encomenda` : ""].filter(Boolean).join(" · ");
@@ -4790,6 +4801,7 @@ async function openOrderAsk(id){
   openOrder(id);
 }
 function openOrder(id){
+  if(NO_PC){ toast("A separação é feita só no celular ou coletor"); return; }
   const o=ORDERS.find(x=>x.id===id); if(!o || !ecoOk(o)) return;
   if(o.status==="aguardando" && !nfReadyForPicking(o)){ toast("Pedido aguardando emissão da nota fiscal."); return; }
   if(notMine(o)){ toast(`#${o.num} passou a outro separador`); return; }
@@ -5934,9 +5946,9 @@ function updateCount(){
   if(u) u.disabled=!state.count; if(m) m.textContent=`Encerrar com ${state.count} (falta)`;
 }
 function commit(status){
-  const {o, r, pl, it} = cur();
+  const {o, r, pl, it} = cur(), dk=digKey("Separação",o,it), dg=DIG_OK.get(dk); DIG_OK.delete(dk);
   r[it.i] = {status, got: state.count, ...(state.bigItem && status!=="miss" ? {spot:state.bigItem} : {}),
-    at:Date.now(), by:ME.id||"", ...(it.loc?{lc:code(it.loc)}:{}), ...(libOn(o,it) ? {lib:{v:state.libOk.v, at:state.libOk.at, ...(state.libOk.cod?{cod:state.libOk.cod}:{})}} : {}), how: libOn(o,it)?"lib":state.phase==="unit"?"peca":state.bipN?"conta":state.bipLoc?"local":"manual", ...(state.bipN?{bips:state.bipN, t0:state.bipT0}:{})};
+    at:Date.now(), by:ME.id||"", ...(it.loc?{lc:code(it.loc)}:{}), ...(libOn(o,it) ? {lib:{v:state.libOk.v, at:state.libOk.at, ...(state.libOk.cod?{cod:state.libOk.cod}:{})}} : {}), ...(dg ? {lib:{v:dg.v, cod:dg.v, at:dg.at, motivo:dg.motivo}} : {}), how: dg||libOn(o,it)?"lib":state.phase==="unit"?"peca":state.bipN?"conta":state.bipLoc?"local":"manual", ...(state.bipN?{bips:state.bipN, t0:state.bipT0}:{})};
   state.bipN=0; state.bipT0=0; state.bipLoc=0; state.libOk=null;
   patchOrder(o.id, {res:r});
   toast(status==="ok" ? `Item coletado · ${it.need} pç` : status==="part" ? `Coleta parcial · ${state.count} de ${it.need}` : "Falta registrada");
@@ -6308,36 +6320,78 @@ function openNotInOrder(o, it, v, k){
       <p>Bipe o produto certo: <b class="mono">${esc(it.code)}</b></p>
       <div class="mact"><button class="btn ghost" id="nioLib">🔓 Liberar com senha</button><button class="btn primary" id="nioOk">Fechar</button></div></div>`;
     ov.querySelector("#nioOk").onclick=close; ov.querySelector("#nioLib").onclick=step2; ov.querySelector("#nioOk").focus(); if(!window.psLib) ov.querySelector("#nioLib").remove(); };
-  const step2=()=>{ ov.innerHTML=`<div class="mbox" role="dialog" aria-modal="true" aria-label="Liberação do gestor">
-      <h2>Liberação do gestor</h2>
-      <p>Confirmar o item <b class="mono">${esc(it.code)}</b>${it.name?" · "+esc(it.name):""} com OK, <b>sem ler o EAN</b>.</p>
-      <input class="tin" id="nioPw" type="password" placeholder="Senha de liberação" autocomplete="off" style="width:100%;box-sizing:border-box">
-      <div class="merr" id="nioErr"></div>
-      <div class="mact"><button class="btn ghost" id="nioBack">Voltar</button><button class="btn primary" id="nioGo">Liberar</button></div></div>`;
-    const pw=ov.querySelector("#nioPw"), go=ov.querySelector("#nioGo"), err=ov.querySelector("#nioErr");
-    ov.querySelector("#nioBack").onclick=step1;
-    const send=async()=>{ if(!pw.value){ err.textContent="Digite a senha."; pw.focus(); return; }
-      go.disabled=true; go.textContent="Conferindo…"; err.textContent="";
-      try{ const r=await window.psLib.check(pw.value);
-        if(!r?.ok){ err.textContent=r?.error||"Senha incorreta."; pw.value=""; pw.focus(); go.disabled=false; go.textContent="Liberar"; return; }
-        ov.remove(); acceptLib(o, it, v);
-      }catch(e){ err.textContent="Sem conexão. Tente de novo."; go.disabled=false; go.textContent="Liberar"; } };
-    go.onclick=send; pw.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); send(); } }; setTimeout(()=>pw.focus(),30); };
+  const step2=()=>libForm(ov, {o, it, v, tela:"Separação", text:`Confirmar o item <b class="mono">${esc(it.code)}</b>${it.name?" · "+esc(it.name):""} com OK, <b>sem ler o EAN</b>.`, back:step1, ok:m=>{ ov.remove(); acceptLib(o, it, v, m); }});
   step1(); document.body.appendChild(ov); ov.querySelector("#nioOk")?.focus();
 }
-function acceptLib(o, it, v){
+/* Senha do gestor + motivo. A senha é conferida no servidor, que grava o motivo em Gestão > Alertas > Produtos para cadastrar EAN */
+const LIB_MOTIVOS=["Produto sem EAN","Etiqueta não lê","EAN errado ou repetido","Outro"];
+function libForm(ov, {o, it, v, tela, text, back, ok}){
+  let mot="";
+  ov.innerHTML=`<div class="mbox" role="dialog" aria-modal="true" aria-label="Liberação do gestor">
+      <h2>Liberação do gestor</h2><p>${text}</p>
+      <div class="seg" role="group" aria-label="Motivo" style="flex-wrap:wrap">${LIB_MOTIVOS.map(m=>`<button type="button" data-lm="${esc(m)}" aria-pressed="false">${esc(m)}</button>`).join("")}</div>
+      <input class="tin" id="nioMot" maxlength="200" placeholder="Detalhe do motivo (opcional)" autocomplete="off" style="width:100%;box-sizing:border-box;margin-top:10px">
+      <input class="tin" id="nioPw" type="password" placeholder="Senha do gestor" autocomplete="off" style="width:100%;box-sizing:border-box;margin-top:10px">
+      <div class="merr" id="nioErr"></div>
+      <div class="mact"><button class="btn ghost" id="nioBack">Voltar</button><button class="btn primary" id="nioGo">Liberar</button></div></div>`;
+  const q=s=>ov.querySelector(s), pw=q("#nioPw"), go=q("#nioGo"), err=q("#nioErr"), tx=q("#nioMot");
+  ov.querySelectorAll("[data-lm]").forEach(b=>b.onclick=()=>{ mot=b.dataset.lm; err.textContent=""; ov.querySelectorAll("[data-lm]").forEach(x=>x.setAttribute("aria-pressed", String(x===b)));
+    tx.placeholder = mot==="Outro" ? "Escreva o motivo" : "Detalhe do motivo (opcional)"; (mot==="Outro"?tx:pw).focus(); });
+  q("#nioBack").onclick=back;
+  const send=async()=>{ const d=tx.value.trim(), m = mot==="Outro" ? d : mot ? mot+(d?": "+d:"") : d;
+    if(m.length<3){ err.textContent = mot==="Outro" ? "Escreva o motivo." : "Escolha o motivo."; if(mot==="Outro") tx.focus(); return; }
+    if(!pw.value){ err.textContent="Digite a senha do gestor."; pw.focus(); return; }
+    go.disabled=true; go.textContent="Conferindo…"; err.textContent="";
+    try{ const r=await window.psLib.digitacao(pw.value, {codigo:it.code, nome:it.name||PRODUCTS[it.code]?.name||"", ean:PRODUCTS[it.code]?.ean||it.ean||"", digitado:String(v||"").slice(0,60), motivo:m, tela, pedido_id:o?.id||"", pedido_num:String(o?.num||"")});
+      if(!r?.ok){ err.textContent=r?.error||"Senha incorreta."; pw.value=""; pw.focus(); go.disabled=false; go.textContent="Liberar"; return; }
+      ok(m);
+    }catch(e){ err.textContent="Sem conexão. Tente de novo."; go.disabled=false; go.textContent="Liberar"; } };
+  go.onclick=send; pw.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); send(); } }; tx.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); pw.focus(); } };
+}
+/* Conferência por digitação: produto ou endereço DIGITADO (não bipado) só vale com a senha do gestor e o motivo.
+   A liberação vale para aquele item daquele pedido, nesta tela; bipar continua livre. */
+const DIG_OK=new Map(), digKey=(tela,o,it)=>tela+"|"+(o?.id||"")+"|"+(it.i??it.code);
+function digAlvo(raw){ // o que o código digitado confirmaria (null = não confirma item: quantidade, bandeja, colmeia, DANFE...)
+  const v0=normSpot(String(raw||"").trim().toUpperCase().replace(/\s+/g,"")), v=locFromShort(v0)||v0; if(!v) return null;
+  const a=(tela,o,it)=>it ? {tela, o, it, v, k:digKey(tela,o,it)} : null;
+  if(state.sector==="conferencia"){ const C=ceState(), o=ORDERS.find(x=>x.id===C.oid); return o && !C.fim ? a("Conferência e-commerce", o, ceItens(o).find(x=>isItem(x,v))) : null; }
+  if(state.view==="pick"){ if(state.phase==="qty" || state.phase==="tray") return null; const c=cur(); if(!c) return null;
+    if(isItem(c.it,v) || (c.it.loc && v===code(c.it.loc))) return a("Separação", c.o, c.it);
+    return a("Separação", c.o, c.pl.find(x=>["miss","part"].includes(c.r[x.i].status) && isItem(x,v))); }
+  if(state.view==="done"){ const o=ORDERS.find(x=>x.id===state.oid); if(!o) return null; const r=res(o); return a("Separação", o, pickList(o).find(x=>["miss","part"].includes(r[x.i].status) && isItem(x,v))); }
+  if(state.view==="adjust"){ const o=ORDERS.find(x=>x.id===state.oid), p=prodByCode(v) || (LOC_RE.test(v) ? locProduct(v) : null); return p ? a("Ajuste de pré-venda", o, {code:p.code, name:p.name, ean:p.ean}) : null; }
+  return null;
+}
+function openDig(a, raw){
+  if(document.querySelector(".modal")) return;
+  const ov=document.createElement("div"); ov.className="modal"; scanbar.hidden=true;
+  const close=()=>{ ov.remove(); render(); setMsg("Bipe o código com o leitor ou a câmera","info"); };
+  const step1=()=>{ ov.innerHTML=`<div class="mbox" role="alertdialog" aria-modal="true" aria-label="Código digitado"><h2>Código digitado</h2>
+      <p><b class="mono">${esc(a.it.code)}</b>${a.it.name?" · "+esc(a.it.name):""}</p><p>A conferência é feita <b>bipando</b>. Para confirmar digitando, chame o gestor.</p>
+      <div class="mact"><button class="btn ghost" id="dgLib">🔓 Liberar com senha</button><button class="btn primary" id="dgOk">Vou bipar</button></div></div>`;
+    ov.querySelector("#dgOk").onclick=close; ov.querySelector("#dgOk").focus();
+    ov.querySelector("#dgLib").onclick=()=>libForm(ov, {o:a.o, it:a.it, v:a.v, tela:a.tela, text:`Confirmar <b class="mono">${esc(a.it.code)}</b>${a.it.name?" · "+esc(a.it.name):""} <b>digitando o código</b>.`, back:step1,
+      ok:m=>{ const now=Date.now(); DIG_OK.set(a.k, {v:a.v, at:now, motivo:m});
+        const x=a.o && ORDERS.find(y=>y.id===a.o.id); if(x){ const l=[...(x.libs||[]), {at:now, by:ME.id||"", i:a.it.i??null, cod:a.it.code, v:a.v.slice(0,40), dig:a.tela, motivo:m}].slice(-200); x.libs=l; patchOrder(x.id,{libs:l}); }
+        ov.remove(); render(); toast("Liberado pelo gestor"); handleScan(raw); }}); };
+  feedback(false); step1(); document.body.appendChild(ov); ov.querySelector("#dgOk")?.focus();
+}
+/* bipe ou digitação? o leitor manda os caracteres quase juntos; uma pessoa leva bem mais de 75 ms por tecla */
+const ehDigitado = (n, ms) => n>=2 && ms/(n-1) > 75;
+function acceptLib(o, it, v, motivo=""){
   const now=Date.now(), x=ORDERS.find(y=>y.id===o.id)||o;
   state.libOk={oid:o.id, i:it.i, v:String(v).slice(0,40), at:now};
-  const e={at:now, by:ME.id||"", i:it.i, cod:it.code, v:String(v).slice(0,40)};
+  const e={at:now, by:ME.id||"", i:it.i, cod:it.code, v:String(v).slice(0,40), ...(motivo?{motivo}:{})};
   const l=[...(x.libs||[]), e].slice(-200); x.libs=l; patchOrder(o.id,{libs:l});
   if(state.phase==="loc" && it.loc) logLocScan(o, it.loc);
   state.phase="qty"; state.count=it.need; feedback(true); render();
   toast("Liberado pelo gestor"); setMsg(`Liberado. Digite o código ${it.code} na barra ou confira ${it.need} pç e confirme.`,"good");
 }
-let wedgeT0=0, wedgeN=0, autoT, inT0=0;
+let wedgeT0=0, wedgeN=0, autoT, inT0=0, inT1=0;
 /* Para onde vai um código lido: o teste do coletor (se estiver aberto) ou a tela atual */
 let SCAN_TEST=null;
-function routeScan(v, via){ if(SCAN_TEST){ SCAN_TEST(String(v||"").trim(), via); return; } if(scanActive()) return handleScan(v);
+function routeScan(v, via, digitado){ if(SCAN_TEST){ SCAN_TEST(String(v||"").trim(), via); return; }
+  if(scanActive()){ if(digitado && window.psLib?.digitacao){ const a=digAlvo(v); if(a && !DIG_OK.has(a.k)) return openDig(a, v); } return handleScan(v); }
   { const hv=hiveCode(String(v||"").trim().toUpperCase()); if(isHiveCode(hv) && staleIn(hv).length && !document.querySelector(".modal")){ feedback(true); openStaleCheck(hv); return; } }
   scanToField(v); }
 /* Telas sem a barra de leitura (Produtos e EAN, janela do produto…): o código bipado sem nenhum campo selecionado cai no campo de bipe da tela */
@@ -6349,11 +6403,11 @@ const scanActive = () => !scanbar.hidden && !document.querySelector(".modal") &&
 const isEditable = el => !!el && el!==scanIn && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable);
 scanIn.addEventListener("keydown", e=>{
   if(e.key==="Enter"||e.key==="Tab"){ e.preventDefault(); clearTimeout(autoT);
-    const v=scanIn.value, fast = wedgeN>=6 && (performance.now()-wedgeT0)/wedgeN < 35;
+    const v=scanIn.value, dig = ehDigitado(v.trim().length, inT1-inT0), fast = wedgeN>=6 && (performance.now()-wedgeT0)/wedgeN < 35;
     if(fast && PDA===null) setTimeout(()=>{ setPDA(true, true); toast("Modo coletor ligado"); }, 50);
     wedgeN=0; inT0=0; scanIn.value="";
     const kb=document.getElementById("kbd"); if(kb.classList.contains("on") && scanMode()==="coletor" && colKb() && colKb()!=="show"){ kb.classList.remove("on"); applyScanMode(true); } // digitou e confirmou: o teclado some de novo
-    routeScan(v,"teclas"); return; }
+    routeScan(v,"teclas",dig); return; }
   if(e.key==="ArrowUp"||e.key==="+"){ if(qtyKey(1)) e.preventDefault(); return; }
   if(e.key==="ArrowDown"||e.key==="-"){ if(qtyKey(-1)) e.preventDefault(); return; }
   if(e.key.length===1){ if(!wedgeN) wedgeT0=performance.now(); wedgeN++; }
@@ -6363,13 +6417,13 @@ scanIn.addEventListener("keydown", e=>{
 scanIn.addEventListener("input", ()=>{
   clearTimeout(autoT);
   if(!scanIn.value){ inT0=0; return; }
-  if(!inT0) inT0=performance.now();
+  inT1=performance.now(); if(!inT0) inT0=inT1;
   autoT=setTimeout(()=>{ const v=scanIn.value.trim(), per=(performance.now()-180-inT0)/Math.max(1,v.length);
     if(v.length>=6 && per<60){ wedgeN=0; inT0=0; scanIn.value=""; routeScan(v,"texto"); } }, 180);
 });
 /* Captura global: o leitor que manda teclas funciona mesmo com o foco fora do campo (depois de tocar num botão, por exemplo),
    sem precisar de teclado na tela. */
-let buf="", bufT, bufT0=0;
+let buf="", bufT, bufT0=0, bufT1=0;
 document.addEventListener("keydown", e=>{
   if(e.target===scanIn || isEditable(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
   const main = scanActive() || !!SCAN_TEST;           // tela de separação (ou teste do leitor): tudo que chega é leitura
@@ -6377,10 +6431,10 @@ document.addEventListener("keydown", e=>{
   const fastBuf = () => buf.length>=4 && (performance.now()-bufT0)/buf.length < 60;
   if(e.key==="Enter"||e.key==="Tab"){
     if(!main && !fastBuf()){ buf=""; return; }          // fora da separação só interfere quando veio uma leitura (teclas rápidas)
-    if(e.key==="Tab" && !buf) return; e.preventDefault(); clearTimeout(bufT); const v=buf; buf=""; routeScan(v,"teclas"); return; }
+    if(e.key==="Tab" && !buf) return; e.preventDefault(); clearTimeout(bufT); const v=buf; buf=""; routeScan(v,"teclas",ehDigitado(v.length, bufT1-bufT0)); return; }
   if(main && e.key==="ArrowUp"){ if(qtyKey(1)) e.preventDefault(); return; }
   if(main && e.key==="ArrowDown"){ if(qtyKey(-1)) e.preventDefault(); return; }
-  if(e.key.length===1){ if(main && e.key===" ") e.preventDefault(); if(!buf) bufT0=performance.now(); buf+=e.key; clearTimeout(bufT);
+  if(e.key.length===1){ if(main && e.key===" ") e.preventDefault(); bufT1=performance.now(); if(!buf) bufT0=bufT1; buf+=e.key; clearTimeout(bufT);
     bufT=setTimeout(()=>{ const v=buf, per=(performance.now()-150-bufT0)/Math.max(1,v.length); buf=""; if(v.length>=6 && per<60) routeScan(v,"teclas"); }, 150); }
 }, true);
 // Leitor configurado para "colar" o código (área de transferência)
@@ -6701,7 +6755,7 @@ const ceThumb = x => { const u=ceImgUrl(x.code); return u ? `<img class="ceth" s
 
 /* Fila do e-commerce na Separação: a barra de leitura fica à mostra para bipar a DANFE (câmera, coletor ou Bluetooth) */
 const sepCanalAtual = () => { const eco=canEco(), cons=canCons(); return eco && cons ? (state.canal || "consultiva") : eco ? "ecommerce" : "consultiva"; };
-const danfeMode = () => state.sector==="expedicao" && state.view==="orders" && (state.sepTab||"fila")==="fila" && sepCanalAtual()==="ecommerce" && can("coleta") && !!window.psNf;
+const danfeMode = () => !NO_PC && state.sector==="expedicao" && state.view==="orders" && (state.sepTab||"fila")==="fila" && sepCanalAtual()==="ecommerce" && can("coleta") && !!window.psNf;
 async function nfDaDanfe(v){
   const k=ceChave(v); if(!k) return {erro:"Isto não é o código de barras de uma DANFE (são 44 números)."};
   if(!window.psNf) return {erro:"Sem conexão com o banco de dados."};
@@ -8389,7 +8443,7 @@ function showAlert(){
   const o=list[list.length-1], pl=pickList(o), more=list.length-1;
   bar.innerHTML = `<div class="ab-in"><span class="ab-ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
     <div class="ab-tx"><b>Novo pedido para separar${more?` (+${more})`:""}</b><span>#${esc(o.num)} · ${esc(o.client)} · ${pl.length} ref. · ${MODES[o.mode].t.toLowerCase()}</span></div>
-    <div class="ab-act">${state.view==="pick"||state.view==="tray"?"":`<button class="mini" id="abOpen">Separar</button>`}<button class="mini" id="abOk">Ok</button></div></div>`;
+    <div class="ab-act">${NO_PC||state.view==="pick"||state.view==="tray"?"":`<button class="mini" id="abOpen">Separar</button>`}<button class="mini" id="abOk">Ok</button></div></div>`;
   bar.hidden=false;
   const close=()=>{ alertQueue=[]; bar.hidden=true; };
   document.getElementById("abOk").onclick=close;
@@ -8513,6 +8567,7 @@ function render(){
   if(state.view==="hvmove" && (!state.hvMove || !canHiveMove())) state.view="orders";
   if(state.view==="unstore" && (state.sector!=="compras" || !can("devolver") || !state.us)) state.view="orders";
   if(state.view==="vinc" && state.sector!=="estoque") state.view="orders";
+  if(sepBloq()) return renderSepBloq();
   const scanning = state.sector==="conferencia" || danfeMode() || ((state.sector==="expedicao" || ["unstore","hvout","hvloc","hvmove","vinc"].includes(state.view)) && SCAN_VIEWS.includes(state.view)) || (state.sector==="recebimento" && state.view==="orders") || (onHiveTab() && !isDesk());
   scanbar.hidden = !scanning;
   app.classList.toggle("picking", scanning);
@@ -8647,7 +8702,19 @@ function gAlerts(){
   const ord={crit:0,warn:1,info:2}; return A.sort((a,b)=>ord[a.sev]-ord[b.sev] || b.rows.length-a.rows.length);
 }
 
-let G_AC={t:0,n:0,c:0}; function gAlertCount(){ if(Date.now()-G_AC.t>3e4){ try{ const A=gAlerts(); G_AC={t:Date.now(), n:A.filter(a=>a.sev!=="info").reduce((t,a)=>t+a.rows.length,0), c:A.filter(a=>a.sev==="crit").reduce((t,a)=>t+a.rows.length,0)}; }catch(e){ G_AC.t=Date.now(); } } return G_AC; }
+/* Produtos para cadastrar EAN: conferências liberadas com a senha do gestor, agrupadas por produto.
+   Some sozinho quando o produto ganha um EAN novo no cadastro, ou em "Resolvido". */
+const EANP={l:null, at:0, load:false};
+function eanpLoad(force){ if(!window.psLib?.pendencias || EANP.load || !synced || !hasRole("admin") || (!force && Date.now()-EANP.at<3e5)) return; EANP.load=true; EANP.at=Date.now();
+  window.psLib.pendencias().then(l=>{ const novo=JSON.stringify(l)!==JSON.stringify(EANP.l); EANP.l=l; G_AC.t=0; if(novo) rerender(); }, ()=>{}).finally(()=>{ EANP.load=false; }); }
+function eanpRows(){ const m=new Map(); (EANP.l||[]).forEach(r=>{ const p=PRODUCTS[r.codigo], e=p?.ean||""; if(e && e!==r.ean && eanState(e).c==="done") return; if(!m.has(r.codigo)) m.set(r.codigo, []); m.get(r.codigo).push(r); });
+  return [...m].map(([c,l])=>({codigo:c, nome:PRODUCTS[c]?.name||l[0].nome, ean:PRODUCTS[c]?.ean||"", l, t:Date.parse(l[0].criado_em)})).sort((a,b)=>b.t-a.t); }
+function eanpHTML(){ const R=eanpRows(), open=state.gAl==="ean_cad", dt=t=>new Date(t).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+  return `<section class="panel galert ${R.length?"s-warn":""} ${open?"open":""}"><button class="galh" data-gal="ean_cad" aria-expanded="${open}"><span class="gsev s-${R.length?"warn":"info"}">${R.length?"Atenção":"Em dia"}</span><b>Produtos para cadastrar EAN</b><span class="gcount tnum">${R.length}</span><span class="gchev" aria-hidden="true">${open?"▴":"▾"}</span></button>
+    ${open?`<p class="hint">Produtos conferidos sem ler o EAN, liberados com a senha do gestor. Corrija o EAN no cadastro e cole a etiqueta: o produto sai da lista sozinho quando o EAN do cadastro muda.</p><div class="glist">${R.map(x=>`<div class="grow2 eanp"><b>${esc(x.codigo)} · ${esc(x.nome)}<small class="muted-s" style="display:block;font-weight:400">${x.ean?"EAN no cadastro: "+esc(x.ean):"Sem EAN no cadastro"} · ${x.l.length} liberaç${x.l.length===1?"ão":"ões"}</small></b>
+      <span>${x.l.slice(0,3).map(r=>`<span style="display:block">${esc(r.motivo)}<small class="muted-s"> · ${r.pedido_num?`#${esc(r.pedido_num)} · `:""}${esc(gName(r.usuario))} · ${esc(r.tela)} · ${dt(r.criado_em)}</small></span>`).join("")}${x.l.length>3?`<small class="muted-s">+ ${x.l.length-3} anteriores</small>`:""}</span>
+      <span class="eanpb"><button class="mini" data-eanp="${esc(x.codigo)}">Cadastrar EAN</button><button class="mini" data-eanok="${esc(x.codigo)}">Resolvido</button></span></div>`).join("")||`<div class="gok">Nenhum produto pendente.</div>`}</div>`:""}</section>`; }
+let G_AC={t:0,n:0,c:0}; function gAlertCount(){ eanpLoad(); if(Date.now()-G_AC.t>3e4){ try{ const A=gAlerts(); G_AC={t:Date.now(), n:eanpRows().length+A.filter(a=>a.sev!=="info").reduce((t,a)=>t+a.rows.length,0), c:A.filter(a=>a.sev==="crit").reduce((t,a)=>t+a.rows.length,0)}; }catch(e){ G_AC.t=Date.now(); } } return G_AC; }
 /* ---- Equipe: produtividade por pessoa no período ---- */
 function gTeam(days){
   const since=gSince(days), T={}, P=id=>(T[id] ||= {id, ped:0, pc:0, tm:0, tn:0, loc:0, falta:0, rein:0, nf:0, nfl:0, adj:0, act:0, ean:0, okk:0, off:0, err:0});
@@ -8781,9 +8848,9 @@ function gConfHTML(sep){
 }
 function gAlertas(){
   const A=gAlerts(), sevT={crit:"Crítico",warn:"Atenção",info:"Informativo"};
-  if(!A.length) return `<section class="panel"><div class="gok">Tudo em dia. Nenhuma das 20 conferências encontrou problema.</div></section>`;
+  if(!A.length) return `<div class="galerts" style="margin-bottom:8px">${eanpHTML()}</div><section class="panel"><div class="gok">Tudo em dia. Nenhuma das 20 conferências encontrou problema.</div></section>`;
   return `<p class="hint" style="margin:0 0 10px">${A.length} conferência(s) com pendência. O sistema confere sozinho: fila, separação, mesa, colmeias, envio, recebimento, compras, cadastro e erros técnicos.</p>
-    <div class="galerts">${A.map(a=>{ const open=state.gAl===a.id;
+    <div class="galerts">${eanpHTML()}${A.map(a=>{ const open=state.gAl===a.id;
       return `<section class="panel galert s-${a.sev} ${open?"open":""}"><button class="galh" data-gal="${a.id}" aria-expanded="${open}"><span class="gsev s-${a.sev}">${sevT[a.sev]}</span><b>${esc(a.title)}</b><span class="gcount tnum">${a.rows.length}</span><span class="gchev" aria-hidden="true">${open?"▴":"▾"}</span></button>
         ${open?`<p class="hint">${esc(a.hint)}</p><div class="glist">${a.rows.slice(0,60).map(r=>`<button class="grow2" data-gopen="${r.open.k}:${esc(r.open.id)}"><b>${esc(r.txt)}</b><span>${esc(r.sub||"")}</span>${r.t?`<small class="tnum">${new Date(r.t).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</small>`:""}</button>`).join("")}${a.rows.length>60?`<small class="muted-s">+ ${a.rows.length-60}</small>`:""}</div>`:""}</section>`; }).join("")}</div>`;
 }
@@ -8840,8 +8907,9 @@ function gOpen(k, id){
 }
 function renderGestao(){
   histRefs(); histDesde(gSince(Math.max((state.gTab||"hoje")==="hoje" && state.gSepV==="transp" ? state.gCarrDays||1 : 1, ["equipe","atividade"].includes(state.gTab) ? state.gDays||1 : 1)));
-  const tab=state.gTab||"hoje", A=gAlerts(), nCrit=A.filter(a=>a.sev==="crit").reduce((t,a)=>t+a.rows.length,0), nWarn=A.filter(a=>a.sev==="warn").reduce((t,a)=>t+a.rows.length,0);
+  const tab=state.gTab||"hoje", A=gAlerts(), nCrit=A.filter(a=>a.sev==="crit").reduce((t,a)=>t+a.rows.length,0), nWarn=eanpRows().length+A.filter(a=>a.sev==="warn").reduce((t,a)=>t+a.rows.length,0);
   if(tab==="hoje" || tab==="alertas") gLoadErrors(false);
+  if(tab==="alertas" && Date.now()-EANP.at>3e4) eanpLoad(true);
   const body = tab==="alertas" ? gAlertas() : tab==="equipe" ? gEquipe() : tab==="atividade" ? gAtividade() : tab==="erros" ? gErros() : gHoje();
   app.innerHTML = topnav() + `<header class="bar"><div class="grow"><h1>Gestão</h1><div class="sub">Visão do gerente: números do dia, conferências automáticas, equipe e tudo o que foi feito</div></div>
     <div class="gupd"><small>Atualizado às ${new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</small></div></header>
@@ -8851,6 +8919,9 @@ function renderGestao(){
   app.querySelectorAll("[data-gtab]").forEach(b=>b.onclick=()=>{ state.gTab=b.dataset.gtab; if(b.dataset.gal) state.gAl=b.dataset.gal; render(); scrollTo(0,0); });
   app.querySelectorAll(".galh[data-gal]").forEach(b=>b.onclick=()=>{ state.gAl = state.gAl===b.dataset.gal ? "" : b.dataset.gal; render(); });
   app.querySelectorAll("[data-gopen]").forEach(b=>b.onclick=()=>{ const [k,...r]=b.dataset.gopen.split(":"); gOpen(k, r.join(":")); });
+  app.querySelectorAll("[data-eanp]").forEach(b=>b.onclick=()=>gOpen("p", b.dataset.eanp));
+  app.querySelectorAll("[data-eanok]").forEach(b=>b.onclick=async()=>{ if(!b.dataset.c){ b.dataset.c="1"; b.textContent="Confirmar"; return; } b.disabled=true;
+    try{ await window.psLib.resolver(b.dataset.eanok); EANP.l=(EANP.l||[]).filter(r=>r.codigo!==b.dataset.eanok); G_AC.t=0; toast(`${b.dataset.eanok} resolvido`); render(); }catch(e){ b.disabled=false; toast("Não salvou · sem conexão"); } });
   // Atividade: texto longo termina em "…"; tocar no texto abre por cima da coluna ao lado (tocar de novo fecha)
   app.querySelectorAll(".gev .gevt").forEach(t=>{ if(t.scrollWidth>t.clientWidth+1) t.classList.add("cut");
     t.onclick=e=>{ const row=t.closest(".gev"); if(!t.classList.contains("cut") && !row.classList.contains("xo")) return; e.stopPropagation(); row.classList.toggle("xo"); }; });
