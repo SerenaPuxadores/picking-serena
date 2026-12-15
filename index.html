@@ -8485,7 +8485,7 @@ function render(){
   if(HV_TK) return renderTk();
   if(RC_TK) return renderRcTk();
   if(SR_PUB){ scanbar.hidden=true; IS_SHOWROOM=true; return renderShowroom(); }
-  if(TV_BLOQ && (tvHash() || state.view==="tv" || myRole()==="painel")) return renderTvBloq();
+  if(TV_BLOQ && !IS_SHOWROOM && (tvHash() || state.view==="tv" || myRole()==="painel")) return renderTvBloq();
   keepAwake(IS_SHOWROOM || state.view==="tv" || (state.sector==="expedicao" && ["pick","tray","tomesa","store","cmout","mesa","trays"].includes(state.view)));
   if(!authReady){ scanbar.hidden=true; return renderLoading(); }
   if(!myRole()){ scanbar.hidden=true; app.classList.remove("picking"); return renderNoAccess(); }
@@ -9389,7 +9389,7 @@ render();
   try{ userCap = window.claude?.use ? await window.claude.use("user") : null; }catch(e){ userCap=null; }
   if(userCap){ const me = await userCap.me(); ME = {id:me.id, name:me.name, isOwner:me.isOwner, avatarUrl:me.avatarUrl}; }
   if(!db){ synced=false; authReady=true; rerender(); return; }
-  if(TV_BLOQ && ME.id && userCap && (await userCap.me()).role==="painel"){ synced=false; USERS[ME.id]={role:"painel",roles:["painel"],active:true}; authReady=true; rerender(); return; } // Painel TV no Windows: não carrega nada
+  if(TV_BLOQ && !IS_SHOWROOM && ME.id && userCap && (await userCap.me()).role==="painel"){ synced=false; USERS[ME.id]={role:"painel",roles:["painel"],active:true}; authReady=true; rerender(); return; } // Painel TV no Windows: não carrega nada
   const soTv = !!(userCap && (await userCap.me()).soTv); // TV: só pedidos, configuração e usuários
   cfgDoc = db.doc("config/picking");
   cfgDoc.onSnapshot(snap=>{ const d=snap.exists?snap.data():null; CONFIG = {requireLoc:false, useTray: d?.useTray ?? true, binStacks: Array.isArray(d?.binStacks) && d.binStacks.length ? d.binStacks : (d?.binStack ? Array(d.binShelves||2).fill(d.binStack) : [6,4]), staleDays: d?.staleDays ?? 7, armazens: Array.isArray(d?.armazens) ? JSON.parse(JSON.stringify(d.armazens)) : []}; rerender(); }, ()=>{ cfgDoc=null; });
