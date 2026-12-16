@@ -6766,7 +6766,9 @@ function finishPick(o){
    1) Na Separação, o separador bipa a DANFE (código de barras = chave da NF) e o pedido abre para separar, como hoje.
    2) Na mesa, o conferente bipa a DANFE nesta tela e confere peça por peça (ou "*quantidade" e depois o produto).
    3) Tudo conferido: o Picking pede a etiqueta de transporte; o Faturamento Serena (no PC da expedição) busca a etiqueta
-      na Magazord e imprime na térmica 10x15. A tela acompanha até a etiqueta sair. */
+      na Magazord e imprime na térmica 10x15. A tela acompanha até a etiqueta sair.
+   4) Com a gravação ligada, o vídeo segue até o pedido ser embalado e lacrado: o bipe da etiqueta de transporte (ou da DANFE, se a
+      etiqueta ainda não saiu) encerra o vídeo. Até esse bipe, este computador não abre outro pedido. */
 const ceState = () => state.ce ||= { oid:null, got:{}, mult:1, nf:null, fim:null, busy:false, last:null, sel:null };
 const ceKey = id => "ps-ce-"+id;
 const ceMz = o => String(o.mzId ?? String(o.id||"").replace(/^MZ-/,""));
@@ -6815,9 +6817,63 @@ async function sepDanfe(v){
   feedback(false); toast(`#${o.num} já foi separado. A conferência é na tela Conferência e-commerce.`);
 }
 
+/* ---- Lacre: pedido conferido neste computador que ainda espera o bipe final (sobrevive a recarregar a página) ---- */
+const CE_LACRE="ps-ce-lacre";
+const ceLacreId = () => { try{ return localStorage.getItem(CE_LACRE)||""; }catch(e){ return state.ceLacre||""; } };
+const ceLacreSet = id => { state.ceLacre=id||""; try{ id ? localStorage.setItem(CE_LACRE,id) : localStorage.removeItem(CE_LACRE); }catch(e){} };
+function ceLacrePed(){ const id=ceLacreId(); if(!id) return null; const o=ORDERS.find(x=>x.id===id);
+  return o && CONFIG.gravaConf && o.confEco?.at && !o.confEco.lacre ? o : null; }
+const ceLacreMsg = o => `Falta lacrar o #${o.num}: bipe a etiqueta de transporte dele para liberar o próximo pedido.`;
+async function ceLacreScan(o, v){
+  const C=ceState(); if(C.busy) return; C.busy=true;
+  const nao=m=>{ feedback(false); render(); setMsg(m,"bad"); };
+  try{
+    setMsg("Conferindo a etiqueta…","info");
+    let st=null; try{ st=await window.psNf.etiqueta(ceMz(o)); }catch(e){ /* sem resposta: vale o que a tela já sabe */ }
+    const f=C.oid===o.id ? C.fim : null, aLib = st ? st.etiqueta==="a_liberar" : !!f?.aLiberar;
+    const ped=st?.etiqueta_pedida_em||f?.pedida, imp=ceImpressa({pedida:ped, impressa:st?.etiqueta_impressa_em||f?.impressa});
+    if(ceChave(v)){
+      let dele = !!C.nf?.nf_chave && C.oid===o.id && C.nf.nf_chave===ceChave(v);
+      if(!dele){ const r=await nfDaDanfe(v); if(r.erro) return nao(r.erro); dele = r.o.id===o.id; }
+      if(!dele) return nao("Esta DANFE é de outro pedido. "+ceLacreMsg(o));
+      const naoSaiu = aLib || !!f?.erro || (!imp && (!ped || Date.now()-Date.parse(ped)>45e3));
+      if(!naoSaiu) return nao(imp ? "A etiqueta deste pedido já foi impressa: cole na caixa e bipe a etiqueta, não a DANFE." : "A etiqueta está saindo na impressora. Espere e bipe a etiqueta. Se ela não sair em 45 segundos, a DANFE será aceita.");
+      return await ceLacreOk(o, "danfe", "");
+    }
+    const V=v.toUpperCase();
+    if(ceItens(o).some(x=>isItem(x,V)) || Object.values(PRODUCTS).some(p=>p.ean===V || p.code===V)) return nao("Isto é o código de um produto. As peças já foram conferidas: bipe a etiqueta de transporte.");
+    const envio=String(st?.etiqueta_det?.envio||"").replace(/\D/g,"");
+    if(envio && !v.replace(/\D/g,"").includes(envio)) return nao(`Este código não é da etiqueta do #${o.num}. Bipe o código do envio ${envio}, do Mercado Livre.`);
+    if(!envio && v.replace(/[^A-Z0-9]/gi,"").length<6) return nao("Código muito curto para ser uma etiqueta de transporte. Bipe o código de barras principal da etiqueta.");
+    await ceLacreOk(o, envio?"etiqueta":"etiqueta_sem_comparar", v);
+  } finally { C.busy=false; }
+}
+async function ceLacreOk(o, por, cod, motivo=""){
+  const P=window.psGrav, C=ceState();
+  if(por!=="gestor" && P && P.G.rec?.oid!==o.id && !(await ceGrava(o))){ feedback(false); render(); return setMsg("A gravação parou: "+(P.G.erro||"sem câmera")+" Depois bipe a etiqueta de novo.","bad"); }
+  const now=Date.now(), x=ORDERS.find(y=>y.id===o.id)||o;
+  const ev={etiqueta:"Pedido lacrado · etiqueta de transporte conferida", etiqueta_sem_comparar:`Pedido lacrado · etiqueta de transporte bipada (${String(cod).slice(0,60)})`, danfe:"Pedido lacrado · DANFE bipada (etiqueta de transporte ainda não tinha saído)", gestor:"Lacre liberado com a senha do gestor: "+motivo}[por];
+  patchOrder(o.id, {confEco:{...x.confEco, lacre:{at:now, by:ME.id||"", por, ...(cod?{cod:String(cod).slice(0,80)}:{}), ...(motivo?{motivo}:{})}}, hist:[...(x.hist||[]), {t:now, by:ME.id||"", ev}]});
+  ceLacreSet(""); if(C.oid===o.id && C.fim) C.fim.lacrado=now; P?.conclui(o.id);
+  feedback(true); render(); setMsg(`#${o.num} lacrado. Bipe a DANFE do próximo pedido.`,"good");
+}
+/* etiqueta que não lê, câmera com defeito, pedido que não vai seguir: só o gestor destrava */
+function ceLacreLib(o){
+  if(document.querySelector(".modal")) return; const ov=document.createElement("div"); ov.className="modal"; scanbar.hidden=true;
+  ov.innerHTML=`<div class="mbox" role="dialog" aria-modal="true" aria-label="Liberação do gestor"><h2>Liberar sem bipar a etiqueta</h2><p>O vídeo do <b>#${esc(o.num)}</b> termina agora e o próximo pedido é liberado. O motivo fica no histórico do pedido.</p>
+    <input class="tin" id="clMot" maxlength="200" placeholder="Motivo" autocomplete="off" style="width:100%;box-sizing:border-box"><input class="tin" id="clPw" type="password" placeholder="Senha do gestor" autocomplete="off" style="width:100%;box-sizing:border-box;margin-top:10px">
+    <div class="merr" id="clErr"></div><div class="mact"><button class="btn ghost" id="clNo">Voltar</button><button class="btn primary" id="clGo">Liberar</button></div></div>`;
+  document.body.appendChild(ov); const q=s=>ov.querySelector(s), mo=q("#clMot"), pw=q("#clPw"), go=q("#clGo"), err=q("#clErr"); mo.focus();
+  q("#clNo").onclick=()=>{ ov.remove(); render(); };
+  const envia=async()=>{ const m=mo.value.trim(); if(m.length<3){ err.textContent="Escreva o motivo."; mo.focus(); return; } if(!pw.value){ err.textContent="Digite a senha do gestor."; pw.focus(); return; }
+    go.disabled=true; err.textContent=""; try{ const r=await window.psLib.check(pw.value); if(!r?.ok){ err.textContent=r?.error||"Senha incorreta."; pw.value=""; pw.focus(); go.disabled=false; return; } ov.remove(); await ceLacreOk(o,"gestor","",m); }
+    catch(e){ err.textContent="Sem conexão. Tente de novo."; go.disabled=false; } };
+  go.onclick=envia; mo.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); pw.focus(); } }; pw.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); envia(); } };
+}
 async function scanConfEco(raw){
   const C=ceState(), v=String(raw||"").trim().replace(/\s+/g,"");
   if(!v) return;
+  const lac=ceLacrePed(); if(lac) return ceLacreScan(lac, v);
   if(ceChave(v)) return ceDanfe(v);
   const m=v.match(/^\*(\d{1,4})$/);
   if(m){ C.mult=Math.max(1,+m[1]); render(); feedback(true); return setMsg(`Quantidade ${C.mult}: agora bipe o produto`,"info"); }
@@ -6842,7 +6898,7 @@ async function ceDanfe(v){
   ceOpen(r.o, r.nf);
 }
 function ceOpen(o, nf){
-  const C=ceState();
+  const C=ceState(), lac=ceLacrePed(); if(lac && lac.id!==o.id){ feedback(false); return setMsg(ceLacreMsg(lac),"bad"); }
   if(o.status==="aguardando" || o.status==="separando"){ feedback(false); return setMsg(`#${o.num} ainda não foi separado (${o.status==="separando"?"em separação":"na fila"}). Separe antes de conferir.`,"bad"); }
   const atual=ORDERS.find(x=>x.id===C.oid);
   if(atual && atual.id!==o.id && !C.fim && Object.values(C.got).some(n=>n>0)) toast(`Conferência do #${atual.num} guardada; dá para voltar nela bipando a DANFE de novo`);
@@ -6855,7 +6911,7 @@ function ceOpen(o, nf){
   if(CONFIG.gravaConf && !C.fim) ceGrava(o).then(ok=>{ if(C.oid!==o.id) return; if(!ok){ feedback(false); setMsg("Conferência bloqueada: "+(window.psGrav?.G.erro||"sem câmera"),"bad"); } render(); });
   ceFotos(o);
   if(C.fim) cePoll();
-  if(C.fim?.ja && window.psNf?.etiqueta) ceAskEtiqueta(o);
+  if(C.fim?.ja && window.psNf?.etiqueta && !ceLacrePed()) ceAskEtiqueta(o);
 }
 /* DANFE de pedido JÁ conferido: pergunta se imprime a etiqueta de transporte. Sim: confere no Faturamento Serena se a etiqueta
    está liberada; liberada -> pede a impressão; ainda não liberada pelo Mercado Livre -> mostra quando ela deve ser liberada. */
@@ -6888,11 +6944,11 @@ function cePoll(){
     const o=ORDERS.find(x=>x.id===C.oid);
     if(!o || !C.fim || state.sector!=="conferencia" || Date.now()-t0 > 4*60e3){ clearInterval(ceTimer); return; }
     const antes=ceImpressa(C.fim); await ceInfo(o);
-    if(!antes && ceImpressa(C.fim)){ clearInterval(ceTimer); feedback(true); setMsg(`Etiqueta do #${o.num} impressa. Bipe a DANFE do próximo pedido.`,"good"); }
+    if(!antes && ceImpressa(C.fim)){ clearInterval(ceTimer); feedback(true); setMsg(ceLacrePed() ? `Etiqueta do #${o.num} impressa. Embale, lacre, cole e bipe a etiqueta.` : `Etiqueta do #${o.num} impressa. Bipe a DANFE do próximo pedido.`,"good"); }
   }, 3000);
 }
 /* ---- Gravação da conferência (js/gravacao.js): começa ao abrir o pedido pela DANFE, termina ao concluir ---- */
-const ceGrava = o => window.psGrav ? window.psGrav.inicia(o) : Promise.resolve(false);
+const ceGrava = async o => { const ok = window.psGrav ? await window.psGrav.inicia(o) : false; if(ok && ceLacreId()===o.id) window.psGrav.lacre(o.id); return ok; };
 const cgVideo = document.createElement("video"); cgVideo.muted=true; cgVideo.autoplay=true; cgVideo.playsInline=true;
 let cgTent=false;
 function cgTxt(){ const G=window.psGrav.G, r=G.rec;
@@ -6910,8 +6966,10 @@ function ceGravLiga(){
   const b=document.getElementById("cgCfg"); if(b) b.onclick=ceGravCfg;
   const P=window.psGrav; if(!CONFIG.gravaConf || !P?.suporta) return; const G=P.G;
   const el=document.querySelector("#ceGrav .cgv"); if(el && G.stream){ if(cgVideo.srcObject!==G.stream) cgVideo.srcObject=G.stream; el.append(cgVideo); cgVideo.play().catch(()=>{}); }
-  const on=document.getElementById("cgOn"); if(on) on.onclick=async()=>{ on.disabled=true; const ok=await P.abre(true), C=ceState(), o=ORDERS.find(x=>x.id===C.oid); if(ok && o && !C.fim) await ceGrava(o); render(); if(ok) setMsg(o&&!C.fim?"Câmera gravando. Bipe as peças.":"Câmera pronta. Bipe a DANFE do pedido.","good"); };
-  if(!G.stream && !G.abrindo && !G.erro && !cgTent){ cgTent=true; P.abre(false).finally(()=>{ cgTent=false; if(state.sector!=="conferencia") P.solta(); }); }
+  const on=document.getElementById("cgOn"); if(on) on.onclick=async()=>{ on.disabled=true; const ok=await P.abre(true), C=ceState(), o=ORDERS.find(x=>x.id===C.oid); if(ok && o && (!C.fim || ceLacrePed())) await ceGrava(o); render(); if(ok) setMsg(ceLacrePed()?"Câmera gravando. Lacre e bipe a etiqueta de transporte.":o&&!C.fim?"Câmera gravando. Bipe as peças.":"Câmera pronta. Bipe a DANFE do pedido.","good"); };
+  const lac=ceLacrePed(); // voltou para a tela (ou recarregou) com um pedido por lacrar: grava o resto da embalagem
+  if(lac && !G.rec && !G.abrindo && !G.erro && !cgTent){ cgTent=true; ceGrava(lac).finally(()=>{ cgTent=false; if(state.sector!=="conferencia") P.sai(); else render(); }); }
+  else if(!G.stream && !G.abrindo && !G.erro && !cgTent){ cgTent=true; P.abre(false).finally(()=>{ cgTent=false; if(state.sector!=="conferencia") P.solta(); }); }
 }
 if(window.psGrav){
   window.psGrav.onMuda=()=>{ if(state.sector==="conferencia" && !document.querySelector(".modal")) render(); };
@@ -6951,12 +7009,13 @@ async function ceFinish(o){
   const C=ceState(), now=Date.now();
   patchOrder(o.id, {confEco:{at:now, by:ME.id||"", got:{...C.got}}, hist:[...(o.hist||[]), {t:now, by:ME.id||"", ev:"Conferência e-commerce concluída (tela do computador); etiqueta de transporte pedida"}]});
   try{ localStorage.removeItem(ceKey(o.id)); }catch(e){}
-  C.fim={at:now, pedida:null, impressa:null, erro:""}; window.psGrav?.conclui(o.id);
-  render(); setMsg("Conferência concluída! Pedindo a etiqueta de transporte…","good");
-  try{ const r=await window.psNf.pedirEtiqueta(ceMz(o), false); C.fim.pedida=r?.etiqueta_pedida_em||new Date().toISOString(); }
-  catch(e){ C.fim.erro=e.message||String(e); feedback(false); }
-  if(!C.fim.erro && window.psNf.etiqueta){ try{ const st=await window.psNf.etiqueta(ceMz(o)); if(st?.etiqueta==="a_liberar") C.fim.aLiberar=ceLibera(st); }catch(e){} }
-  render(); if(!C.fim.erro && !C.fim.aLiberar) cePoll();
+  C.fim={at:now, pedida:null, impressa:null, erro:""}; if(CONFIG.gravaConf){ ceLacreSet(o.id); window.psGrav?.lacre(o.id); }
+  render(); setMsg(CONFIG.gravaConf ? "Peças conferidas! Continua gravando: embale, lacre e bipe a etiqueta de transporte." : "Conferência concluída! Pedindo a etiqueta de transporte…","good");
+  const f=C.fim; // o próximo pedido pode abrir enquanto a etiqueta é pedida
+  try{ const r=await window.psNf.pedirEtiqueta(ceMz(o), false); f.pedida=r?.etiqueta_pedida_em||new Date().toISOString(); }
+  catch(e){ f.erro=e.message||String(e); feedback(false); }
+  if(!f.erro && window.psNf.etiqueta){ try{ const st=await window.psNf.etiqueta(ceMz(o)); if(st?.etiqueta==="a_liberar") f.aLiberar=ceLibera(st); }catch(e){} }
+  if(C.fim!==f) return; render(); if((f.aLiberar || f.erro) && ceLacrePed()) setMsg("Continua gravando: embale, lacre e bipe a DANFE deste pedido.", f.erro?"bad":"good"); if(!f.erro && !f.aLiberar) cePoll();
 }
 async function ceReimprimir(){
   const C=ceState(), o=ORDERS.find(x=>x.id===C.oid); if(!o || !C.fim) return;
@@ -6965,8 +7024,18 @@ async function ceReimprimir(){
     toast("Etiqueta pedida de novo"); render(); cePoll(); }
   catch(e){ toast("Não consegui pedir a etiqueta: "+(e.message||e)); }
 }
+function ceLacreHTML(o, f, imp, lento){
+  const danfe = f.aLiberar && !imp, t = f.erro ? `<b>A etiqueta não foi pedida:</b> ${esc(f.erro)}`
+    : danfe ? `O Mercado Livre ainda não liberou a etiqueta${f.aLiberar.quando?`: ${esc(f.aLiberar.quando)}`:""}. Depois de lacrar, guarde a caixa separada; quando a etiqueta for liberada, bipe a DANFE de novo para imprimir.`
+    : imp ? `Etiqueta impressa às ${ceHora(f.impressa)}.` : lento ? `A etiqueta ainda não saiu. Confira o programa <b>Faturamento Serena</b> e a impressora 10x15. Se não sair, lacre e bipe a DANFE.` : "A etiqueta está saindo na impressora…";
+  const usaDanfe = danfe || f.erro || lento;
+  return `<div class="cefim wait"><h3>${usaDanfe ? "Embale, lacre e bipe a DANFE deste pedido" : "Embale, lacre e bipe a etiqueta de transporte"}</h3><div>${t}</div>
+    <div>O vídeo continua até esse bipe. O próximo pedido só abre depois dele.</div><small class="muted-s">Peças conferidas às ${ceHora(f.at)}</small>
+    <div class="acts">${f.erro||imp||lento?`<button class="btn" id="ceReimp">${imp?"Reimprimir etiqueta":"Pedir a etiqueta de novo"}</button>`:""}${window.psLib?`<button class="btn ghost" id="ceLacLib">🔓 Liberar com senha</button>`:""}</div></div>`;
+}
 function ceFimHTML(o, C){
   const f=C.fim, imp=ceImpressa(f), lento = f.pedida && !imp && Date.now()-Date.parse(f.pedida) > 45e3;
+  if(ceLacrePed()?.id===o.id) return ceLacreHTML(o, f, imp, lento);
   if(f.aLiberar && !imp) return `<div class="cefim wait"><h3>Etiqueta ainda não liberada pelo Mercado Livre</h3>
     <div>${f.aLiberar.quando ? `<b>${esc(f.aLiberar.quando.charAt(0).toUpperCase()+f.aLiberar.quando.slice(1))}</b>.<br>` : ""}Guarde a caixa separada. Quando a etiqueta for liberada, bipe a DANFE de novo para imprimir.</div>
     <small class="muted-s">Conferido às ${ceHora(f.at)}</small>
@@ -6984,7 +7053,10 @@ const ceFoco = (lst, C) => lst.find(x=>x.i===C.sel) || lst.find(x=>x.i===C.last)
 const ceSeparar = () => ORDERS.filter(o=>isEco(o) && nfReadyForPicking(o) && (o.status==="aguardando" || o.status==="separando")).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
 function ceFotoBig(x){ const u=ceImgUrl(x.code); return u ? `<img src="${esc(u)}" alt="${esc(x.name)}" onerror="this.outerHTML='<span class=&quot;vz&quot;>sem foto</span>'">` : `<span class="vz">sem foto</span>`; }
 function renderConfEco(){
-  const C=ceState(), o=ORDERS.find(x=>x.id===C.oid), fila=ceFila(), feitos=ceFeitos(), sep=ceSeparar();
+  const C=ceState(), lac=ceLacrePed();
+  if(lac && C.oid!==lac.id){ C.oid=lac.id; C.nf=null; C.mult=1; C.last=null; C.sel=null; C.got={...(lac.confEco.got||{})}; C.fim={at:lac.confEco.at, pedida:null, impressa:null, erro:""}; // página recarregada antes do bipe final
+    setTimeout(async()=>{ if(C.oid!==lac.id || !C.fim) return; setMsg(ceLacreMsg(lac),"info"); await ceInfo(lac); try{ const st=await window.psNf.etiqueta(ceMz(lac)); if(st?.etiqueta==="a_liberar" && C.fim) C.fim.aLiberar=ceLibera(st); }catch(e){} ceFotos(lac); if(state.sector==="conferencia"){ render(); cePoll(); } },0); }
+  const o=ORDERS.find(x=>x.id===C.oid), fila=ceFila(), feitos=ceFeitos(), sep=ceSeparar();
   let fold="";
   if(!o){
     fold = `<div class="cebig">${ICON_SCAN}<h2>Bipe a DANFE simplificada do pedido</h2><p>O código de barras da DANFE abre o pedido. Depois bipe as peças: cada bipe conta 1 peça, ou digite *quantidade e bipe o produto.</p></div>`;
@@ -7037,6 +7109,7 @@ function renderConfEco(){
   const zer=document.getElementById("ceZerar"); if(zer) zer.onclick=()=>{ if(!zer.dataset.c){ zer.dataset.c="1"; zer.textContent="Confirmar: zerar"; zer.classList.add("danger"); return; } C.got={}; C.last=null; C.sel=null; if(o) ceSave(o); render(); setMsg("Conferência zerada. Bipe as peças de novo.","info"); };
   app.querySelectorAll("[data-vv]").forEach(b=>b.onclick=()=>ceVerVideo(b.dataset.vv));
   const rei=document.getElementById("ceReimp"); if(rei) rei.onclick=ceReimprimir;
+  const lib=document.getElementById("ceLacLib"); if(lib && lac) lib.onclick=()=>ceLacreLib(lac);
   const prox=document.getElementById("ceProx"); if(prox) prox.onclick=()=>{ clearInterval(ceTimer); C.oid=null; C.fim=null; render(); setMsg("Bipe a DANFE do próximo pedido","info"); };
   ceGravLiga();
   if(!o && !document.querySelector(".modal")) setMsg("Bipe a DANFE simplificada do pedido","info");

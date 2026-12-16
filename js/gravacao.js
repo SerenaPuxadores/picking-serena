@@ -2,7 +2,7 @@
    - Enquanto grava, cada 2 s de vídeo fica guardado no navegador (IndexedDB). Se a página fechar ou o PC cair, o vídeo é recuperado na próxima abertura.
    - O vídeo local só é apagado depois de conferido na pasta do Drive (e com mais de 7 dias). Na pasta do Drive fica 45 dias. */
 (() => {
-  const DIAS_LOCAL = 7, DIAS_DRIVE = 45, HORA_BK = 19, PARADO = 10*60e3, MAX_PEND = 5;
+  const DIAS_LOCAL = 7, DIAS_DRIVE = 45, HORA_BK = 19, PARADO = 10*60e3, PARADO_LACRE = 30*60e3, MAX_PEND = 5;
   const DIA = /^\d{4}-\d\d-\d\d$/, NOME = /^\d+_\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d.*\.(mp4|webm)$/;
   const suporta = !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder && window.indexedDB && window.showDirectoryPicker);
   const p2 = n => String(n).padStart(2,"0");
@@ -79,6 +79,8 @@
   const para = motivo => emFila(()=>encerra(motivo));
   /* conferência concluída: mais 2 s para aparecer a última peça. Se a próxima DANFE vier antes, corta na hora */
   function conclui(oid){ const r=G.rec; if(!r || r.oid!==oid) return; r.fim="concluida"; r.tm=setTimeout(()=>{ if(G.rec===r) para("concluida"); },2000); }
+  /* peças conferidas: continua gravando até o pedido ser embalado e lacrado (bipe da etiqueta de transporte) */
+  function lacre(oid){ const r=G.rec; if(!r || r.oid!==oid || r.fim) return; r.lacre=true; r.ult=Date.now(); }
   const limpa = id => Promise.all([tx("partes","readwrite",s=>s.delete(faixa(id))), tx("recs","readwrite",s=>s.delete(id))]);
 
   /* ---- salvar na pasta do computador ---- */
@@ -128,13 +130,14 @@
   }
 
   setInterval(()=>{ const r=G.rec, t=Date.now();
-    if(r && !r.fim && t-r.ult>PARADO) para("parada"); // ninguém bipa há 10 min: fecha este vídeo; o próximo bipe começa outro
+    if(r && r.lacre && !r.fim && t-r.ult>PARADO_LACRE){ falha("A gravação parou: 30 minutos sem bipar a etiqueta. Toque em Ativar câmera."); para("parada no lacre"); }
+    else if(r && !r.lacre && !r.fim && t-r.ult>PARADO) para("parada"); // ninguém bipa há 10 min: fecha este vídeo; o próximo bipe começa outro
     else if(r && !r.fim && t-r.dado>30e3){ G.stream?.getTracks().forEach(x=>x.stop()); caiu(); } // câmera travada: não chega imagem
   }, 3000);
   setInterval(()=>{ if(!suporta) return; if(G.dono && G.pend && !G.rec) recupera(); backup(false).catch(()=>{}); }, 60e3);
   if(suporta) setTimeout(()=>backup(false).catch(()=>{}), 20e3);
 
-  const api = window.psGrav = { G, suporta, abre, inicia, para, conclui, backup, onMuda:null, onSalvo:null,
+  const api = window.psGrav = { G, suporta, abre, inicia, para, conclui, lacre, backup, onMuda:null, onSalvo:null,
     carrega,
     solta(){ if(!G.rec && G.stream){ G.stream.getTracks().forEach(t=>{ t.onended=null; t.stop(); }); G.stream=null; } }, // saiu da tela: desliga a câmera
     async sai(){ await para("saiu da tela"); api.solta(); avisa(); },
