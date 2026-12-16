@@ -19,10 +19,15 @@ const local = (t: number) => new Date(t - 3 * H); // ler com getUTC*
 const corteDe = (t: number) => { const d = local(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 19, 30); };
 function corteAnterior(t: number) { let c = corteDe(t) - DIA; while ([0, 6].includes(local(c).getUTCDay())) c -= DIA; return c; }
 const fmt = (t: number, o: Intl.DateTimeFormatOptions) => new Date(t).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", ...o }).replace(",", "");
-const dmh = (t: number) => fmt(t, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
 // ---------- encomendas decididas no período ----------
-type Linha = { num: string; cliente: string; vendedor: string; canal: string; code: string; nome: string; marca: string; forn: string; qtd: number; quando: number; ajuste: boolean };
+type Linha = { num: string; cliente: string; vendedor: string; canal: string; code: string; nome: string; item: string; marca: string; forn: string; qtd: number; quando: number; ajuste: boolean };
+const SIGLAS: Record<string, string> = { TORR: "TORRALBA" };
+function separarNome(nome: string) { // "ZEN - PUX. PAIO 48MM - NIQUEL" -> ZEN + PAIO 48MM - NIQUEL
+  const m = nome.trim().match(/^([A-Za-zÀ-ÿ]+)\s*-\s*(.+)$/);
+  const sigla = m ? m[1].toUpperCase() : "";
+  return { marca: SIGLAS[sigla] || sigla, item: (m ? m[2] : nome).replace(/^PUX(?:ADOR)?\b\.?\s*/i, "").trim().toUpperCase() };
+}
 function linhasDe(orders: any[], P: Record<string, any>, de: number, ate: number): Linha[] {
   const out: Linha[] = [];
   const dentro = (t: number) => t > de && t <= ate;
@@ -37,12 +42,12 @@ function linhasDe(orders: any[], P: Record<string, any>, de: number, ate: number
     for (const it of o.items || []) {
       const qtd = (+it.qtyEnc || 0) - (+it.qtyDec || 0);
       if (qtd <= 0 || it.compra?.st === "chegou") continue;
-      const nome = String(it.name || ""), marca = nome.includes(" - ") ? nome.split(" - ")[0].trim() : "";
+      const nome = String(it.name || ""), { marca, item } = separarNome(nome);
       const forn = [...new Set((it.compra?.links || []).map((l: any) => P[l.pid]?.forn).filter(Boolean))].join(" / ");
-      out.push({ num: String(o.num || r.id), cliente: o.client || "", vendedor: o.seller || "", canal: o.canal === "ecommerce" ? "E-commerce" : "Venda Consultiva", code: String(it.code || ""), nome, marca, forn, qtd, quando, ajuste: quando !== dec });
+      out.push({ num: String(o.num || r.id), cliente: o.client || "", vendedor: o.seller || "", canal: o.canal === "ecommerce" ? "E-commerce" : "Venda Consultiva", code: String(it.code || ""), nome, item, marca, forn, qtd, quando, ajuste: quando !== dec });
     }
   }
-  return out.sort((a, b) => (a.forn || a.marca).localeCompare(b.forn || b.marca, "pt-BR") || a.quando - b.quando);
+  return out.sort((a, b) => a.marca.localeCompare(b.marca, "pt-BR") || a.quando - b.quando);
 }
 async function buscar(de: number, ate: number) {
   const orders: any[] = [];
@@ -61,20 +66,17 @@ async function buscar(de: number, ate: number) {
   return linhasDe(orders, P, de, ate);
 }
 const resumo = (L: Linha[]) => ({ pvs: new Set(L.map((l) => l.num)).size, itens: L.length, pecas: L.reduce((t, l) => t + l.qtd, 0) });
-const pl = (n: number, s: string, p: string) => `${n} ${n === 1 ? s : p}`;
 
-const MAX = 60;
-function montarTexto(L: Linha[], de: number, ate: number) {
-  const r = resumo(L), t = [`*Encomendas do dia · ${fmt(ate, { day: "2-digit", month: "2-digit", year: "numeric" })}*`, `Decididas por Compras de ${dmh(de)} a ${dmh(ate)}`, `${pl(r.pvs, "pré-venda", "pré-vendas")} · ${pl(r.itens, "item", "itens")} · ${pl(r.pecas, "peça", "peças")}`];
-  let g: string | null = null;
-  for (const l of L.slice(0, MAX)) {
-    const k = l.forn || l.marca || "Sem marca";
-    if (k !== g) { t.push("", `*${k}*`); g = k; }
-    const nome = l.marca ? l.nome.slice(l.nome.indexOf(" - ") + 3) : l.nome;
-    t.push(`• ${l.qtd} pç · ${nome}${l.code ? ` (${l.code})` : ""}`, `   #${l.num} · ${l.cliente}${l.ajuste ? " · ajuste" : ""}`);
+// uma mensagem por marca, no modelo de Compras: "*ENCOMENDAS ZEN 14/12*" e um item por linha, sem cliente nem pré-venda
+function montarTextos(L: Linha[], ate: number) {
+  const G = new Map<string, string[]>();
+  for (const l of L) {
+    const k = l.marca || "OUTROS";
+    if (!G.has(k)) G.set(k, []);
+    G.get(k)!.push(`* ${l.item} - ${l.qtd} ${l.qtd === 1 ? "pç" : "pçs"}${l.ajuste ? " (ajuste)" : ""}`);
   }
-  if (L.length > MAX) t.push("", `E mais ${L.length - MAX} na planilha.`);
-  return t.join("\n");
+  const dia = fmt(ate, { day: "2-digit", month: "2-digit" });
+  return [...G].map(([marca, itens]) => ({ marca, texto: `*ENCOMENDAS ${marca} ${dia}*\n\n${itens.join("\n")}` }));
 }
 function planilha(L: Linha[]) {
   const ws = XLSX.utils.json_to_sheet(L.map((l) => ({ "Pré-venda": l.num, "Cliente": l.cliente, "Vendedor": l.vendedor, "Canal": l.canal, "Código": l.code, "Item": l.nome, "Marca": l.marca, "Qtd encomenda": l.qtd, "Fornecedor": l.forn, "Decidida em": fmt(l.quando, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }), "Obs.": l.ajuste ? "Ajuste" : "" })));
@@ -109,10 +111,15 @@ async function problema(x: Ctx): Promise<string | null> {
   catch (e) { return String((e as Error).message || e); }
 }
 const gravar = (id: number, p: Record<string, unknown>) => sb.from("wa_relatorio_envios").update({ ...p, updated_at: new Date().toISOString() }).eq("id", id);
-async function mandar(x: Ctx, id: number, L: Linha[], de: number, ate: number, textoOk: boolean) {
+async function mandar(x: Ctx, id: number, L: Linha[], ate: number, feitas: string[]) {
   try {
     const p = await problema(x); if (p) throw new Error(p);
-    if (!textoOk) { await evo(x, "message/sendText", { number: x.numero, text: (x.teste ? "🤖 " : "") + montarTexto(L, de, ate) }); await gravar(id, { texto_ok: true }); }
+    const ok = [...feitas]; // numa nova tentativa, não repete as marcas que já saíram
+    for (const t of montarTextos(L, ate)) {
+      if (ok.includes(t.marca)) continue;
+      await evo(x, "message/sendText", { number: x.numero, text: t.texto });
+      ok.push(t.marca); await gravar(id, { marcas_ok: ok });
+    }
     await evo(x, "message/sendMedia", { number: x.numero, mediatype: "document", mimetype: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName: `encomendas-do-dia-${local(ate).toISOString().slice(0, 10)}.xlsx`, media: planilha(L) });
     await gravar(id, { status: "enviado", erro: null });
     return null;
@@ -124,7 +131,7 @@ async function manual(x: Ctx, de: number, ate: number, por: string | null, porNo
   if (!L.length) return { error: "Nenhuma encomenda decidida no período.", st: 400 };
   const { data, error } = await sb.from("wa_relatorio_envios").insert({ tipo: "manual", de: new Date(de).toISOString(), ate: new Date(ate).toISOString(), destino: x.nome, teste: x.teste, ...resumo(L), por, por_nome: porNome }).select("id").single();
   if (error) throw new Error(error.message);
-  const erro = await mandar(x, data.id, L, de, ate, false);
+  const erro = await mandar(x, data.id, L, ate, []);
   return erro ? { error: erro, st: 502 } : { ok: true, destino: x.nome, ...resumo(L) };
 }
 
@@ -152,7 +159,7 @@ async function auto() {
     id = data.id;
   }
   if (!L.length) return { ok: true, nada: "sem encomendas" };
-  const erro = await mandar(x, id, L, de, ate, !!ja?.texto_ok);
+  const erro = await mandar(x, id, L, ate, ja?.marcas_ok || []);
   return erro ? { ok: false, erro } : { ok: true, ...resumo(L) };
 }
 
@@ -180,7 +187,7 @@ Deno.serve(async (req) => {
     const x = await contexto();
     if (b.action === "previa") {
       const [L, erro, h] = await Promise.all([buscar(de, agora), problema(x), sb.from("wa_relatorio_envios").select("tipo,status,destino,teste,pvs,itens,pecas,erro,por_nome,ate,created_at,updated_at").order("created_at", { ascending: false }).limit(5)]);
-      return json({ de, ate: agora, ...resumo(L), texto: L.length ? montarTexto(L, de, agora) : "", destino: x.nome, numero: x.numero, teste: x.teste, ativo: x.ativo, problema: erro, envios: h.data || [] });
+      return json({ de, ate: agora, ...resumo(L), textos: montarTextos(L, agora).map((t) => t.texto), destino: x.nome, numero: x.numero, teste: x.teste, ativo: x.ativo, problema: erro, envios: h.data || [] });
     }
     if (b.action === "enviar") {
       // o destino mostrado na tela é o que vale: se mudou enquanto a janela estava aberta, pede para conferir

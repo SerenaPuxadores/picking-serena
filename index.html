@@ -551,7 +551,7 @@ html.tvmode body{background:var(--bg)}
 .mbox textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--bg,transparent);color:var(--ink);padding:10px;font:inherit;font-size:15px;resize:vertical}
 .wrbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;position:relative}.wrbtn .waic{width:20px;height:20px;flex:none}
 .wrto{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 10px}.wrto .waic{width:28px;height:28px;flex:none}.wrto div{display:flex;flex-direction:column;font-size:15px}.wrto span{color:var(--muted);font-size:13px}
-.wrprev{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:14px;line-height:1.45;max-height:38vh;overflow:auto}
+.wrprev{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:14px;line-height:1.45}.wrprevs{max-height:38vh;overflow:auto;display:flex;flex-direction:column;gap:8px}.wrprevs .wrprev{flex:none}
 .wrhist{font-size:13px;color:var(--muted);margin:0 0 10px}.wrhist summary{cursor:pointer;padding:6px 0}.wrhist ul{margin:0;padding-left:18px}.wrhist li{margin:4px 0}
 .mbox .merr{color:var(--bad);font-size:13px;min-height:18px;margin-top:4px}
 .mbox.xwide{width:min(860px,100%);max-height:92vh;overflow:auto}
@@ -2849,7 +2849,7 @@ function openWaRel(){
     const ok=p.itens>0 && !p.problema;
     box(`<p>Encomendas decididas por Compras de <b>${waWhen(p.de)}</b> até agora. O envio automático ${p.ativo?"continua saindo às 16:30, de segunda a sexta":"está desligado"}.</p>
       <div class="wrto">${waIcon("md")}<div><b>${esc(p.destino||"Sem destino")}</b><span class="mono">${esc(p.numero||"")}</span></div></div>
-      ${p.itens?`<p class="relsum"><b>${p.pvs}</b> pré-venda${p.pvs===1?"":"s"} · <b>${p.itens}</b> ite${p.itens===1?"m":"ns"} · <b>${p.pecas}</b> pç · texto e planilha Excel</p><div class="wrprev" tabindex="0" aria-label="Prévia da mensagem">${esc(p.texto).replace(/\*([^*\n]+)\*/g,"<b>$1</b>")}</div>`:`<div class="empty">Nenhuma encomenda decidida nesse período.</div>`}
+      ${p.itens?`<p class="relsum"><b>${p.pvs}</b> pré-venda${p.pvs===1?"":"s"} · <b>${p.itens}</b> ite${p.itens===1?"m":"ns"} · <b>${p.pecas}</b> pç · ${p.textos.length} mensage${p.textos.length===1?"m":"ns"} (uma por marca) e a planilha Excel</p><div class="wrprevs" tabindex="0" aria-label="Prévia das mensagens">${p.textos.map(t=>`<div class="wrprev">${esc(t).replace(/^\*([^*\n]+)\*$/m,"<b>$1</b>").replace(/^\* /gm,"• ")}</div>`).join("")}</div>`:`<div class="empty">Nenhuma encomenda decidida nesse período.</div>`}
       <div class="merr" id="wrErr" role="alert">${esc(p.problema||"")}</div>
       ${p.envios.length?`<details class="wrhist"><summary>Últimos envios</summary><ul>${p.envios.map(e=>`<li><b>${ST[e.status]||esc(e.status)}</b> · ${waWhen(e.updated_at)} · ${e.tipo==="auto"?"automático":esc(e.por_nome||"manual")} · ${esc(e.destino||"")}${e.itens?` · ${e.itens} ite${e.itens===1?"m":"ns"}`:""}${e.erro?`<br><small>${esc(e.erro)}</small>`:""}</li>`).join("")}</ul></details>`:""}
       <div class="mact"><button class="btn ghost" id="wrNo">Cancelar</button><button class="btn primary" id="wrOk" ${ok?"":"disabled"}>Enviar agora</button></div>`);

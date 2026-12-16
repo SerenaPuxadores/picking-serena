@@ -19,7 +19,7 @@ create table if not exists public.wa_relatorio_envios (
   destino text,
   teste boolean not null default true,
   pvs int, itens int, pecas int,
-  texto_ok boolean not null default false,          -- o texto já saiu: a nova tentativa manda só a planilha
+  marcas_ok text[] not null default '{}',           -- marcas cuja mensagem já saiu: a nova tentativa não repete
   tentativas int not null default 1,
   erro text,
   por uuid,
