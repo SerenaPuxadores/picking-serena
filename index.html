@@ -1921,10 +1921,11 @@ document.addEventListener("click", e => {
   if(t){ const y = t.getBoundingClientRect().top; if(y < 0 || y > innerHeight*0.6) t.scrollIntoView({block:"start"}); }
 });
 const state = { canal:(()=>{ try{ return localStorage.getItem("ps-canal")||"consultiva"; }catch(e){ return "consultiva"; } })(), sector:null, view:"orders", oid:null, idx:0, phase:"loc", count:0, draft:null, draftErr:"", parsing:false, etab:"enderecos", rua:1, lado:"A", selLoc:null, mesaLast:null };
-/* Separação (fila e coleta) só no celular ou coletor. No computador continuam Separados, Colmeias, a mesa do conferente e as outras telas */
+/* Separação (fila e coleta) só no celular ou coletor; no computador, só o Administrador. Os demais níveis continuam com Separados, Colmeias, a mesa do conferente e as outras telas */
 const NO_PC = (()=>{ try{ return matchMedia("(hover:hover) and (pointer:fine)").matches && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent); }catch(e){ return false; } })();
+const sepPcOff = () => NO_PC && !hasRole("admin");
 const SEP_PC_OFF = ["pick","tray","tomesa","done","adjust"];
-const sepBloq = () => NO_PC && state.sector==="expedicao" && (SEP_PC_OFF.includes(state.view) || (state.view==="orders" && (state.sepTab||"fila")==="fila"));
+const sepBloq = () => sepPcOff() && state.sector==="expedicao" && (SEP_PC_OFF.includes(state.view) || (state.view==="orders" && (state.sepTab||"fila")==="fila"));
 function renderSepBloq(){
   scanbar.hidden=true; app.classList.remove("picking"); app.classList.add("wide");
   app.innerHTML = topnav() + `<div class="empty" style="margin:10vh auto 0;max-width:520px;text-align:center"><h2 style="margin:0 0 10px">Separação só no celular ou coletor</h2>
@@ -1989,7 +1990,7 @@ function topnav(){
     <div class="navshade ${state.navOpen?"open":""}" id="navShade"></div>
     <div class="navdrawer ${state.navOpen?"open":""}" id="navDrawer"><div class="dhead">Menu</div>
     <div class="seg mainnav" role="group">${allowedSectors().flatMap(k=> k==="expedicao"
-      ? [["fila","Separação"],["historico","Separados"]].filter(([t])=>t!=="fila" || !NO_PC || (can("mesa") && !can("coleta"))).map(([t,n])=>`<button data-sec="expedicao" data-tab="${t}" aria-pressed="${state.sector==="expedicao" && (state.sepTab||"fila")===t}">${n}</button>`)
+      ? [["fila","Separação"],["historico","Separados"]].filter(([t])=>t!=="fila" || !sepPcOff() || (can("mesa") && !can("coleta"))).map(([t,n])=>`<button data-sec="expedicao" data-tab="${t}" aria-pressed="${state.sector==="expedicao" && (state.sepTab||"fila")===t}">${n}</button>`)
       : [`<button data-sec="${k}" aria-pressed="${state.sector===k}">${names[k]}${k==="gestao" && gAlertCount().n ? ` <span class="gbadge s-${gAlertCount().c?"crit":"warn"}">${gAlertCount().n}</span>`:""}</button>`]).join("")}</div>
     ${userChip()}</div>
   </nav>${state.viewAs?`<div class="viewas"><span>Simulando o nível ${ROLES[state.viewAs].t}. Os dados são reais.</span><button class="mini" id="exitViewAs">Voltar ao meu acesso</button></div>`:""}`;
@@ -4839,7 +4840,7 @@ async function openOrderAsk(id){
   openOrder(id);
 }
 function openOrder(id){
-  if(NO_PC){ toast("A separação é feita só no celular ou coletor"); return; }
+  if(sepPcOff()){ toast("A separação é feita só no celular ou coletor"); return; }
   const o=ORDERS.find(x=>x.id===id); if(!o || !ecoOk(o)) return;
   if(o.status==="aguardando" && !nfReadyForPicking(o)){ toast("Pedido aguardando emissão da nota fiscal."); return; }
   if(notMine(o)){ toast(`#${o.num} passou a outro separador`); return; }
@@ -6795,7 +6796,7 @@ const ceThumb = x => { const u=ceImgUrl(x.code); return u ? `<img class="ceth" s
 
 /* Fila do e-commerce na Separação: a barra de leitura fica à mostra para bipar a DANFE (câmera, coletor ou Bluetooth) */
 const sepCanalAtual = () => { const eco=canEco(), cons=canCons(); return eco && cons ? (state.canal || "consultiva") : eco ? "ecommerce" : "consultiva"; };
-const danfeMode = () => !NO_PC && state.sector==="expedicao" && state.view==="orders" && (state.sepTab||"fila")==="fila" && sepCanalAtual()==="ecommerce" && can("coleta") && !!window.psNf;
+const danfeMode = () => !sepPcOff() && state.sector==="expedicao" && state.view==="orders" && (state.sepTab||"fila")==="fila" && sepCanalAtual()==="ecommerce" && can("coleta") && !!window.psNf;
 async function nfDaDanfe(v){
   const k=ceChave(v); if(!k) return {erro:"Isto não é o código de barras de uma DANFE (são 44 números)."};
   if(!window.psNf) return {erro:"Sem conexão com o banco de dados."};
@@ -8616,7 +8617,7 @@ function showAlert(){
   const o=list[list.length-1], pl=pickList(o), more=list.length-1;
   bar.innerHTML = `<div class="ab-in"><span class="ab-ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
     <div class="ab-tx"><b>Novo pedido para separar${more?` (+${more})`:""}</b><span>#${esc(o.num)} · ${esc(o.client)} · ${pl.length} ref. · ${MODES[o.mode].t.toLowerCase()}</span></div>
-    <div class="ab-act">${NO_PC||state.view==="pick"||state.view==="tray"?"":`<button class="mini" id="abOpen">Separar</button>`}<button class="mini" id="abOk">Ok</button></div></div>`;
+    <div class="ab-act">${sepPcOff()||state.view==="pick"||state.view==="tray"?"":`<button class="mini" id="abOpen">Separar</button>`}<button class="mini" id="abOk">Ok</button></div></div>`;
   bar.hidden=false;
   const close=()=>{ alertQueue=[]; bar.hidden=true; };
   document.getElementById("abOk").onclick=close;
