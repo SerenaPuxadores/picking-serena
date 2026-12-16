@@ -6899,7 +6899,7 @@ function cgTxt(){ const G=window.psGrav.G, r=G.rec;
   if(r){ const s=Math.floor((Date.now()-r.t0)/1000); return {c:"rec", t:`Gravando #${r.num} · ${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`}; }
   if(G.erro) return {c:"bad", t:G.erro, b:true};
   return G.stream ? {c:"ok", t:"Câmera pronta"} : {c:"", t:"Ligando a câmera…"}; }
-function cgBk(){ const G=window.psGrav.G, b=G.bk; if(G.bkRodando) return {t:"Fazendo backup…"}; if(!G.drive) return {c:"bad", t:"Backup: escolha a pasta do Drive em Câmera"};
+function cgBk(){ const G=window.psGrav.G, b=G.bk; if(G.bkRodando) return {t:"Fazendo backup…"}; if(!G.drive) return {c:"bad", t:"Sem backup: os vídeos ficam só neste computador"};
   if(!b) return {t:"Backup: todo dia às 19h"}; const q=new Date(b.em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
   return b.ok ? {t:`Último backup: ${q}`} : {c:"bad", t:`Backup falhou (${q}): ${b.erro}`}; }
 function ceGravHTML(){ if(!CONFIG.gravaConf) return "";
@@ -6927,12 +6927,12 @@ async function ceGravCfg(){
   const P=window.psGrav, G=P.G; if(document.querySelector(".modal")) return; if(!P.suporta) return toast("Use o Chrome no computador da conferência"); await P.carrega();
   const ov=document.createElement("div"); ov.className="modal"; scanbar.hidden=true; document.body.appendChild(ov); let cams=[], err="", aviso="";
   const fim=()=>{ ov.remove(); G.erro=""; render(); };
-  const faz=fn=>async()=>{ err=""; aviso=""; try{ await fn(); }catch(e){ if(e.name!=="AbortError") err=e.message||String(e); } if(ov.isConnected) draw(); };
+  const faz=fn=>async()=>{ err=""; aviso=""; try{ await fn(); }catch(e){ err = e.name==="AbortError" ? "A pasta não foi salva. O Chrome não aceita Área de Trabalho, Documentos, Downloads nem o disco C: inteiro. Crie uma pasta só para isso (ex.: C:\\Videos Conferencia), escolha essa pasta e, quando o Chrome perguntar, clique em permitir a edição." : e.message||String(e); } if(ov.isConnected) draw(); };
   const draw=()=>{ ov.innerHTML=`<div class="mbox cgcfg" role="dialog" aria-modal="true" aria-label="Câmera da conferência"><h2>Câmera da conferência</h2>
       <label class="cgl"><span>1. Câmera</span><select class="tin" id="cgCam"><option value="">Escolha</option>${cams.map(c=>`<option value="${esc(c.id)}" ${c.id===G.cam?"selected":""}>${esc(c.nome)}</option>`).join("")}</select></label>
       <div class="cgprev"></div>
       <div class="cgl"><span>2. Pasta dos vídeos neste computador</span><div><b>${G.pasta?esc(G.pasta.name):"Nenhuma"}</b><button class="mini" id="cgP">Escolher pasta</button></div></div>
-      <div class="cgl"><span>3. Pasta do Google Drive (backup às 19h)</span><div><b>${G.drive?esc(G.drive.name):"Nenhuma"}</b><button class="mini" id="cgD">Escolher pasta</button>${G.pasta&&G.drive?`<button class="mini" id="cgB" ${G.bkRodando?"disabled":""}>Fazer backup agora</button>`:""}</div><small>${esc(cgBk().t)}</small></div>
+      <div class="cgl"><span>3. Pasta do Google Drive (backup às 19h) · pode ficar para depois</span><div><b>${G.drive?esc(G.drive.name):"Nenhuma"}</b><button class="mini" id="cgD">Escolher pasta</button>${G.pasta&&G.drive?`<button class="mini" id="cgB" ${G.bkRodando?"disabled":""}>Fazer backup agora</button>`:""}</div><small>${esc(cgBk().t)}</small></div>
       ${hasRole("admin")?`<label class="cgchk"><input type="checkbox" id="cgE" ${CONFIG.gravaConf?"checked":""}><span><b>Gravar e exigir vídeo em toda conferência</b><small>Sem a câmera gravando, a conferência fica bloqueada em todos os aparelhos.</small></span></label>`:""}
       <div class="merr">${esc(err)}</div>${aviso?`<p>${esc(aviso)}</p>`:""}
       <div class="mact"><button class="btn primary" id="cgX">Fechar</button></div></div>`;
@@ -6942,7 +6942,7 @@ async function ceGravCfg(){
     q("#cgP").onclick=faz(async()=>{ await P.escolhe("pasta"); if(!(await P.abre(true))) throw new Error(G.erro); });
     q("#cgD").onclick=faz(()=>P.escolhe("drive"));
     if(q("#cgB")) q("#cgB").onclick=faz(async()=>{ q("#cgB").disabled=true; q("#cgB").textContent="Copiando…"; await P.backup(true,true); if(G.bk && !G.bk.ok) throw new Error(G.bk.erro); aviso=`Backup concluído: ${G.bk?.n||0} vídeo(s) novo(s) na pasta do Drive.`; });
-    if(q("#cgE")) q("#cgE").onchange=e=>{ const on=e.target.checked; faz(async()=>{ if(on){ if(!G.cam) throw new Error("Escolha a câmera primeiro."); if(!G.drive) throw new Error("Escolha a pasta do Google Drive primeiro."); if(!(await P.abre(true))) throw new Error(G.erro); } else await P.para("gravação desligada");
+    if(q("#cgE")) q("#cgE").onchange=e=>{ const on=e.target.checked; faz(async()=>{ if(on){ if(!G.cam) throw new Error("Escolha a câmera primeiro."); if(!G.pasta) throw new Error("Escolha a pasta dos vídeos primeiro."); if(!(await P.abre(true))) throw new Error(G.erro); } else await P.para("gravação desligada");
       CONFIG={...CONFIG, gravaConf:on}; if(cfgDoc) queueWrite("cfg", ()=>cfgDoc.update({gravaConf:on})); toast(on?"Gravação exigida em toda conferência":"Gravação desligada"); })(); };
   };
   draw(); try{ cams=await P.cameras(); if(G.pasta) await P.abre(true); }catch(e){ err="Não consegui ler as câmeras. Libere a câmera no cadeado ao lado do endereço."; } if(ov.isConnected) draw();
