@@ -1611,7 +1611,9 @@ function parsePresale(raw){
     const yE = ends.length ? Math.max(...ends) : -Infinity;
     if(ends.length) ended = true;
     const colOf = c => { let best=null,d=1e9; for(const [k,h] of cols){ const dd=Math.abs(c.cx-(h.x+h.w/2)); if(dd<d){d=dd;best=k;} } return best; };
-    let region = cells.filter(c=>c.y<yH-2 && c.y>yE+2).map(c=>({...c,col:colOf(c)}));
+    // A cor (fim da descrição) às vezes vem como texto separado e cai mais perto da coluna UN: o que não é unidade volta para a descrição
+    const UNID = /^(UN|UND|UNID|PC|PÇ|PCS|PÇS|PR|PAR|KIT|CJ|JG|CX|PCT|MT|M|M2|CM|MM|KG|G|LT|L|RL|BR|FL)\.?$/i;
+    let region = cells.filter(c=>c.y<yH-2 && c.y>yE+2).map(c=>{ const col=colOf(c); return {...c, col: col==="un" && !UNID.test(c.s) ? "desc" : col}; });
     const rows = region.filter(c=>c.col==="code" && /^\d{2,12}$/.test(c.s)).sort((a,b)=>b.y-a.y).map(c=>({y:c.y, code:c.s, cells:[]}));
     if(!rows.length) continue;
     // sem o fim da tabela nesta página (vai continuar na próxima): ignora o rodapé/cabeçalho da página
