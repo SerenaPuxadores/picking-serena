@@ -214,7 +214,7 @@ Em todos os buscadores (Compras, amarração da nota, Recebimento, Colmeias, Sep
 
 ### 4.4a Gravação da Conferência e-commerce
 Quando a gravação está ligada, cada conferência do e-commerce vira um vídeo (sem som), feito pela câmera USB do computador da conferência.
-- **Começa** ao bipar a DANFE e continua depois da última peça, enquanto o pedido é embalado e lacrado. **Termina** cerca de 2 segundos depois do **bipe final**. A tela mostra a imagem e "Gravando #pedido".
+- **Começa** ao bipar a DANFE e continua depois da última peça, enquanto o pedido é embalado e lacrado. **Termina** cerca de 2 segundos depois do **bipe final**. A tela mostra a imagem e "Gravando #pedido". No canto inferior direito do vídeo fica gravada uma **faixa preta** com o número do pedido, o nome do cliente, a data e a hora (relógio do computador).
 - **Bipe final (lacre)**: com as peças conferidas, coloque na caixa, lacre, cole e **bipe a etiqueta de transporte**. No Mercado Livre o sistema confere se a etiqueta é daquele pedido; nas outras transportadoras aceita o código da etiqueta e guarda no histórico. Se a etiqueta ainda não foi liberada ou não saiu na impressora, **bipe a própria DANFE** (com a etiqueta já impressa, a DANFE não é aceita).
 - **Próximo pedido bloqueado**: até o bipe final, aquele computador não abre outro pedido, mesmo recarregando a página. Etiqueta que não lê ou câmera com defeito: **🔓 Liberar com senha** (motivo e senha do gestor; fica no histórico).
 - **Sem câmera, a conferência fica bloqueada**: as peças não contam. Confira o cabo USB, feche outros programas que usam a câmera e toque em **Ativar câmera**. Em celular ou em outro computador sem a câmera, a conferência também fica bloqueada.

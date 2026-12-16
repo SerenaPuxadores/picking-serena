@@ -52,6 +52,31 @@
   }
   const tipo = () => ["video/mp4;codecs=avc1.42E01F","video/mp4;codecs=avc1","video/mp4","video/webm;codecs=vp9","video/webm"].find(t=>MediaRecorder.isTypeSupported(t)) || "";
 
+  /* ---- faixa no vídeo: pedido, cliente, data e hora no canto inferior direito, gravados na própria imagem ---- */
+  function faixaVideo(g, W, H, r){
+    const k=W/1280, f=Math.round(24*k), pd=Math.round(14*k), max=W*0.62, d=new Date();
+    const fonte=`600 ${f}px "Segoe UI", Roboto, Arial, sans-serif`; g.font=fonte; g.textBaseline="middle"; g.textAlign="right";
+    const num=`#${r.num}`; let cli=r.cli, l1=cli?`${num} · ${cli}`:num;
+    while(cli && g.measureText(l1).width>max){ cli=cli.slice(0,-1).trimEnd(); l1=`${num} · ${cli}…`; }
+    const l2=`${p2(d.getDate())}/${p2(d.getMonth()+1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+    const w=Math.ceil(Math.max(g.measureText(l1).width, g.measureText(l2).width))+pd*2, lh=Math.round(f*1.35), h=lh*2+pd;
+    g.fillStyle="#000"; g.fillRect(W-w, H-h, w, h); g.fillStyle="#fff"; g.fillText(l1, W-pd, H-h+pd/2+lh/2); g.fillText(l2, W-pd, H-h+pd/2+lh*1.5);
+  }
+  /* devolve a imagem da câmera já com a faixa. No Chrome o desenho acompanha cada quadro da câmera (não para com a janela minimizada) */
+  function comFaixa(stream, r){
+    const t=stream.getVideoTracks()[0].clone();
+    if(window.MediaStreamTrackProcessor && window.MediaStreamTrackGenerator && window.VideoFrame && window.OffscreenCanvas){
+      const gen=new MediaStreamTrackGenerator({kind:"video"}); let cv=null, g=null;
+      new MediaStreamTrackProcessor({track:t}).readable.pipeThrough(new TransformStream({ transform(q, c){
+        try{ const W=q.displayWidth, H=q.displayHeight; if(!cv || cv.width!==W || cv.height!==H){ cv=new OffscreenCanvas(W,H); g=cv.getContext("2d",{alpha:false}); }
+          g.drawImage(q,0,0,W,H); faixaVideo(g,W,H,r); c.enqueue(new VideoFrame(cv,{timestamp:q.timestamp, alpha:"discard"})); } finally{ q.close(); } } })).pipeTo(gen.writable).catch(()=>{});
+      return {stream:new MediaStream([gen]), fim(){ t.stop(); gen.stop(); }}; }
+    const v=document.createElement("video"), cv=document.createElement("canvas"), g=cv.getContext("2d"), c=t.getSettings(); cv.width=c.width||1280; cv.height=c.height||720;
+    v.muted=true; v.playsInline=true; v.srcObject=new MediaStream([t]); v.play().catch(()=>{}); const st=cv.captureStream(15);
+    const tm=setInterval(()=>{ if(v.readyState<2 || t.readyState!=="live") return; if(cv.width!==v.videoWidth){ cv.width=v.videoWidth; cv.height=v.videoHeight; } g.drawImage(v,0,0); faixaVideo(g,cv.width,cv.height,r); },66);
+    return {stream:st, fim(){ clearInterval(tm); t.stop(); v.srcObject=null; st.getTracks().forEach(x=>x.stop()); }};
+  }
+
   /* ---- gravar ---- */
   let fila=Promise.resolve(); // começa e para sempre em ordem
   const emFila = fn => (fila=fila.then(fn,fn));
@@ -59,20 +84,21 @@
     if(G.rec && G.rec.oid===o.id && !G.rec.fim){ G.rec.ult=Date.now(); if(G.rec.mr.state==="recording" && G.stream) return true; }
     if(G.rec) await encerra(G.rec.fim||"trocou de pedido");
     if(!await abre(false)) return false;
-    const t0=Date.now(), r={ id:`${o.id}|${t0}`, oid:o.id, num:String(o.num||"").replace(/\D/g,"")||"0", t0, ult:t0, n:0, grav:Promise.resolve() };
+    const t0=Date.now(), r={ id:`${o.id}|${t0}`, oid:o.id, num:String(o.num||"").replace(/\D/g,"")||"0", cli:String(o.client||"").replace(/\s+/g," ").trim(), t0, ult:t0, n:0, grav:Promise.resolve() };
     try{
       const mt=tipo(); r.ext=/mp4/.test(mt)?"mp4":"webm"; r.mime=mt.split(";")[0];
-      r.mr=new MediaRecorder(G.stream,{...(mt?{mimeType:mt}:{}), videoBitsPerSecond:1.5e6, videoKeyFrameIntervalDuration:2000 /* sem isto o MP4 só sai a cada ~7 s e uma queda perde o trecho */});
+      r.img=comFaixa(G.stream, r); r.mr=new MediaRecorder(r.img.stream,{...(mt?{mimeType:mt}:{}), videoBitsPerSecond:1.5e6, videoKeyFrameIntervalDuration:2000 /* sem isto o MP4 só sai a cada ~7 s e uma queda perde o trecho */});
       await tx("recs","readwrite",s=>s.put({id:r.id, oid:r.oid, num:r.num, t0, ext:r.ext, mime:r.mime}));
       r.mr.ondataavailable=e=>{ if(!e.data?.size) return; const n=r.n++; r.dado=Date.now(); r.grav=r.grav.then(()=>tx("partes","readwrite",s=>s.put({id:r.id, n, b:e.data}))).catch(()=>{ r.ruim=true; }); };
       await new Promise((ok,ko)=>{ const tm=setTimeout(()=>ko(new Error("a câmera não respondeu")),5000); r.mr.onstart=()=>{ clearTimeout(tm); ok(); }; r.mr.onerror=e=>{ clearTimeout(tm); ko(e.error||new Error("gravador")); }; r.mr.start(2000); });
       r.mr.onerror=()=>{ falha("A gravação parou. Toque em Ativar câmera."); para("erro no gravador"); };
       r.dado=Date.now(); G.rec=r; G.erro=""; avisa(); return true;
-    }catch(e){ try{ r.mr?.state!=="inactive" && r.mr?.stop(); }catch(x){} await limpa(r.id).catch(()=>{}); return falha("Não consegui começar a gravar: "+(e.message||e)); }
+    }catch(e){ try{ r.mr?.state!=="inactive" && r.mr?.stop(); }catch(x){} r.img?.fim(); await limpa(r.id).catch(()=>{}); return falha("Não consegui começar a gravar: "+(e.message||e)); }
   }); }
   async function encerra(motivo){
     const r=G.rec; if(!r) return; G.rec=null; clearTimeout(r.tm); const t1=Date.now();
     if(r.mr.state!=="inactive") await new Promise(ok=>{ const tm=setTimeout(ok,4000); r.mr.onstop=()=>{ clearTimeout(tm); ok(); }; try{ r.mr.stop(); }catch(e){ ok(); } });
+    r.img?.fim();
     await r.grav; await tx("recs","readwrite",s=>s.put({id:r.id, oid:r.oid, num:r.num, t0:r.t0, t1, ext:r.ext, mime:r.mime, fim:motivo})).catch(()=>{});
     avisa(); salva(r.id); // salva na pasta sem segurar o próximo pedido
   }
