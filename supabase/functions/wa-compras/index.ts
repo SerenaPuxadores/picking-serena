@@ -44,6 +44,15 @@ async function chaveValida(c: Record<string, string>, apikey: string) {
   return false;
 }
 
+// guarda a chave (já conferida) e o número conectado para o relatório das 16:30, que sai sem mensagem recebida (wa-relatorio)
+let guardada = "";
+async function guardarChave(apikey: string, dono: string) {
+  if (guardada === apikey + dono) return;
+  const rows = [{ name: "evolution_apikey", value: apikey }, ...(dono ? [{ name: "evolution_dono", value: dono }] : [])];
+  const { error } = await sb.from("app_secrets").upsert(rows);
+  if (error) console.log("guardar chave", error.message); else guardada = apikey + dono;
+}
+
 async function enviar(c: Record<string, string>, apikey: string, numero: string, texto: string) {
   const r = await fetch(`${c.evolution_url}/message/sendText/${encodeURIComponent(c.evolution_instance)}`, {
     method: "POST", headers: { apikey, "Content-Type": "application/json" },
@@ -259,6 +268,7 @@ async function processar(body: any) {
   if (!(await chaveValida(c, apikey))) { console.log("apikey do webhook não confere; ignorado"); return; }
 
   const dono = digits(body.sender);
+  await guardarChave(apikey, dono);
   const chat = digits(jid);
   const alt = digits(key.remoteJidAlt || key.senderPn || d.remoteJidAlt);
   let ator: Ator | null = null;

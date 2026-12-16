@@ -406,6 +406,12 @@ Quem faz o pedido ao fornecedor (ex.: o José) pode avisar Compras pelo **WhatsA
 - **Planilha das encomendas pelo WhatsApp**: peça, por exemplo, "Serena, me manda a planilha das encomendas em aberto" (dá para pedir só de um fornecedor, só o que falta encomendar, só o que já foi encomendado ou só os atrasados). O assistente envia um arquivo **Excel** com as pré-vendas aguardando encomenda: pré-venda, data, dias, cliente, vendedor, código, item, marca, quantidade de encomenda e já pedida, situação (A encomendar, Encomendado, Faturado…), fornecedor e nº do pedido, previsão e prazo. Uma segunda aba lista os pedidos do WhatsApp ainda a lançar.
 - Outras conversas do WhatsApp são ignoradas e não ficam gravadas.
 
+### 7.7 Encomendas do dia pelo WhatsApp (relatório das 16:30)
+De **segunda a sexta, às 16:30**, o sistema envia sozinho pelo WhatsApp conectado as **encomendas que Compras decidiu** desde o último corte (normalmente das 16:30 do dia útil anterior até as 16:30 de hoje). Vai uma mensagem agrupada por fornecedor/marca (quantidade, item, código, pré-venda e cliente) e uma **planilha Excel**. Se não houver encomenda, nada é enviado.
+- **Enviar agora**: em **Compras**, botão **Enviar encomendas do dia** (Compras, Supervisor e Administrador). Abre a prévia com o destino, a mensagem e os últimos envios; toque em **Enviar agora**. Leva o que foi decidido desde as 16:30 do dia útil anterior até o momento. O envio das 16:30 continua saindo completo, mesmo depois de um envio pelo botão.
+- **Fase de teste**: enquanto estiver em teste, os dois envios vão só para o próprio WhatsApp conectado.
+- **Se falhar** (ex.: WhatsApp desconectado da Evolution): o sistema tenta de novo a cada 5 minutos até 16:55. Se não sair, o botão mostra **!** vermelho, o motivo aparece em **Últimos envios**, e as encomendas entram no relatório do dia útil seguinte.
+
 ## 8. Recebimento (Estoque / Compras)
 
 Aba **Recebimento**: chegada de mercadoria dos fornecedores.
