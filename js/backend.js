@@ -593,6 +593,12 @@
     return j;
   };
   window.psMagazord = body => callFn("magazord", body);
+  /* relatório das encomendas do dia pelo WhatsApp (função wa-relatorio) */
+  window.psWaRel = {
+    previa: () => callFn("wa-relatorio", { action:"previa" }),
+    enviar: numero => callFn("wa-relatorio", { action:"enviar", numero }),
+    async ultimoAuto(){ const { data, error } = await sb.from("wa_relatorio_envios").select("status,erro,ate,tentativas,updated_at").eq("tipo","auto").order("ate",{ ascending:false }).limit(1).maybeSingle(); if(error) throw new Error(error.message); return data; }
+  };
   /* Lucas, o assistente: a chave da API fica no servidor */
   window.psLucas = {
     status: () => callFn("lucas", { action:"status" }),

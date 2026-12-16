@@ -549,6 +549,10 @@ html.tvmode body{background:var(--bg)}
 .mbox h2{margin:0 0 8px;font-size:20px}
 .mbox p{margin:0 0 10px;font-size:14px;color:var(--muted);line-height:1.45}
 .mbox textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--bg,transparent);color:var(--ink);padding:10px;font:inherit;font-size:15px;resize:vertical}
+.wrbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;position:relative}.wrbtn .waic{width:20px;height:20px;flex:none}
+.wrto{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 10px}.wrto .waic{width:28px;height:28px;flex:none}.wrto div{display:flex;flex-direction:column;font-size:15px}.wrto span{color:var(--muted);font-size:13px}
+.wrprev{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:14px;line-height:1.45}.wrprevs{max-height:38vh;overflow:auto;display:flex;flex-direction:column;gap:8px}.wrprevs .wrprev{flex:none}
+.wrhist{font-size:13px;color:var(--muted);margin:0 0 10px}.wrhist summary{cursor:pointer;padding:6px 0}.wrhist ul{margin:0;padding-left:18px}.wrhist li{margin:4px 0}
 .mbox .merr{color:var(--bad);font-size:13px;min-height:18px;margin-top:4px}
 .mbox.xwide{width:min(860px,100%);max-height:92vh;overflow:auto}
 .bar .btn.cpbtn{flex:none;width:auto;height:44px;padding:0 18px;font-size:15px}
@@ -2828,6 +2832,35 @@ function openEncReport(){
   ov.onclick=e=>{ if(e.target===ov) close(); };
   document.body.appendChild(ov); draw();
 }
+/* Relatório das encomendas do dia pelo WhatsApp: sai sozinho às 16:30 (seg a sex) e pelo botão "Enviar encomendas do dia" */
+let WAREL = {at:0, ult:null};
+const waRelErro = () => WAREL.ult?.status==="erro" && Date.now()-Date.parse(WAREL.ult.updated_at)<3*864e5;
+async function waRelCheck(){ // no máximo a cada 5 minutos
+  if(Date.now()-WAREL.at<300000) return; WAREL.at=Date.now();
+  try{ const antes=waRelErro(); WAREL.ult=await psWaRel.ultimoAuto(); if(waRelErro()!==antes){ if(!antes) toast("O relatório das 16:30 não saiu pelo WhatsApp"); if(state.sector==="compras") rerender(); } }catch(e){ /* tenta na próxima */ }
+}
+function openWaRel(){
+  const ov=document.createElement("div"); ov.className="modal"; let busy=false;
+  const close=()=>{ if(!busy) ov.remove(); };
+  const box=(h)=>{ ov.innerHTML=`<div class="mbox wide" role="dialog" aria-modal="true" aria-label="Enviar encomendas do dia pelo WhatsApp"><h2>Enviar encomendas do dia</h2>${h}</div>`; const n=ov.querySelector("#wrNo"); if(n) n.onclick=close; };
+  const ST={enviado:"Enviado", vazio:"Sem encomendas", erro:"Falhou", enviando:"Enviando"};
+  const load=async()=>{ box(`<p>Buscando as encomendas decididas…</p><div class="mact"><button class="btn ghost" id="wrNo">Cancelar</button></div>`);
+    let p; try{ p=await psWaRel.previa(); }catch(e){ box(`<p class="merr">${esc(e.message)}</p><div class="mact"><button class="btn ghost" id="wrNo">Fechar</button><button class="btn primary" id="wrRe">Tentar de novo</button></div>`); ov.querySelector("#wrRe").onclick=load; return; }
+    const ok=p.itens>0 && !p.problema;
+    box(`<p>Encomendas decididas por Compras de <b>${waWhen(p.de)}</b> até agora. O envio automático ${p.ativo?"continua saindo às 16:30, de segunda a sexta":"está desligado"}.</p>
+      <div class="wrto">${waIcon("md")}<div><b>${esc(p.destino||"Sem destino")}</b><span class="mono">${esc(p.numero||"")}</span></div></div>
+      ${p.itens?`<p class="relsum"><b>${p.pvs}</b> pré-venda${p.pvs===1?"":"s"} · <b>${p.itens}</b> ite${p.itens===1?"m":"ns"} · <b>${p.pecas}</b> pç · ${p.textos.length} mensage${p.textos.length===1?"m":"ns"} (uma por marca) e a planilha Excel</p><div class="wrprevs" tabindex="0" aria-label="Prévia das mensagens">${p.textos.map(t=>`<div class="wrprev">${esc(t).replace(/^\*([^*\n]+)\*$/m,"<b>$1</b>").replace(/^\* /gm,"• ")}</div>`).join("")}</div>`:`<div class="empty">Nenhuma encomenda decidida nesse período.</div>`}
+      <div class="merr" id="wrErr" role="alert">${esc(p.problema||"")}</div>
+      ${p.envios.length?`<details class="wrhist"><summary>Últimos envios</summary><ul>${p.envios.map(e=>`<li><b>${ST[e.status]||esc(e.status)}</b> · ${waWhen(e.updated_at)} · ${e.tipo==="auto"?"automático":esc(e.por_nome||"manual")} · ${esc(e.destino||"")}${e.itens?` · ${e.itens} ite${e.itens===1?"m":"ns"}`:""}${e.erro?`<br><small>${esc(e.erro)}</small>`:""}</li>`).join("")}</ul></details>`:""}
+      <div class="mact"><button class="btn ghost" id="wrNo">Cancelar</button><button class="btn primary" id="wrOk" ${ok?"":"disabled"}>Enviar agora</button></div>`);
+    const b=ov.querySelector("#wrOk");
+    b.onclick=async()=>{ if(busy) return; busy=true; b.disabled=true; b.textContent="Enviando…";
+      try{ const r=await psWaRel.enviar(p.numero); busy=false; close(); toast(`Encomendas do dia enviadas · ${r.itens} ite${r.itens===1?"m":"ns"}`); }
+      catch(e){ busy=false; b.disabled=false; b.textContent="Enviar agora"; ov.querySelector("#wrErr").textContent=e.message; } };
+  };
+  ov.onclick=e=>{ if(e.target===ov) close(); };
+  document.body.appendChild(ov); load();
+}
 function printEncReport(L, f){
   const E=esc, dt=t=>t?new Date(t).toLocaleDateString("pt-BR"):"—";
   const SITX={falta:"A encomendar", parcial:"Encomendado em parte", pedido:"Encomendado", fatparc:"Faturado em parte", faturado:"Faturado · a caminho", chegou:"Chegou"};
@@ -2941,7 +2974,7 @@ function renderCompras(){
   }
   app.innerHTML = topnav() + `
     <header class="bar"><div class="grow"><h1>Compras · encomendas</h1><div class="sub">Itens que o comercial vendeu sob encomenda e o pedido feito ao fornecedor</div></div>
-      <div class="cpbtns"><button class="btn ghost cpbtn" id="cpRel">Imprimir relatório</button><button class="btn ghost cpbtn" id="cpNf">Importar nota fiscal</button><button class="btn primary cpbtn" id="cpImport">Importar pedido do fornecedor</button></div></header>
+      <div class="cpbtns"><button class="btn ghost cpbtn" id="cpRel">Imprimir relatório</button>${window.psWaRel&&can("compras")?`<button class="btn ghost cpbtn wrbtn" id="cpWa">${waIcon()} Enviar encomendas do dia${waRelErro()?`<b class="wadot" title="O envio automático falhou">!</b>`:""}</button>`:""}<button class="btn ghost cpbtn" id="cpNf">Importar nota fiscal</button><button class="btn primary cpbtn" id="cpImport">Importar pedido do fornecedor</button></div></header>
     ${cpMetricsHTML(desm.length)}
     <div class="cptools"><div class="seg">${[["decidir",`Para decidir · ${decide.length}`],["desmembrar",`Desmembrar · ${desm.length}`],["abertas",`Em aberto · ${open.length}${(n=>n?` <span class="tab25">${n} +25d</span>`:"")(open.filter(late25).length)}`],["chegada",`Aguardando chegada · ${aguard.length}${late.length?` (${late.length} atrasado${late.length===1?"":"s"})`:""}`],["fornecedor",`Pedidos ao fornecedor · ${purch.length}${WA.length?` ${waBadge(waUnread().length)}`:""}`],["notas",`Notas fiscais · ${Object.keys(NFS).length}`],["concluidas","Concluídas"]].map(([k,t])=>`<button data-ctab="${k}" aria-pressed="${tab===k}">${t}</button>`).join("")}</div>
       ${tab!=="fornecedor"||state.fTab==="whats"?`<input class="tinput cpq" id="cpQ" placeholder="${tab==="notas"?"Buscar nota, fornecedor ou item":tab==="fornecedor"?"Buscar fornecedor, item ou quem lançou":"Buscar pré-venda, cliente ou código"}" value="${esc(state.cQ||"")}">`:""}</div>
@@ -2972,6 +3005,7 @@ function renderCompras(){
   const qi=document.getElementById("cpQ"); if(qi){ qi.oninput=()=>{ state.cQ=qi.value; clearTimeout(qi._t); qi._t=setTimeout(()=>{ resetPage("compras"); resetPage("cpwait"); resetPage("cpnf"); render(); const n=document.getElementById("cpQ"); if(n){ n.focus(); n.setSelectionRange(n.value.length,n.value.length); } },250); }; }
   document.getElementById("cpImport").onclick=()=>openPurchaseImport();
   document.getElementById("cpRel").onclick=()=>openEncReport();
+  const wr=document.getElementById("cpWa"); if(wr){ wr.onclick=()=>openWaRel(); waRelCheck(); }
   document.getElementById("cpNf").onclick=()=>openNfImport();
   app.querySelectorAll("[data-nfedit]").forEach(b=>b.onclick=()=>{ const n=NFS[b.dataset.nfedit]; if(n) startNfEdit(n, false); });
   app.querySelectorAll("details[data-cpid]").forEach(d=>d.ontoggle=()=>{ const id=d.dataset.cpid, set=new Set(state.cpOpen||[]); d.open?set.add(id):set.delete(id); state.cpOpen=[...set]; });
