@@ -60,6 +60,14 @@
   window.psShowroom = {
     key: SR_KEY,
     feed: () => rpcJ("showroom_feed", { p_key: SR_KEY }),
+    /* aviso em tempo real, sem dados: só diz que algo mudou; a lista vem da feed */
+    ch: null,
+    watch(onMudou, onLigado){
+      if(this.ch) sb.removeChannel(this.ch);
+      const ch = this.ch = sb.channel("showroom-avisos").on("broadcast", { event:"mudou" }, () => onMudou());
+      ch.subscribe(st => { if(this.ch === ch) onLigado(st === "SUBSCRIBED"); });
+    },
+    vivo(){ return !!this.ch && ["joined","joining"].includes(this.ch.state); },
     link: rotate => rpcJ("showroom_key", { p_rotate: !!rotate })
   };
   /* Painel da expedição (TV) sem login (#tv=<chave>): entra sozinho com a conta "Painel TV · Expedição" */

@@ -2003,7 +2003,7 @@ function renderTvBloq(){
 if(location.hash==="#tv") state.view="tv";
 /* painel do showroom (monitor da loja) */
 let IS_SHOWROOM = /^#showroom(=|$)/.test(location.hash);
-/* painel sem login (#showroom=<chave>): os pedidos chegam por uma consulta própria, a cada 3 s */
+/* painel sem login (#showroom=<chave>): os pedidos chegam por uma consulta própria, quando o banco avisa que algo mudou */
 const SR_PUB = window.psShowroom?.key ? {orders:[], names:{}, err:"", ok:false} : null;
 let SRCFG = {videos:[], readyMin:10, idle:"videos", vendasUrl:""}, srDoc=null;
 /* configuração do painel do showroom: sem pedidos, mostra os vídeos ou as vendas de hoje ao vivo (Painel de Envios) */
@@ -5578,16 +5578,30 @@ function renderShowroom(){
   if(ck) ck.textContent=d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}); if(dt){ const t=d.toLocaleDateString("pt-BR",{weekday:"long", day:"2-digit", month:"long"}); dt.textContent=t.charAt(0).toUpperCase()+t.slice(1); }
 }
 setInterval(()=>{ if(IS_SHOWROOM && (SR_PUB || authReady && myRole())) renderShowroom(); }, 15000);
-/* painel sem login: busca os pedidos e a configuração a cada 3 s */
-async function srPubPoll(){ if(!SR_PUB) return;
+/* painel sem login: o banco avisa quando um pedido de cliente na loja muda e só então a lista é buscada.
+   Conferência de garantia: 1 min no expediente, 10 min fora dele. Sem tempo real, volta a consultar a cada 3 s (1 min fora do expediente). */
+const SR_RT={on:false, busy:false, again:false, last:0, tm:null, try:0};
+const srExpediente = (d=new Date()) => d.getDay()!==0 && d.getHours()>=7 && d.getHours()<19;
+function srPubNext(ms){ clearTimeout(SR_RT.tm); SR_RT.tm=setTimeout(srPubPoll, ms); }
+function srPubEspera(falhou){ if(!SR_PUB.ok) return 10000; const ex=srExpediente();
+  if(falhou) return ex ? 3000 : 60000;
+  if(!SR_RT.on) return ex ? 3000 : 60000;
+  return ex ? 60000 : 600000; }
+function srPubMudou(){ if(SR_RT.busy){ SR_RT.again=true; return; } srPubNext(Math.max(0, 1000-(Date.now()-SR_RT.last))); } // vários avisos juntos viram uma busca só (no máximo 1 por segundo)
+function srPubLiga(){ SR_RT.try=Date.now(); window.psShowroom.watch(srPubMudou, on=>{ const antes=SR_RT.on; SR_RT.on=on; if(on!==antes) srPubMudou(); }); } // ligou ou caiu: confere na hora
+async function srPubPoll(){ if(!SR_PUB) return; if(SR_RT.busy){ SR_RT.again=true; return; }
+  clearTimeout(SR_RT.tm); SR_RT.busy=true; SR_RT.again=false; SR_RT.last=Date.now(); let falhou=false;
   try{ const r=await window.psShowroom.feed();
-    if(r?.error){ SR_PUB.err=r.error; SR_PUB.orders=[]; }
+    if(r?.error){ SR_PUB.err=r.error; SR_PUB.orders=[]; SR_PUB.ok=false; }
     else { SR_PUB.err=""; SR_PUB.ok=true; SR_PUB.orders=(r.orders||[]).map(o=>({...o, items:o.items||[]})); SR_PUB.names=r.names||{};
       SRCFG=srCfgFrom(r.cfg); }
-  }catch(e){ if(!SR_PUB.ok) SR_PUB.err="Sem conexão. Tentando de novo…"; }
-  if(IS_SHOWROOM) renderShowroom();
-  setTimeout(srPubPoll, SR_PUB.err && !SR_PUB.ok ? 10000 : 3000); }
-if(SR_PUB) setTimeout(srPubPoll, 0);
+  }catch(e){ falhou=true; if(!SR_PUB.ok) SR_PUB.err="Sem conexão. Tentando de novo…"; }
+  SR_RT.busy=false;
+  if(!window.psShowroom.vivo() && Date.now()-SR_RT.try>30000) srPubLiga(); // canal caiu e não voltou sozinho
+  if(SR_RT.again && !falhou) srPubMudou(); else srPubNext(srPubEspera(falhou));
+  if(IS_SHOWROOM) renderShowroom(); }
+if(SR_PUB){ setTimeout(()=>{ srPubLiga(); srPubPoll(); }, 0);
+  window.addEventListener("online", srPubMudou); document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) srPubMudou(); }); }
 /* separador bipando: manda o andamento do item (no máximo a cada 1,5 s) para a barra do painel */
 function srLive(){ try{ if(state.view!=="pick" || IS_SHOWROOM) return; const c=cur(); if(!c || !c.it || !c.o?.naLoja) return;
   const k=c.o.id+":"+c.it.i+":"+state.count; if(k===SR_LIVE.k) return; SR_LIVE.k=k;
