@@ -1993,7 +1993,7 @@ function topnav(){
     <div class="navdrawer ${state.navOpen?"open":""}" id="navDrawer"><div class="dhead">Menu</div>
     <div class="seg mainnav" role="group">${allowedSectors().flatMap(k=> k==="expedicao"
       ? [["fila","Separação"],["historico","Separados"]].filter(([t])=>t!=="fila" || !sepPcOff() || (can("mesa") && !can("coleta"))).map(([t,n])=>`<button data-sec="expedicao" data-tab="${t}" aria-pressed="${state.sector==="expedicao" && (state.sepTab||"fila")===t}">${n}</button>`)
-      : [`<button data-sec="${k}" aria-pressed="${state.sector===k}">${names[k]}${k==="gestao" && gAlertCount().n ? ` <span class="gbadge s-${gAlertCount().c?"crit":"warn"}">${gAlertCount().n}</span>`:""}</button>`]).join("")}</div>
+      : [`<button data-sec="${k}" aria-pressed="${state.sector===k}">${k==="gestao" && soAlertas() ? "Alertas" : names[k]}${k==="gestao" && gAlertCount().n ? ` <span class="gbadge s-${gAlertCount().c?"crit":"warn"}">${gAlertCount().n}</span>`:""}</button>`]).join("")}</div>
     ${userChip()}</div>
   </nav>${state.viewAs?`<div class="viewas"><span>Simulando o nível ${ROLES[state.viewAs].t}. Os dados são reais.</span><button class="mini" id="exitViewAs">Voltar ao meu acesso</button></div>`:""}`;
 }
@@ -8075,7 +8075,9 @@ function myRoles(){
 function myRole(){ return myRoles()[0] || null; }
 const hasRole = (...l) => myRoles().some(r=>l.includes(r));
 const can = p => myRoles().some(r=>ROLES[r]?.p.includes(p));
-const canSector = s => (SECTOR_PERM[s]||[]).some(can);
+/* Gestão inteira: Administrador. Só a aba Alertas: quem o Administrador liberar (Usuários → "Pode ver os Alertas da Gestão") */
+const soAlertas = () => !can("usuarios") && !state.viewAs && !!(ME.id && USERS[ME.id]?.alertas && USERS[ME.id].active!==false);
+const canSector = s => (SECTOR_PERM[s]||[]).some(can) || (s==="gestao" && soAlertas());
 /* E-commerce: Administrador sempre; demais só com a opção "E-commerce" ligada em Usuários */
 function canEco(){ if(!db) return true; if(state.viewAs) return false; if(myRole()==="admin") return true; return !!(ME.id && USERS[ME.id]?.ecommerce); }
 /* Venda Consultiva: idem, com a opção "Venda Consultiva" em Usuários */
@@ -8408,6 +8410,7 @@ function openUserModal(id){
         <div class="ucroles">${ROLE_ORDER.filter(k=>ROLES[k]).map(k=>`<label class="ucrole ${ur.includes(k)?"on":""}"><input type="checkbox" data-ucr="${k}" ${ur.includes(k)?"checked":""}><span><b>${ROLES[k].t}</b><small>${esc(ROLES[k].d)}</small></span></label>`).join("")}</div></div>
       <label class="ucfg-sw"><input type="checkbox" id="ucActive" ${cur.active!==false?"checked":""}><span><b>Ativo</b><small>Desligado: a pessoa não acessa o sistema.</small></span></label>
       <label class="ucfg-sw"><input type="checkbox" id="ucHvMove" ${cur.hivemove?"checked":""}><span><b>Pode mudar pedidos de colmeia</b><small>Bipa a colmeia, abre o pedido e toca em "Alterar colmeia" para bipar a nova. O Administrador sempre pode.</small></span></label>
+      <label class="ucfg-sw"><input type="checkbox" id="ucAlertas" ${cur.alertas?"checked":""}><span><b>Pode ver os Alertas da Gestão</b><small>Mostra a aba Alertas no menu (só os alertas, sem Equipe, Atividade e Erros). O Administrador sempre vê.</small></span></label>
       <label class="ucfg-sw"><input type="checkbox" id="ucSim" ${cur.sim?"checked":""}><span><b>Pode usar a simulação de bip</b><small>Mostra os botões "Simular leitura" nas telas de bipar (para treinar ou quando o código não lê). Desligado: só bipando de verdade.</small></span></label>
       ${sep?`<div class="eyebrow" style="margin-top:12px">Pode separar</div>
       <label class="ucfg-sw"><input type="checkbox" id="ucCons" ${cur.consultiva?"checked":""}><span><b>Venda Consultiva</b><small>Pedidos das pré-vendas.</small></span></label>
@@ -8422,6 +8425,7 @@ function openUserModal(id){
       saveUser(id,{role:l[0], roles:l}); toast("Níveis atualizados"); draw(); });
     ov.querySelector("#ucActive").onchange=e=>{ saveUser(id,{active:e.target.checked}); toast(e.target.checked?"Usuário ativado":"Usuário desativado"); draw(); };
     ov.querySelector("#ucHvMove").onchange=e=>{ saveUser(id,{hivemove:e.target.checked}); toast(e.target.checked?"Mudar colmeia liberado":"Mudar colmeia bloqueado"); draw(); };
+    ov.querySelector("#ucAlertas").onchange=e=>{ saveUser(id,{alertas:e.target.checked}); toast(e.target.checked?"Alertas liberados":"Alertas bloqueados"); draw(); };
     ov.querySelector("#ucSim").onchange=e=>{ saveUser(id,{sim:e.target.checked}); toast(e.target.checked?"Simulação de bip liberada":"Simulação de bip bloqueada"); draw(); };
     const c=ov.querySelector("#ucCons"); if(c) c.onchange=()=>{ saveUser(id,{consultiva:c.checked}); toast(c.checked?"Venda Consultiva liberada":"Venda Consultiva bloqueada"); };
     const e2=ov.querySelector("#ucEco"); if(e2) e2.onchange=()=>{ saveUser(id,{ecommerce:e2.checked}); toast(e2.checked?"E-commerce liberado":"E-commerce bloqueado"); };
@@ -8885,7 +8889,7 @@ function gAlerts(){
 /* Produtos para cadastrar EAN: conferências liberadas com a senha do gestor, agrupadas por produto.
    Some sozinho quando o produto ganha um EAN novo no cadastro, ou em "Resolvido". */
 const EANP={l:null, at:0, load:false};
-function eanpLoad(force){ if(!window.psLib?.pendencias || EANP.load || !synced || !hasRole("admin") || (!force && Date.now()-EANP.at<3e5)) return; EANP.load=true; EANP.at=Date.now();
+function eanpLoad(force){ if(!window.psLib?.pendencias || EANP.load || !synced || !(hasRole("admin") || soAlertas()) || (!force && Date.now()-EANP.at<3e5)) return; EANP.load=true; EANP.at=Date.now();
   window.psLib.pendencias().then(l=>{ const novo=JSON.stringify(l)!==JSON.stringify(EANP.l); EANP.l=l; G_AC.t=0; if(novo) rerender(); }, ()=>{}).finally(()=>{ EANP.load=false; }); }
 function eanpRows(){ const m=new Map(); (EANP.l||[]).forEach(r=>{ const p=PRODUCTS[r.codigo], e=p?.ean||""; if(e && e!==r.ean && eanState(e).c==="done") return; if(!m.has(r.codigo)) m.set(r.codigo, []); m.get(r.codigo).push(r); });
   return [...m].map(([c,l])=>({codigo:c, nome:PRODUCTS[c]?.name||l[0].nome, ean:PRODUCTS[c]?.ean||"", l, t:Date.parse(l[0].criado_em)})).sort((a,b)=>b.t-a.t); }
@@ -9079,6 +9083,7 @@ function gOrderModal(o){
 }
 function gOpen(k, id){
   if(k==="o"){ const o=[...ORDERS, ...(DELETED||[])].find(x=>x.id===id); if(o) gOrderModal(o); return; }
+  const alvo={nf:"recebimento",cpnf:"compras",pc:"compras",p:"estoque"}[k]; if(alvo && !canSector(alvo)) return toast("Seu acesso não abre essa tela. Fale com o Administrador.");
   if(k==="nf"){ const n=NFS[id]; if(!n) return; state.sector="recebimento"; state.view="orders"; openReceb(n); return; }
   if(k==="cpnf"){ state.sector="compras"; state.view="orders"; state.nfEdit=null; state.cTab="notas"; state.cQ=""; state.nfOpen=[id]; resetPage("cpnf"); const n=NFS[id], all=Object.values(NFS).sort((a,b)=>(b.importedAt||b.createdAt||0)-(a.importedAt||a.createdAt||0)), k2=all.indexOf(n); if(k2>=0){ state.pg ||= {}; state.pg.cpnf=Math.floor(k2/15)+1; } render(); scrollTo(0,0); return; }
   if(k==="pc"){ state.sector="compras"; state.view="orders"; state.nfEdit=null; state.cTab="fornecedor"; state.cpOpen=[...new Set([...(state.cpOpen||[]), id])]; render(); scrollTo(0,0); return; }
@@ -9086,14 +9091,15 @@ function gOpen(k, id){
   if(k==="tab"){ state.gTab=id; render(); }
 }
 function renderGestao(){
+  const soAl=soAlertas(); if(soAl) state.gTab="alertas";
   histRefs(); histDesde(gSince(Math.max((state.gTab||"hoje")==="hoje" && state.gSepV==="transp" ? state.gCarrDays||1 : 1, ["equipe","atividade"].includes(state.gTab) ? state.gDays||1 : 1)));
   const tab=state.gTab||"hoje", A=gAlerts(), nCrit=A.filter(a=>a.sev==="crit").reduce((t,a)=>t+a.rows.length,0), nWarn=eanpRows().length+A.filter(a=>a.sev==="warn").reduce((t,a)=>t+a.rows.length,0);
-  if(tab==="hoje" || tab==="alertas") gLoadErrors(false);
+  if(!soAl && (tab==="hoje" || tab==="alertas")) gLoadErrors(false);
   if(tab==="alertas" && Date.now()-EANP.at>3e4) eanpLoad(true);
   const body = tab==="alertas" ? gAlertas() : tab==="equipe" ? gEquipe() : tab==="atividade" ? gAtividade() : tab==="erros" ? gErros() : gHoje();
-  app.innerHTML = topnav() + `<header class="bar"><div class="grow"><h1>Gestão</h1><div class="sub">Visão do gerente: números do dia, conferências automáticas, equipe e tudo o que foi feito</div></div>
+  app.innerHTML = topnav() + `<header class="bar"><div class="grow"><h1>${soAl?"Alertas":"Gestão"}</h1><div class="sub">${soAl?"Conferências automáticas: o que precisa de atenção agora":"Visão do gerente: números do dia, conferências automáticas, equipe e tudo o que foi feito"}</div></div>
     <div class="gupd"><small>Atualizado às ${new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</small></div></header>
-    <div class="seg gtabs" role="tablist">${G_TABS.map(([k,t])=>`<button data-gtab="${k}" aria-pressed="${tab===k}" role="tab">${t}${k==="alertas" && (nCrit+nWarn)?` <span class="gbadge s-${nCrit?"crit":"warn"}">${nCrit+nWarn}</span>`:""}</button>`).join("")}</div>
+    ${soAl?"":`<div class="seg gtabs" role="tablist">${G_TABS.map(([k,t])=>`<button data-gtab="${k}" aria-pressed="${tab===k}" role="tab">${t}${k==="alertas" && (nCrit+nWarn)?` <span class="gbadge s-${nCrit?"crit":"warn"}">${nCrit+nWarn}</span>`:""}</button>`).join("")}</div>`}
     ${histAviso()}<div class="gbody">${body}</div>`;
   bindNav(); fillNames(app);
   app.querySelectorAll("[data-gtab]").forEach(b=>b.onclick=()=>{ state.gTab=b.dataset.gtab; if(b.dataset.gal) state.gAl=b.dataset.gal; render(); scrollTo(0,0); });

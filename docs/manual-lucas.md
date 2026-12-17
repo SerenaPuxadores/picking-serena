@@ -2,7 +2,7 @@
 
 Base de conhecimento do assistente **Lucas**. Descreve como o sistema funciona hoje, tela por tela e passo a passo. Sempre que uma atualização for publicada, este manual é atualizado junto.
 
-Última atualização: 17/12/2026 (item liberado com senha na Separação não pede a senha de novo na Conferência e-commerce; Administrador vê a Separação também no computador; Conferência e-commerce com gravação de vídeo e backup às 19h no Google Drive; para os demais níveis, Separação só no celular ou coletor; conferência digitando o código só com a senha do gestor e o motivo; Painel TV só na TV Box; o sistema abre com os pedidos em operação e os dos últimos 7 dias).
+Última atualização: 17/12/2026 (Alertas da Gestão podem ser liberados por pessoa; item liberado com senha na Separação não pede a senha de novo na Conferência e-commerce; Administrador vê a Separação também no computador; Conferência e-commerce com gravação de vídeo e backup às 19h no Google Drive; para os demais níveis, Separação só no celular ou coletor; conferência digitando o código só com a senha do gestor e o motivo; Painel TV só na TV Box; o sistema abre com os pedidos em operação e os dos últimos 7 dias).
 
 ---
 
@@ -466,7 +466,7 @@ No celular (tela estreita), o menu de setores fica num botão **☰** no canto s
 ---
 
 ## 9c. Gestão (Administrador)
-Primeiro item do menu, só para o Administrador. O botão mostra um número **vermelho** (há alerta crítico) ou **amarelo** (há pontos de atenção). Cinco abas:
+Primeiro item do menu, só para o Administrador. Outra pessoa pode ver **só a aba Alertas** (aparece no menu como **Alertas**, sem Hoje, Equipe, Atividade e Erros) se o Administrador ligar **Usuários → ⚙ da pessoa → "Pode ver os Alertas da Gestão"**. O botão mostra um número **vermelho** (há alerta crítico) ou **amarelo** (há pontos de atenção). Cinco abas:
 - **Hoje**: pedidos que entraram (e-commerce e pré-vendas), separados, peças, tempo médio de separação, espera média na fila, fila atual (com o mais antigo) e alertas; gráfico de separados por hora; "Agora na operação" (em separação, na mesa, prontos para envio, colmeias ocupadas, notas recebidas); quem está separando o quê, há quanto tempo e quantos itens já pegou.
   - Card **Separados por hora · hoje**: no topo do card há o submenu **Por hora · Por transportadora**, que troca o conteúdo do card. **Por hora** é o gráfico de barras do dia. **Por transportadora** mostra a tabela com cada transportadora (e Retira na loja, Cliente na loja, Sem transportadora) nas linhas e as horas do dia nas colunas, com o número de separações em cada hora. O tom mais forte e o contorno marcam o **horário de pico** de cada transportadora (a cor é relativa a cada uma); à direita, o total e o pico (ex.: 9h–10h · 10 de 31). Filtros: período **Hoje · 7 dias · 30 dias**; em 7 e 30 dias, **Hora do dia** ou **Dia da semana**; e **separador** (Todos os separadores ou uma pessoa, para ver em que horário cada separador mais separou cada transportadora). Pedido em 2 envios conta uma vez por envio. No celular, o pico aparece embaixo do nome.
   - Card **Conferência dos produtos · separados hoje**: pedidos por **endereço + OK** (padrão de e-commerce, retirada e envio), **com leitura do EAN** (cliente na loja), **fora do padrão** e **bipagens incorretas**. Lista os pedidos do dia com a etiqueta ENDEREÇO, EAN ou FORA DO PADRÃO, quantos itens de cada, bipagens incorretas e quem separou; filtros Todos · Endereço · Leitura do EAN · Fora do padrão · Bip. incorreta.
