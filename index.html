@@ -7107,8 +7107,8 @@ async function ceReimprimir(){
     if(f.aLiberar){ feedback(false); setMsg(`Etiqueta do #${o.num} ainda não liberada pelo Mercado Livre${f.aLiberar.quando?": "+f.aLiberar.quando:""}`,"bad"); } }
   catch(e){ toast("Não consegui pedir a etiqueta: "+(e.message||e)); }
 }
-const CE_AGORA="O Mercado Livre acabou de liberar a etiqueta. O programa Faturamento Serena pode levar até 3 minutos para imprimir.";
-const ceAgora = f => !!f.agora && Date.now()-Date.parse(f.pedida||0) < 200e3; // o programa atualiza a lista dele a cada 3 min
+const CE_AGORA="O Mercado Livre acabou de liberar a etiqueta. O programa Faturamento Serena imprime em alguns segundos.";
+const ceAgora = f => !!f.agora && Date.now()-Date.parse(f.pedida||0) < 45e3;
 function ceLacreHTML(o, f, imp, lento){
   if(f.tentando) return `<div class="cefim wait"><h3>Tentando imprimir a etiqueta…</h3><div>Consultando o Mercado Livre e a Magazord. Pode embalar enquanto isso.</div>
     <div>O vídeo continua até o bipe final.</div><small class="muted-s">Peças conferidas às ${ceHora(f.at)}</small></div>`;
