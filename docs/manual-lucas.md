@@ -2,7 +2,7 @@
 
 Base de conhecimento do assistente **Lucas**. Descreve como o sistema funciona hoje, tela por tela e passo a passo. Sempre que uma atualização for publicada, este manual é atualizado junto.
 
-Última atualização: 16/12/2026 (Administrador vê a Separação também no computador; Conferência e-commerce com gravação de vídeo e backup às 19h no Google Drive; para os demais níveis, Separação só no celular ou coletor; conferência digitando o código só com a senha do gestor e o motivo; Painel TV só na TV Box; o sistema abre com os pedidos em operação e os dos últimos 7 dias).
+Última atualização: 17/12/2026 (item liberado com senha na Separação não pede a senha de novo na Conferência e-commerce; Administrador vê a Separação também no computador; Conferência e-commerce com gravação de vídeo e backup às 19h no Google Drive; para os demais níveis, Separação só no celular ou coletor; conferência digitando o código só com a senha do gestor e o motivo; Painel TV só na TV Box; o sistema abre com os pedidos em operação e os dos últimos 7 dias).
 
 ---
 
@@ -114,7 +114,7 @@ Botão no topo do Comercial. Mostra códigos de barras de exemplo na tela para t
 
 **Só no celular ou coletor; no computador, só para o Administrador.** O Administrador vê a aba **Separação** também no computador, com tudo: fila, lápis, separação em lote e abrir o pedido para separar. Para os demais níveis, no computador a aba **Separação** não aparece e o endereço dela mostra "Separação só no celular ou coletor". Continuam no computador: Separados, Colmeias, Conferência e-commerce, a mesa do Conferente e as demais telas. 
 
-**Digitar o código em vez de bipar (senha do gestor):** na Separação, no ajuste de pré-venda e na Conferência e-commerce, produto ou endereço **digitado** não confirma o item sozinho. Aparece "Código digitado": **Vou bipar** fecha; **Liberar com senha** pede o **motivo** (Produto sem EAN, Etiqueta não lê, EAN errado ou repetido, ou Outro, que precisa ser escrito) e a **senha do gestor** (a mesma senha de liberação de Usuários → Configuração). A liberação vale para aquele item daquele pedido. Digitar quantidade, bandeja, mesa, colmeia e DANFE continua livre. O motivo fica no histórico do pedido e em **Gestão → Alertas → Produtos para cadastrar EAN**.
+**Digitar o código em vez de bipar (senha do gestor):** na Separação, no ajuste de pré-venda e na Conferência e-commerce, produto ou endereço **digitado** não confirma o item sozinho. Aparece "Código digitado": **Vou bipar** fecha; **Liberar com senha** pede o **motivo** (Produto sem EAN, Etiqueta não lê, EAN errado ou repetido, ou Outro, que precisa ser escrito) e a **senha do gestor** (a mesma senha de liberação de Usuários → Configuração). A liberação vale para aquele item daquele pedido e a senha é pedida **uma vez só**: item liberado na Separação não pede a senha de novo na Conferência e-commerce (a tela mostra "🔓 Item já liberado pelo gestor" e aceita o código digitado). Os outros itens do pedido continuam pedindo. Digitar quantidade, bandeja, mesa, colmeia e DANFE continua livre. O motivo fica no histórico do pedido e em **Gestão → Alertas → Produtos para cadastrar EAN**.
 
 ### 4.1 A fila
 Aba **Separação**. Mostra os pedidos **Aguardando separação** e **Em separação**, já na ordem de prioridade (urgentes primeiro, com faixa vermelha "CLIENTE NA LOJA" ou verde "RETIRA NA LOJA").

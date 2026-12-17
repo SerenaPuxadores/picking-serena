@@ -6390,8 +6390,11 @@ function libForm(ov, {o, it, v, tela, text, back, ok}){
   go.onclick=send; pw.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); send(); } }; tx.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); pw.focus(); } };
 }
 /* Conferência por digitação: produto ou endereço DIGITADO (não bipado) só vale com a senha do gestor e o motivo.
-   A liberação vale para aquele item daquele pedido, nesta tela; bipar continua livre. */
+   A liberação vale para aquele item daquele pedido; bipar continua livre. Item já liberado (na separação, por exemplo) não pede a
+   senha de novo na Conferência e-commerce: vale o registro salvo no pedido (o.libs), que chega a todos os aparelhos. */
 const DIG_OK=new Map(), digKey=(tela,o,it)=>tela+"|"+(o?.id||"")+"|"+(it.i??it.code);
+const libItem=(o,it)=>(o?.libs||[]).some(l=>l.cod===it.code && (l.i==null || l.i===it.i));
+const digOk=a=>DIG_OK.has(a.k) || (a.tela==="Conferência e-commerce" && libItem(a.o, a.it));
 function digAlvo(raw){ // o que o código digitado confirmaria (null = não confirma item: quantidade, bandeja, colmeia, DANFE...)
   const v0=normSpot(String(raw||"").trim().toUpperCase().replace(/\s+/g,"")), v=locFromShort(v0)||v0; if(!v) return null;
   const a=(tela,o,it)=>it ? {tela, o, it, v, k:digKey(tela,o,it)} : null;
@@ -6432,7 +6435,7 @@ let wedgeT0=0, wedgeN=0, autoT, inT0=0, inT1=0;
 /* Para onde vai um código lido: o teste do coletor (se estiver aberto) ou a tela atual */
 let SCAN_TEST=null;
 function routeScan(v, via, digitado){ if(SCAN_TEST){ SCAN_TEST(String(v||"").trim(), via); return; }
-  if(scanActive()){ if(digitado && window.psLib?.digitacao){ const a=digAlvo(v); if(a && !DIG_OK.has(a.k)) return openDig(a, v); } return handleScan(v); }
+  if(scanActive()){ if(digitado && window.psLib?.digitacao){ const a=digAlvo(v); if(a && !digOk(a)) return openDig(a, v); } return handleScan(v); }
   { const hv=hiveCode(String(v||"").trim().toUpperCase()); if(isHiveCode(hv) && staleIn(hv).length && !document.querySelector(".modal")){ feedback(true); openStaleCheck(hv); return; } }
   scanToField(v); }
 /* Telas sem a barra de leitura (Produtos e EAN, janela do produto…): o código bipado sem nenhum campo selecionado cai no campo de bipe da tela */
@@ -7086,7 +7089,7 @@ function renderConfEco(){
         <div class="cecount ${fok?"ok":""}"><b class="tnum">${fn}</b><span class="tnum">/ ${foco.need} pç</span>${fok?`<em>✓ item conferido</em>`:""}</div>
         <div class="cebar big"><i style="width:${foco.need?Math.min(fn/foco.need,1)*100:0}%"></i></div>
         ${C.mult>1?`<div class="cemult">Próximo bipe conta ${C.mult} peças</div>`:""}
-        <div class="cehint">Bipe o produto que está na mão: o leitor escolhe o item sozinho.</div>
+        <div class="cehint">${!fok && libItem(o,foco) ? `🔓 Item já liberado pelo gestor: pode digitar o código ${esc(foco.code)}, sem senha.` : "Bipe o produto que está na mão: o leitor escolhe o item sozinho."}</div>
         ${pend.filter(x=>x.i!==foco.i).length?`<button class="btn" id="ceNext">Próximo item →</button>`:""}
       </div></section>` : "";
     fold = `<div class="ceg2">${left}${right}</div>`;
