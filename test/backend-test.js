@@ -138,6 +138,7 @@ document.documentElement.classList.add("ps-test"); // no teste os botões "Simul
     return {
       async set(d){ table(t)[id] = clone(d); save(); emit(t); },
       async update(p){ table(t)[id] = { ...(table(t)[id] || {}), ...clone(p) }; save(); emit(t); },
+      async get(){ const d=table(t)[id]; return d ? { data:clone(d), usar(){ emit(t); } } : null; },
       async delete(){ delete table(t)[id]; save(); emit(t); },
       onSnapshot(cb){
         return docCollection(t).onSnapshot(s => {

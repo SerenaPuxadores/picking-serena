@@ -85,8 +85,8 @@
 
   const toErr = e => {
     const m = String(e?.message || e || "erro");
-    const code = /fetch|network|Failed to fetch|timeout/i.test(m) ? "unavailable" : "invalid_argument";
-    return { code, message: m };
+    const code = /fetch|network|Failed to fetch|timeout|timed out|abort|load failed/i.test(m) ? "unavailable" : "invalid_argument";
+    return { code, message: m, pg: e?.code || "" };
   };
   const uid = () => Math.random().toString(36).slice(2);
 
@@ -313,7 +313,16 @@
         }
         const { error } = await sb.from(t).upsert(linha); if(error) throw toErr(error);
       },
-      async update(p){ const { error } = await sb.rpc("merge_doc", { t, doc_id:id, patch:p }); if(error) throw toErr(error); },
+      async update(p){ // sem resposta em 20 s (Wi-Fi fraco): desiste desta tentativa; quem chamou tenta de novo
+        let q = sb.rpc("merge_doc", { t, doc_id:id, patch:p }); if(window.AbortSignal?.timeout) q = q.abortSignal(AbortSignal.timeout(20e3));
+        const { error } = await q; if(error) throw toErr(error); },
+      /* como o documento está agora no servidor (null = não existe ou sem acesso); atualiza também a cópia do aparelho */
+      async get(){
+        if(!session) throw { code:"unavailable", message:"sem login" };
+        let q = sb.from(t).select(DOC_COLS).eq("id", id); if(window.AbortSignal?.timeout) q = q.abortSignal(AbortSignal.timeout(20e3));
+        const { data, error } = await q.maybeSingle(); if(error) throw toErr(error); if(!data) return null;
+        return { data: data.data, usar(){ const st = store(t); st.rows.set(id, JSON.parse(JSON.stringify(data.data))); st.emit(); } };
+      },
       async delete(){ const { error } = await sb.from(t).delete().eq("id", id); if(error) throw toErr(error); },
       onSnapshot(cb, onErr){
         let last; // só avisa quando ESTE documento muda (e não quando outro da mesma tabela muda, como o status da integração a cada 2 min)

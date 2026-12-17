@@ -2,7 +2,7 @@
 
 Base de conhecimento do assistente **Lucas**. Descreve como o sistema funciona hoje, tela por tela e passo a passo. Sempre que uma atualização for publicada, este manual é atualizado junto.
 
-Última atualização: 17/12/2026 (Alertas da Gestão podem ser liberados por pessoa; item liberado com senha na Separação não pede a senha de novo na Conferência e-commerce; Administrador vê a Separação também no computador; Conferência e-commerce com gravação de vídeo e backup às 19h no Google Drive; para os demais níveis, Separação só no celular ou coletor; conferência digitando o código só com a senha do gestor e o motivo; Painel TV só na TV Box; o sistema abre com os pedidos em operação e os dos últimos 7 dias).
+Última atualização: 17/12/2026 (alteração feita sem conexão fica guardada no aparelho e é enviada sozinha; Alertas da Gestão podem ser liberados por pessoa; item liberado com senha na Separação não pede a senha de novo na Conferência e-commerce; Administrador vê a Separação também no computador; Conferência e-commerce com gravação de vídeo e backup às 19h no Google Drive; para os demais níveis, Separação só no celular ou coletor; conferência digitando o código só com a senha do gestor e o motivo; Painel TV só na TV Box; o sistema abre com os pedidos em operação e os dos últimos 7 dias).
 
 ---
 
@@ -531,5 +531,7 @@ Primeiro item do menu, só para o Administrador. Outra pessoa pode ver **só a a
 - **Notificação não chega no iPhone**: adicione o sistema à tela inicial (Compartilhar → Adicionar à Tela de Início), abra por ali e ligue o sino.
 - **QR code expirou / já foi usado**: gere um novo no computador.
 - **Sem conexão**: confira a internet e toque em Atualizar; os dados voltam a sincronizar sozinhos.
+- **Faixa vermelha "Não enviado: #pedido"**: a conexão caiu na hora de gravar. O que foi feito no pedido está guardado naquele aparelho e é enviado sozinho quando a conexão volta, mesmo se a página for recarregada (ou toque em **Tentar agora**). Até a faixa sumir, os outros aparelhos ainda não veem a mudança (ex.: pedido separado no coletor que não aparece na Conferência). Não limpe os dados do navegador com a faixa na tela.
+- **"O pedido foi alterado em outro aparelho"** (faixa vermelha): enquanto este aparelho estava sem conexão, outra pessoa mexeu no mesmo pedido. O sistema não grava por cima: toque em **Ver como está agora** e refaça o que faltar.
 
 Quando o Lucas não souber responder, ele orienta a falar com o Administrador do sistema.
