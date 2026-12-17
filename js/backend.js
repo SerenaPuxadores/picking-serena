@@ -29,7 +29,13 @@
     porChave: chave => rpcJ("ps_nf_pedido", { p_chave: String(chave || "") }),
     info: ids => rpcJ("ps_nf_info", { p_mz_ids: (ids || []).map(String) }),
     pedirEtiqueta: (mzId, reimprimir) => rpcJ("ps_pedir_etiqueta", { p_mz_id: String(mzId), p_reimprimir: !!reimprimir }),
-    etiqueta: mzId => rpcJ("ps_nf_etiqueta", { p_mz_id: String(mzId) }) // liberada | a_liberar (Mercado Livre) + detalhes do envio
+    etiqueta: mzId => rpcJ("ps_nf_etiqueta", { p_mz_id: String(mzId) }), // liberada | a_liberar (Mercado Livre) + detalhes do envio
+    /* tenta agora: o servidor consulta o Mercado Livre e (se não for só consulta) tenta baixar a etiqueta; espera a resposta por até 20 s */
+    async tentar(mzId, soConsulta){
+      const id = await rpcJ("ps_tentar_etiqueta", { p_mz_id: String(mzId), p_so_consulta: !!soConsulta }); let st = null;
+      for(let i = 0; i < 20; i++){ await new Promise(z => setTimeout(z, 1000)); try{ st = await this.etiqueta(mzId); }catch(e){ continue; } if(st?.etiqueta === "liberada" || st?.etiqueta_det?.tent?.id === id) break; }
+      return st;
+    }
   };
   /* Fotos dos produtos: a mesma tabela do "Vendas ao vivo" do Painel de Envios (projeto Supabase do Painel, só leitura de código -> URL) */
   window.psImg = (cfg.PAINEL_SUPABASE_URL && cfg.PAINEL_ANON_KEY) ? {

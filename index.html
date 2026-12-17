@@ -6893,6 +6893,7 @@ async function ceLacreScan(o, v){
   try{
     setMsg("Conferindo a etiqueta…","info");
     let st=null; try{ st=await window.psNf.etiqueta(ceMz(o)); }catch(e){ /* sem resposta: vale o que a tela já sabe */ }
+    if(C.oid===o.id && C.fim?.tentando) return nao("Ainda estou tentando imprimir a etiqueta deste pedido. Espere alguns segundos e bipe de novo.");
     const f=C.oid===o.id ? C.fim : null, aLib = st ? st.etiqueta==="a_liberar" : !!f?.aLiberar;
     const ped=st?.etiqueta_pedida_em||f?.pedida, imp=ceImpressa({pedida:ped, impressa:st?.etiqueta_impressa_em||f?.impressa});
     if(ceChave(v)){
@@ -6973,6 +6974,7 @@ function ceOpen(o, nf){
   if(!nf) ceInfo(o);
   if(CONFIG.gravaConf && !C.fim) ceGrava(o).then(ok=>{ if(C.oid!==o.id) return; if(!ok){ feedback(false); setMsg("Conferência bloqueada: "+(window.psGrav?.G.erro||"sem câmera"),"bad"); } render(); });
   ceFotos(o);
+  if(!C.fim) cePreConsulta(o);
   if(C.fim) cePoll();
   if(C.fim?.ja && window.psNf?.etiqueta && !ceLacrePed()) ceAskEtiqueta(o);
 }
@@ -6982,17 +6984,31 @@ async function ceAskEtiqueta(o){
   if(document.querySelector(".modal")) return;
   const ok=await askModal({title:"Imprimir a etiqueta de transporte?", text:`O pedido <b>#${esc(o.num)}</b> · ${esc(o.client||"")} já foi conferido. Deseja imprimir a etiqueta de transporte?`, okText:"Sim, imprimir", cancelText:"Não"});
   const C=ceState(); if(!ok || C.oid!==o.id){ focusScan(); return; }
-  setMsg("Consultando a etiqueta no Faturamento Serena…","info");
-  let st=null; try{ st=await window.psNf.etiqueta(ceMz(o)); }catch(e){ feedback(false); return setMsg("Não consegui consultar a etiqueta: "+(e.message||e),"bad"); }
-  if(C.oid!==o.id || !C.fim) return;
-  if(st?.etiqueta==="a_liberar"){ C.fim.aLiberar=ceLibera(st); feedback(false); render(); return setMsg(`Etiqueta do #${o.num} ainda não liberada pelo Mercado Livre${C.fim.aLiberar.quando?": "+C.fim.aLiberar.quando:""}`,"bad"); }
-  C.fim.aLiberar=null; await ceReimprimir();
+  await ceReimprimir();
 }
-// quando a etiqueta deve ser liberada: data informada pelo Faturamento (se vier) ou o prazo de despacho do envio no Mercado Livre
+/* Tenta a etiqueta ANTES de dizer que ela não está liberada. A situação gravada pode ter alguns minutos: se consta "a liberar",
+   o servidor (fat-api, tentar_etiqueta) consulta o Mercado Livre na hora e tenta baixar a etiqueta na Magazord.
+   Veio: fica liberada e o Faturamento Serena imprime. Não veio: f.aLiberar recebe o motivo e a data. */
+async function ceTenta(o, f){
+  let st=null; try{ st=await window.psNf.etiqueta(ceMz(o)); }catch(e){}
+  if(st?.etiqueta==="a_liberar" && window.psNf.tentar){
+    f.tentando=true; f.aLiberar=null; if(ceState().fim===f && state.sector==="conferencia"){ render(); setMsg(`Tentando imprimir a etiqueta do #${o.num}…`,"info"); }
+    try{ st=await window.psNf.tentar(ceMz(o)) || st; }catch(e){} finally{ f.tentando=false; }
+    if(st?.etiqueta==="liberada") f.agora=true;
+  }
+  f.aLiberar = st?.etiqueta==="a_liberar" ? ceLibera(st) : null;
+}
+// DANFE bipada para conferir: só atualiza a situação da etiqueta, para ela já estar certa quando a conferência terminar
+async function cePreConsulta(o){
+  if(!window.psNf?.tentar) return;
+  try{ const st=await window.psNf.etiqueta(ceMz(o)); if(st?.etiqueta==="a_liberar") await window.psNf.tentar(ceMz(o), true); }catch(e){}
+}
+// por que a etiqueta não saiu e quando deve ser liberada: NF que ainda não chegou no Mercado Livre, data de liberação do envio ou prazo de despacho
 function ceLibera(st){
   const d=st?.etiqueta_det||{}, lib=d.libera||d.liberacao||d.buffer||d.buffering_date||d.liberada_em||null, lim=d.limite||null;
   const fmt=v=>{ const t=new Date(v); if(isNaN(t)) return ""; return t.toLocaleDateString("pt-BR",{weekday:"long", day:"2-digit", month:"2-digit"}) + (/T23:59/.test(String(v)) ? "" : " às "+t.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})); };
-  return lib ? {quando:"liberação prevista para "+fmt(lib), tipo:"lib"} : lim ? {quando:"o Mercado Livre libera até "+fmt(lim)+" (prazo de despacho)", tipo:"lim"} : {quando:"", tipo:""};
+  if(d.sub==="invoice_pending") return {quando:"a NF ainda não chegou no Mercado Livre, e a etiqueta só é liberada depois disso"+(lim?` (envio até ${fmt(lim)})`:""), tipo:"nf"};
+  return lib ? {quando:"disponível somente a partir de "+fmt(lib).replace(/ às .*/,""), tipo:"lib"} : lim ? {quando:"o Mercado Livre libera até "+fmt(lim)+" (prazo de despacho)", tipo:"lim"} : {quando:"", tipo:""};
 }
 async function ceInfo(o){
   const C=ceState(); try{ const r=await window.psNf.info([ceMz(o)]); const nf=(r||[])[0]||null;
@@ -7077,19 +7093,28 @@ async function ceFinish(o){
   const f=C.fim; // o próximo pedido pode abrir enquanto a etiqueta é pedida
   try{ const r=await window.psNf.pedirEtiqueta(ceMz(o), false); f.pedida=r?.etiqueta_pedida_em||new Date().toISOString(); }
   catch(e){ f.erro=e.message||String(e); feedback(false); }
-  if(!f.erro && window.psNf.etiqueta){ try{ const st=await window.psNf.etiqueta(ceMz(o)); if(st?.etiqueta==="a_liberar") f.aLiberar=ceLibera(st); }catch(e){} }
-  if(C.fim!==f) return; render(); if((f.aLiberar || f.erro) && ceLacrePed()) setMsg("Continua gravando: embale, lacre e bipe a DANFE deste pedido.", f.erro?"bad":"good"); if(!f.erro && !f.aLiberar) cePoll();
+  if(!f.erro && window.psNf.etiqueta) await ceTenta(o, f);
+  if(C.fim!==f) return; render(); if((f.aLiberar || f.erro) && ceLacrePed()) setMsg("Continua gravando: embale, lacre e bipe a DANFE deste pedido.", f.erro?"bad":"good");
+  else if(f.aLiberar) setMsg(`Etiqueta do #${o.num} ainda não liberada pelo Mercado Livre${f.aLiberar.quando?": "+f.aLiberar.quando:""}`,"bad");
+  else if(f.agora && !ceLacrePed()) setMsg(`Etiqueta do #${o.num} liberada agora. Aguardando a impressão…`,"good");
+  if(!f.erro) cePoll(); // mesmo "a liberar": o pedido de impressão vale 15 min e ela sai sozinha se for liberada nesse tempo
 }
 async function ceReimprimir(){
-  const C=ceState(), o=ORDERS.find(x=>x.id===C.oid); if(!o || !C.fim) return;
-  try{ const r=await window.psNf.pedirEtiqueta(ceMz(o), true); C.fim.pedida=r?.etiqueta_pedida_em||new Date().toISOString(); C.fim.impressa=null; C.fim.erro=""; C.fim.ja=false; C.fim.aLiberar=null;
+  const C=ceState(), o=ORDERS.find(x=>x.id===C.oid), f=C.fim; if(!o || !f || f.tentando) return;
+  try{ const r=await window.psNf.pedirEtiqueta(ceMz(o), true); f.pedida=r?.etiqueta_pedida_em||new Date().toISOString(); f.impressa=null; f.erro=""; f.ja=false; f.aLiberar=null; f.agora=false;
     patchOrder(o.id, {hist:[...(o.hist||[]), {t:Date.now(), by:ME.id||"", ev:"Etiqueta de transporte pedida de novo (reimpressão)"}]});
-    toast("Etiqueta pedida de novo"); render(); cePoll(); }
+    toast("Etiqueta pedida de novo"); render(); await ceTenta(o, f); if(C.fim!==f) return; render(); cePoll();
+    if(f.aLiberar){ feedback(false); setMsg(`Etiqueta do #${o.num} ainda não liberada pelo Mercado Livre${f.aLiberar.quando?": "+f.aLiberar.quando:""}`,"bad"); } }
   catch(e){ toast("Não consegui pedir a etiqueta: "+(e.message||e)); }
 }
+const CE_AGORA="O Mercado Livre acabou de liberar a etiqueta. O programa Faturamento Serena pode levar até 3 minutos para imprimir.";
+const ceAgora = f => !!f.agora && Date.now()-Date.parse(f.pedida||0) < 200e3; // o programa atualiza a lista dele a cada 3 min
 function ceLacreHTML(o, f, imp, lento){
+  if(f.tentando) return `<div class="cefim wait"><h3>Tentando imprimir a etiqueta…</h3><div>Consultando o Mercado Livre e a Magazord. Pode embalar enquanto isso.</div>
+    <div>O vídeo continua até o bipe final.</div><small class="muted-s">Peças conferidas às ${ceHora(f.at)}</small></div>`;
   const danfe = f.aLiberar && !imp, t = f.erro ? `<b>A etiqueta não foi pedida:</b> ${esc(f.erro)}`
     : danfe ? `O Mercado Livre ainda não liberou a etiqueta${f.aLiberar.quando?`: ${esc(f.aLiberar.quando)}`:""}. Depois de lacrar, guarde a caixa separada; quando a etiqueta for liberada, bipe a DANFE de novo para imprimir.`
+    : ceAgora(f) && !imp ? CE_AGORA+" Se não quiser esperar, lacre e bipe a DANFE."
     : imp ? `Etiqueta impressa às ${ceHora(f.impressa)}.` : lento ? `A etiqueta ainda não saiu. Confira o programa <b>Faturamento Serena</b> e a impressora 10x15. Se não sair, lacre e bipe a DANFE.` : "A etiqueta está saindo na impressora…";
   const usaDanfe = danfe || f.erro || lento;
   return `<div class="cefim wait"><h3>${usaDanfe ? "Embale, lacre e bipe a DANFE deste pedido" : "Embale, lacre e bipe a etiqueta de transporte"}</h3><div>${t}</div>
@@ -7099,14 +7124,16 @@ function ceLacreHTML(o, f, imp, lento){
 function ceFimHTML(o, C){
   const f=C.fim, imp=ceImpressa(f), lento = f.pedida && !imp && Date.now()-Date.parse(f.pedida) > 45e3;
   if(ceLacrePed()?.id===o.id) return ceLacreHTML(o, f, imp, lento);
+  if(f.tentando) return `<div class="cefim wait"><h3>Tentando imprimir a etiqueta…</h3><div>Consultando o Mercado Livre e a Magazord.</div><small class="muted-s">Conferido às ${ceHora(f.at)}</small></div>`;
   if(f.aLiberar && !imp) return `<div class="cefim wait"><h3>Etiqueta ainda não liberada pelo Mercado Livre</h3>
     <div>${f.aLiberar.quando ? `<b>${esc(f.aLiberar.quando.charAt(0).toUpperCase()+f.aLiberar.quando.slice(1))}</b>.<br>` : ""}Guarde a caixa separada. Quando a etiqueta for liberada, bipe a DANFE de novo para imprimir.</div>
     <small class="muted-s">Conferido às ${ceHora(f.at)}</small>
-    <div class="acts"><button class="btn" id="ceReimp">Tentar imprimir mesmo assim</button><button class="btn primary" id="ceProx">Próximo pedido</button></div></div>`;
+    <div class="acts"><button class="btn" id="ceReimp">Tentar imprimir de novo</button><button class="btn primary" id="ceProx">Próximo pedido</button></div></div>`;
   const cls = f.erro ? "err" : imp ? "" : "wait";
   const tit = f.erro ? "Conferido, mas a etiqueta não foi pedida" : imp ? "Etiqueta de transporte impressa ✓" : f.pedida ? "Imprimindo a etiqueta de transporte…" : "Pedindo a etiqueta de transporte…";
   const txt = f.erro ? esc(f.erro)
     : imp ? `Impressa às ${ceHora(f.impressa)}. Cole na caixa e bipe a DANFE do próximo pedido.`
+    : ceAgora(f) ? CE_AGORA
     : lento ? `A etiqueta ainda não saiu. Confira se o programa <b>Faturamento Serena</b> está aberto no PC da expedição e se a impressora 10x15 está ligada.`
     : `O programa Faturamento Serena busca a etiqueta na Magazord e imprime na térmica 10x15.`;
   return `<div class="cefim ${cls}"><h3>${tit}</h3><div>${txt}</div><small class="muted-s">Conferido às ${ceHora(f.at)}</small>
