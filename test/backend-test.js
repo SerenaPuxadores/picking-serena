@@ -269,6 +269,26 @@ document.documentElement.classList.add("ps-test"); // no teste os botões "Simul
   /* Fotos (simulação): desenho com o código no lugar da foto do CDN; 14410 fica "sem foto" */
   window.psImg = { async get(cods){ return (cods||[]).filter(c=>c!=="14410").map(c=>({codigo:c, url:"data:image/svg+xml,"+encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='#e9eef2'/><rect x='18' y='44' width='64' height='12' rx='6' fill='#8a99a6'/><text x='50' y='82' font-size='12' text-anchor='middle' fill='#4a5866' font-family='sans-serif'>${c}</text></svg>`)})); } };
   window.psStorage = { async upload(path, file){ return URL.createObjectURL(file); }, async remove(){ } };
+  /* Contagem de estoque (simulação): tabelas no navegador; saldo do AdSomos com físico/reservado de exemplo */
+  (function(){
+    const CK="ps-test-contagem-v1", uidOf=()=>ls.get(UKEY)||"u-admin";
+    let T; try{ T=JSON.parse(ls.get(CK)||"null"); }catch(e){} T ||= {contagens:[], itens:[], divs:[], seq:1};
+    const save=()=>ls.set(CK, JSON.stringify(T)), subs=new Set(), ev=(t,tipo,nw,old)=>subs.forEach(cb=>cb(t,{eventType:tipo,new:nw,old:old||nw}));
+    const SAL={"13088":[24,0],"12045":[40,2],"14410":[15,0],"15002":[6,3],"16120":[9,0],"17333":[12,0]};
+    const nowI=()=>new Date().toISOString(), id=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
+    window.psCont={
+      async load(){ return clone({contagens:T.contagens, itens:T.itens, divs:T.divs}); },
+      async criar(r){ const x={id:id(), status:"and", criado_em:nowI(), updated_at:nowI(), ruas:[], lados:[], marcas:[], escopo:"sem", arm:"est", ...r, criado_por:r.criado_por||uidOf()}; T.contagens.push(x); save(); ev("contagens","INSERT",x); return clone(x); },
+      async atualizar(cid,p){ const x=T.contagens.find(c=>c.id===cid); if(x){ Object.assign(x,p,{updated_at:nowI()}); save(); ev("contagens","UPDATE",clone(x)); } return null; },
+      async excluir(cid){ T.contagens=T.contagens.filter(c=>c.id!==cid); T.itens=T.itens.filter(i=>i.contagem_id!==cid); T.divs=T.divs.filter(d=>d.contagem_id!==cid); save(); ev("contagens","DELETE",null,{id:cid}); return null; },
+      async gravarItem(r){ T.itens=T.itens.filter(i=>!(i.contagem_id===r.contagem_id&&i.endereco===r.endereco&&i.sku===r.sku)); const x={...r, updated_at:nowI()}; T.itens.push(x); save(); ev("contagem_itens","INSERT",clone(x)); return clone(x); },
+      async apagarItem(cid,e,s){ T.itens=T.itens.filter(i=>!(i.contagem_id===cid&&i.endereco===e&&i.sku===s)); save(); ev("contagem_itens","DELETE",null,{contagem_id:cid,endereco:e,sku:s}); return null; },
+      async gravarDiv(r){ let x=T.divs.find(d=>d.contagem_id===r.contagem_id&&d.sku===r.sku&&["saldo","aguarda","ajuste","fora"].includes(d.status)); if(x) Object.assign(x,r,{updated_at:nowI()}); else { x={id:T.seq++, ...r, updated_at:nowI()}; T.divs.push(x); } save(); ev("contagem_divergencias","UPDATE",clone(x)); return clone(x); },
+      async atualizarDiv(did,p){ const x=T.divs.find(d=>d.id===did); if(!x) return null; Object.assign(x,p,{updated_at:nowI()}); save(); ev("contagem_divergencias","UPDATE",clone(x)); return clone(x); },
+      async saldo(s){ await new Promise(z=>setTimeout(z,900)); if(s==="16120") throw new Error("O AdSomos não respondeu a tempo"); const v=SAL[s]||[10,0]; return {fisico:v[0], reservado:v[1]}; },
+      watch(cb){ subs.add(cb); setTimeout(()=>cb("ligado",null),0); return ()=>subs.delete(cb); }
+    };
+  })();
   /* Lucas no ambiente de teste: respostas simuladas (o de verdade usa a API no servidor) */
   window.psLucas = {
     async status(){ return { configured: !!DB.lucasOn || true, model: DB.lucasModel || "claude-sonnet-5-5", kbUpdated: new Date().toISOString(), models:["claude-sonnet-5-5","claude-haiku-5-5","claude-opus-5-5"] }; },
