@@ -9338,7 +9338,7 @@ function ctVLista(){
     <h3>${esc(c.nome)}</h3><div class="sm mut">${ctMeta(c)}</div>
     <div class="ctbar ${c.status==="fin"?"g":""}"><b style="width:${pct}%"></b></div>
     <div class="sm"><b>${p.n}${p.tt?" de "+p.tt:""}</b> ${p.lbl} · <b>${ctN(ctPecas(c))}</b> pç</div>
-    <div class="ctacts">${c.status==="and"&&ctPode()?`<button class="ctb p" data-ct="abrir" data-v="${c.id}">Continuar</button>`:""}<button class="ctb ${c.status==="fin"?"p":"gh"}" data-ct="resumo" data-v="${c.id}">${c.status==="fin"?"Ver resultado":"Resumo parcial"}</button></div></div>`; }).join("") || `<p class="mut">Nenhuma contagem aqui.</p>`}</div>`; }
+    <div class="ctacts">${c.status==="and"&&ctPode()?`<button class="ctb p" data-ct="abrir" data-v="${c.id}">Continuar</button>`:""}<button class="ctb ${c.status==="fin"?"p":"gh"}" data-ct="resumo" data-v="${c.id}">${c.status==="fin"?"Ver resultado":"Resumo parcial"}</button>${hasRole("admin")?`<button class="ctb dg" data-ct="excluir" data-v="${c.id}">Excluir</button>`:""}</div></div>`; }).join("") || `<p class="mut">Nenhuma contagem aqui.</p>`}</div>`; }
 
 const ctPCard = (s, sub, right, body) => `<details class="ctpc"><summary><div class="ctpl1"><b>${esc(s)} · ${esc(PRODUCTS[s]?.name||"Produto fora do cadastro")}</b><span>${sub}</span></div><div class="ctpr">${right}</div></summary><div class="ctpb">${body}</div></details>`;
 const ctKV = a => `<div class="ctkv">${a.map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join("")}</div>`;
@@ -9397,7 +9397,7 @@ function ctHead(c, prog){
   return `<button class="ctback" data-ct="lista">‹ Contagens</button>
   <div class="cthead"><div><span class="ctt">${c.tipo==="prod"?"Por produto":"Por endereço"}</span> ${ov.length?`<span class="ctt w">Dividindo com ${ov.map(o=>ctNome(o.criado_por)).join(", ")}</span>`:""}<h1 style="margin-top:6px">${esc(c.nome)}</h1><div class="sm mut">${ctMeta(c)}</div></div>
   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="ctinfo" data-ct="info" data-v="cont" aria-label="Como funciona">?</button><div class="ctseg" role="group" aria-label="Como contar"><button class="${ctModo()==="bip"?"on":""}" data-ct="modo" data-v="bip">Bipando</button><button class="${ctModo()!=="bip"?"on":""}" data-ct="modo" data-v="manual">Digitando</button></div></div></div>
-  <div class="ctc ctprog">${prog}<button class="ctb g" data-ct="finalizar">Finalizar</button></div>`; }
+  <div class="ctc ctprog">${prog}<button class="ctb g" data-ct="finalizar">Finalizar</button>${hasRole("admin")?`<button class="ctb dg" data-ct="excluir" data-v="${c.id}">Excluir</button>`:""}</div>`; }
 const ctAdd = ph => `<input class="ctin" id="ctAdd" style="margin-top:12px" placeholder="${ph}" autocomplete="off" data-scan><div class="ctsug" id="ctSug"></div>`;
 function ctSugHTML(q){ const C=ctS(), c=CT.cs.get(C.cid); q=String(q||"").trim().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""); if(q.length<2 || !c) return "";
   const ws=q.split(/\s+/), cod=c.tipo==="prod"?"":C.aberto;
@@ -9460,7 +9460,7 @@ function ctVResumo(){
   const adm=hasRole("admin");
   return `<button class="ctback" data-ct="lista">‹ Contagens</button>
   <div class="cthead"><div><span class="ctt ${c.status==="fin"?"ok":"w"}">${c.status==="fin"?"Finalizada "+ctHora(c.fim_em):"Resumo parcial"}</span> <span class="ctt">${c.tipo==="prod"?"Por produto":"Por endereço"}</span><h1 style="margin-top:8px">${esc(c.nome)}</h1><div class="sm mut">${ctMeta(c)}</div></div>
-  <div class="ctacts" style="margin:0"><button class="ctb" data-ct="csv">Copiar planilha</button>${c.status==="and"&&ctPode()?`<button class="ctb p" data-ct="abrir" data-v="${c.id}">Continuar</button>`:""}${c.status==="fin"&&adm?`<button class="ctb gh" data-ct="reabrir">Reabrir</button>`:""}${adm?`<button class="ctb dg" data-ct="excluir">Excluir</button>`:""}</div></div>
+  <div class="ctacts" style="margin:0"><button class="ctb" data-ct="csv">Copiar planilha</button>${c.status==="and"&&ctPode()?`<button class="ctb p" data-ct="abrir" data-v="${c.id}">Continuar</button>`:""}${c.status==="fin"&&adm?`<button class="ctb gh" data-ct="reabrir">Reabrir</button>`:""}${adm?`<button class="ctb dg" data-ct="excluir" data-v="${c.id}">Excluir</button>`:""}</div></div>
   <div class="ctkpis"><div class="ctkpi"><b style="color:var(--ok)">${acc}%</b><span>bateram (${nb} de ${linhas.length})</span></div><div class="ctkpi"><b class="neg">${nd}</b><span>divergentes</span></div><div class="ctkpi"><b>${ctN(ctPecas(c))}</b><span>peças contadas</span></div><div class="ctkpi"><b>${p.n}${p.tt?"/"+p.tt:""}</b><span>${p.lbl}</span></div></div>
   ${falta?`<p class="ctt w" style="margin:0 0 12px">${falta} ${p.lbl} sem contar</p>`:""}
   <div class="ctpl">${linhas.slice(0,MAX).map(([s,r])=>{ const dif=(r.cont||0)-(r.sis||0);
@@ -9534,9 +9534,11 @@ const ctAct = {
     catch(e){ return toast("Não foi possível finalizar: "+(e.message||e)); }
     C.aberto=null; C.buf={}; ctSaveBuf(); state.view="ctres"; render(); toast("Contagem finalizada"); },
   async reabrir(){ const C=ctS(), c=CT.cs.get(C.cid); if(!c) return; try{ await window.psCont.atualizar(c.id, {status:"and", fim_por:null, fim_em:null}); c.status="and"; render(); }catch(e){ toast("Não foi possível reabrir: "+(e.message||e)); } },
-  async excluir(){ const C=ctS(), c=CT.cs.get(C.cid); if(!c) return;
-    const ok=await askModal({title:"Excluir contagem?", text:`<b>${esc(c.nome)}</b> e todos os itens e divergências dela serão apagados. Não dá para desfazer.`, okText:"Excluir", danger:true}); if(!ok) return;
-    try{ await window.psCont.excluir(c.id); CT.cs.delete(c.id); CT.its.delete(c.id); [...CT.divs.values()].forEach(d=>{ if(d.contagem_id===c.id) CT.divs.delete(d.id); }); state.view="orders"; render(); toast("Contagem excluída"); }
+  async excluir(v){ if(!hasRole("admin")) return; const C=ctS(), c=CT.cs.get(v||C.cid); if(!c) return;
+    const n=ctItens(c.id).size, dv=[...CT.divs.values()].filter(d=>d.contagem_id===c.id).length;
+    const ok=await askModal({title:"Excluir contagem?", text:`<b>${esc(c.nome)}</b>${c.status==="and"?" (em andamento)":""} será apagada${n||dv?` com ${n} item(ns) contado(s)${dv?` e ${dv} divergência(s)`:""}`:""}. Não dá para desfazer.`, okText:"Excluir", danger:true}); if(!ok) return;
+    try{ await window.psCont.excluir(c.id); CT.cs.delete(c.id); CT.its.delete(c.id); [...CT.divs.values()].forEach(d=>{ if(d.contagem_id===c.id) CT.divs.delete(d.id); });
+      try{ localStorage.removeItem("ps-ct-buf:"+c.id); }catch(e){} if(C.cid===c.id){ C.cid=null; C.aberto=null; C.buf={}; } state.view="orders"; render(); toast("Contagem excluída"); }
     catch(e){ toast("Não foi possível excluir: "+(e.message||e)); } },
   recontar(v){ const d=CT.divs.get(+v); if(!d) return; const c=CT.cs.get(d.contagem_id); if(!c) return; ctS().tab="cont"; ctAct.abrir(c.id);
     if(c.tipo==="prod"){ ctAct.addProd(d.sku); if(ctItem(c.id,"",d.sku)) ctRecontar(d.sku); }
