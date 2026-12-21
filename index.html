@@ -790,6 +790,7 @@ details.cpcard summary{display:flex;justify-content:space-between;align-items:ce
 .etq.side .labels{grid-template-columns:1fr}
 /* Endereços e Só endereço: lista completa com seleção; o total e o botão do PDF ficam presos no topo */
 .etqout.sel .etqsum{position:sticky;top:0;z-index:6;background:var(--surface);padding-block:12px}
+[id^="pgtop-etq-"]{scroll-margin-top:96px}.etqout.sel .pager{margin:0}.etqout.sel .pg-info{white-space:nowrap}@media (max-width:760px){.etqout.sel .pg-info{font-size:11.5px}.etqout.sel .pager .mini{min-height:40px}}
 .lbbar{display:flex;align-items:center;gap:14px;min-height:44px;flex-wrap:wrap}
 .lbbar .lball{display:flex;align-items:center;gap:10px;font-weight:700;cursor:pointer;min-height:44px}.lbbar .lnk{font-size:14px;min-height:44px;margin-left:auto}
 .lbbar input,.lbcard input{width:22px;height:22px;margin:0;accent-color:var(--ok);flex:none;cursor:pointer}
@@ -8347,7 +8348,8 @@ function etiquetasHTML(){
   if(t!=="produtos" && state.lblFmt==="ean2") state.lblFmt="termica";
   const isRep=t==="reposicao"; if(isRep && !EST.loaded && !EST.loading) estLoad();
   const fmt=solo?"solo":isLoc?(state.locFmt||"loc3"):t==="produtos"?state.lblFmtP:isRep?(state.lblFmtR||"termica"):(state.lblFmt||"termica"), set=labelSet();
-  const pick=isLoc||solo, nSel=pick?lblPicked().length:0;
+  const pick=isLoc||solo, nSel=pick?lblPicked().length:0, pgE=pick?pageOf(set,"etq-"+t,solo?56:24):null; // 56 = uma folha A4
+  if(pick) LBL_KEYS=set.map(l=>l.key);
   const sumHTML = pick ? `<div class="etqsum"><div class="totals"><div><small>Selecionadas</small><b class="tnum" id="lbN">${nSel}</b></div><div><small>${LBL_PER[fmt][0]}</small><b class="tnum" id="lbF">${Math.ceil(nSel/LBL_PER[fmt][1])}</b></div></div>
         <button class="btn dark" id="genPdf" ${nSel?"":"disabled"}>${isDesk()?"Gerar PDF para imprimir":"Gerar PDF"}</button></div>
       <p class="hint">Imprima em tamanho real (100%), sem "ajustar à página".</p>` : `<div class="etqsum"><div class="totals"><div><small>Etiquetas</small><b class="tnum">${set.length}</b></div>${fmt==="a4"?`<div><small>Folhas A4</small><b class="tnum">${Math.ceil(set.length/24)}</b></div>`:fmt==="solo"?`<div><small>Folhas A4</small><b class="tnum">${Math.ceil(set.length/(SOLO.cols*SOLO.rows))}</b></div>`:fmt==="loca4"?`<div><small>Folhas A4</small><b class="tnum">${Math.ceil(set.length/10)}</b></div>`:fmt==="loc3"?`<div><small>Etiquetas 10 × 15</small><b class="tnum">${Math.ceil(set.length/3)}</b></div>`:fmt==="ean2"?`<div><small>Linhas no rolo</small><b class="tnum">${Math.ceil(set.length/2)}</b></div>`:""}</div>
@@ -8377,36 +8379,39 @@ function etiquetasHTML(){
       ${t==="produtos"?eanPickHTML():""}
       ${side?"":fmtHTML}
     </section>
-    <aside class="panel etqout ${pick?"sel":""}">${sumHTML}${pick?`<div class="lbbar">${set.length?`<label class="lball"><input type="checkbox" id="lbAll">Selecionar todos · ${set.length}</label>`:`<span class="muted-s">Nenhum endereço com esses filtros.</span>`}<span class="chip" id="lbOut" hidden></span><button class="lnk" id="lbClear" hidden>Limpar seleção</button></div>`:`<h3>Prévia${set.length?` · ${Math.min(nPrev,set.length)} de ${set.length}`:""}</h3>${!set.length?`<div class="etqempty">A prévia aparece aqui.</div>`:""}`}
-      ${solo?`<p class="hint">Cada local: 5 × 2 cm (56 por folha A4: 4 na largura × 14 na altura). O código de barras é o do <b>endereço</b>: use em <b>Vincular produto</b> (bipe o produto e depois esta etiqueta) para amarrar o produto ao local.</p><div class="sologrid">${set.map(l=>lblCard(l,locSoloHTML(l))).join("")}</div>`:isLoc?`<p class="hint">Cada local: 10 × 5 cm (3 por etiqueta de 10 × 15 cm). O código de barras é o do produto (EAN, ou o código interno quando não há EAN), que o separador bipa no local.</p><div class="llgrid">${set.map(l=>lblCard(l,locLabelHTML(l))).join("")}</div>`:fmt==="ean2"?`<p class="hint">Duas etiquetas de 40 × 25 mm por linha, como a do Full.</p><div class="eangrid" id="eanPrev"></div>`:`<div class="labels">${set.slice(0,nPrev).map(l=>`<div class="label"><div class="lb">${esc(l.big)}</div><div class="lt">${esc(l.small)}</div>${l.sub?`<div class="lt" style="font-weight:400">${esc(l.sub)}</div>`:""}<svg class="bc" data-v="${esc(l.value)}" data-f="${l.fmt}"></svg></div>`).join("")}</div>`}
+    <aside class="panel etqout ${pick?"sel":""}">${sumHTML}${pick?`${pgE.top}<div class="lbbar">${set.length?`<label class="lball"><input type="checkbox" id="lbAll">Selecionar todos · ${set.length}</label>`:`<span class="muted-s">Nenhum endereço com esses filtros.</span>`}<span class="chip" id="lbOut" hidden></span><button class="lnk" id="lbClear" hidden>Limpar seleção</button></div>${pgE.pager}`:`<h3>Prévia${set.length?` · ${Math.min(nPrev,set.length)} de ${set.length}`:""}</h3>${!set.length?`<div class="etqempty">A prévia aparece aqui.</div>`:""}`}
+      ${solo?`<p class="hint">Cada local: 5 × 2 cm (56 por folha A4: 4 na largura × 14 na altura). O código de barras é o do <b>endereço</b>: use em <b>Vincular produto</b> (bipe o produto e depois esta etiqueta) para amarrar o produto ao local.</p><div class="sologrid">${pgE.items.map(l=>lblCard(l,locSoloHTML(l))).join("")}</div>${pgE.pager}`:isLoc?`<p class="hint">Cada local: 10 × 5 cm (3 por etiqueta de 10 × 15 cm). O código de barras é o do produto (EAN, ou o código interno quando não há EAN), que o separador bipa no local.</p><div class="llgrid">${pgE.items.map(l=>lblCard(l,locLabelHTML(l))).join("")}</div>${pgE.pager}`:fmt==="ean2"?`<p class="hint">Duas etiquetas de 40 × 25 mm por linha, como a do Full.</p><div class="eangrid" id="eanPrev"></div>`:`<div class="labels">${set.slice(0,nPrev).map(l=>`<div class="label"><div class="lb">${esc(l.big)}</div><div class="lt">${esc(l.small)}</div>${l.sub?`<div class="lt" style="font-weight:400">${esc(l.sub)}</div>`:""}<svg class="bc" data-v="${esc(l.value)}" data-f="${l.fmt}"></svg></div>`).join("")}</div>`}
       ${side?fmtHTML:""}
     </aside></div>`;
 }
-/* marca/desmarca sem redesenhar a tela (a lista pode ter centenas de etiquetas) */
+/* marca/desmarca sem redesenhar a tela. A seleção (lblSel) vale para todas as páginas; "Selecionar todos" marca
+   a lista inteira dos filtros (LBL_KEYS), não só a página aberta */
+let LBL_KEYS=[];
 function bindLblSel(){
   const all=document.getElementById("lbAll"), out=document.getElementById("lbOut"), clr=document.getElementById("lbClear"); if(!clr) return;
   const sel=lblSel(), boxes=[...app.querySelectorAll("[data-lbk]")], solo=state.lblType==="locsolo", per=LBL_PER[solo?"solo":(state.locFmt||"loc3")][1];
-  const upd=()=>{ const n=lblPicked().length, on=boxes.filter(b=>b.checked).length, fora=n-on;
+  const upd=()=>{ const n=lblPicked().length, on=LBL_KEYS.filter(k=>sel.has(k)).length, fora=n-on;
     document.getElementById("lbN").textContent=n; document.getElementById("lbF").textContent=Math.ceil(n/per); document.getElementById("genPdf").disabled=!n;
-    if(all){ all.checked=on>0 && on===boxes.length; all.indeterminate=on>0 && on<boxes.length; }
+    if(all){ all.checked=on>0 && on===LBL_KEYS.length; all.indeterminate=on>0 && on<LBL_KEYS.length; }
     out.hidden=!fora; out.textContent=`+${fora} fora do filtro`; clr.hidden=!n; };
   const put=(b,v)=>{ b.checked=v; v ? sel.add(b.dataset.lbk) : sel.delete(b.dataset.lbk); };
   boxes.forEach(b=>b.onchange=()=>{ put(b,b.checked); upd(); });
-  if(all) all.onchange=()=>{ const v=all.checked; boxes.forEach(b=>put(b,v)); upd(); };
+  if(all) all.onchange=()=>{ const v=all.checked; LBL_KEYS.forEach(k=>v?sel.add(k):sel.delete(k)); boxes.forEach(b=>b.checked=v); upd(); };
   clr.onclick=()=>{ sel.clear(); boxes.forEach(b=>b.checked=false); upd(); };
   upd();
 }
+const lblPg1 = () => { resetPage("etq-enderecos"); resetPage("etq-locsolo"); }; // filtro mudou: volta para a 1ª página
 function bindEtiquetas(){
   drawBarcodes(app); bindLblSel();
   app.querySelectorAll("[data-lt]").forEach(b=>b.onclick=()=>{ state.lblType=b.dataset.lt; state.lblRepSel=""; render(); });
   const rpp=document.getElementById("lblRepPrat"); if(rpp) rpp.onchange=()=>{ state.lblRepPrat=rpp.value; render(); };
   const rpr=document.getElementById("lblRepRec"); if(rpr) rpr.onchange=()=>{ state.lblRepRec=rpr.checked; render(); };
   const rpa=document.getElementById("lblRepAll"); if(rpa) rpa.onclick=()=>{ state.lblRepSel=""; render(); };
-  const r=document.getElementById("lblRua"); if(r) r.onchange=()=>{ state.lblRua=r.value; render(); };
-  const u=document.getElementById("lblUsed"); if(u) u.onchange=()=>{ state.lblOnlyUsed=u.checked; render(); };
-  const fr=document.getElementById("lblFree"); if(fr) fr.onchange=()=>{ state.lblOnlyFree=fr.checked; render(); };
-  const ld=document.getElementById("lblLado"); if(ld) ld.onchange=()=>{ state.lblLado=ld.value; render(); };
-  const lt=document.getElementById("lblLocType"); if(lt) lt.onchange=()=>{ state.lblLocType=lt.value; render(); };
+  const r=document.getElementById("lblRua"); if(r) r.onchange=()=>{ state.lblRua=r.value; lblPg1(); render(); };
+  const u=document.getElementById("lblUsed"); if(u) u.onchange=()=>{ state.lblOnlyUsed=u.checked; lblPg1(); render(); };
+  const fr=document.getElementById("lblFree"); if(fr) fr.onchange=()=>{ state.lblOnlyFree=fr.checked; lblPg1(); render(); };
+  const ld=document.getElementById("lblLado"); if(ld) ld.onchange=()=>{ state.lblLado=ld.value; lblPg1(); render(); };
+  const lt=document.getElementById("lblLocType"); if(lt) lt.onchange=()=>{ state.lblLocType=lt.value; lblPg1(); render(); };
   const ne=document.getElementById("lblNoEan"); if(ne) ne.onchange=()=>{ state.lblOnlyNoEan=ne.checked; render(); };
   bindSpotsAdmin();
   app.querySelectorAll("input[name=fmt]").forEach(x=>x.onchange=()=>{ const t=state.lblType||"enderecos"; if(t==="enderecos") state.locFmt=x.value; else if(t==="produtos") state.lblFmtP=x.value; else if(t==="reposicao") state.lblFmtR=x.value; else state.lblFmt=x.value; render(); });
