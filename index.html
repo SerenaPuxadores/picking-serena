@@ -1533,7 +1533,7 @@ button.slot{cursor:pointer;padding:0}
 .ctm .ctbar{height:8px;border-radius:99px;background:var(--cs);overflow:hidden;margin:12px 0 6px}.ctm .ctbar b{display:block;height:100%;background:var(--cp);border-radius:99px}
 .ctm .ctbar.g b{background:var(--cg)}
 .ctm .ctacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.ctm .ctfilt{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.ctm .ctfilt{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin-bottom:14px;align-items:center;padding-bottom:2px}.ctm .ctfilt::-webkit-scrollbar{display:none}.ctm .ctfilt>*{flex:none}
 .ctm .ctback{background:none;border:0;color:var(--cp);font:600 15px var(--body);padding:6px 0;cursor:pointer;min-height:44px}
 .ctm .ctf{display:block;font-weight:600;margin:18px 0 8px}
 .ctm input.ctin{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--surface);color:var(--ink);font:16px var(--body)}
@@ -1542,6 +1542,7 @@ button.slot{cursor:pointer;padding:0}
 .ctm .ctopt.on{border-color:var(--cp);background:color-mix(in srgb,var(--cp) 8%,var(--surface))}
 .ctm .ctopt b{display:block;font-size:17px}.ctm .ctopt span{font-size:14px;color:var(--muted)}
 .ctm .ctnova{display:grid;gap:16px}
+.ctm .ctnova>*,.ctm .ctcols>*,.ctm .ctfg>*{min-width:0}
 @media(min-width:960px){.ctm .ctnova{grid-template-columns:minmax(0,1fr) 330px;align-items:start}.ctm .ctnova aside{position:sticky;top:12px}}
 .ctm .ctprev b.big{font-size:40px;display:block;line-height:1.1;color:var(--cp)}
 .ctm .ctfg{display:grid;gap:0 18px}@media(min-width:700px){.ctm .ctfg{grid-template-columns:1fr 1fr}}
@@ -1550,7 +1551,7 @@ button.slot{cursor:pointer;padding:0}
 .ctm .ctseg{display:inline-flex;background:var(--cs);border-radius:12px;padding:4px;gap:4px;flex-wrap:wrap}
 .ctm .ctseg button{border:0;background:transparent;min-height:40px;padding:0 14px;border-radius:9px;font:600 15px var(--body);cursor:pointer;color:var(--muted)}
 .ctm .ctseg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px #0002}
-.ctm .ctseg.rol{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%}.ctm .ctseg.rol button{flex:none}
+.ctm .ctseg.rol{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%}.ctm .ctseg.rol::-webkit-scrollbar{display:none}.ctm .ctseg.rol button{flex:none}
 .ctm .ctinfo{width:40px;height:40px;flex:none;border-radius:50%;border:2px solid var(--line);background:var(--surface);color:var(--cp);font:700 18px var(--body);cursor:pointer}
 .ctm .ctprog{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
 .ctm .ctprog .n{font-size:26px;font-weight:700;line-height:1.1}.ctm .ctprog .ctbar{flex:1 1 160px;margin:0}
@@ -9355,7 +9356,7 @@ function ctVDiv(){
   ctFotos(vis.map(d=>d.sku));
   return `<div class="cthero"><div style="display:flex;gap:10px;align-items:center"><h1>Contagem de estoque</h1><button class="ctinfo" data-ct="info" data-v="div" aria-label="Como funciona">?</button></div><div class="ctacts" style="margin:0">${ctPode()?`<button class="ctb" data-ct="sync" ${C.sync?"disabled":""}>${C.sync?"Atualizando…":"Atualizar saldo do AdSomos"}</button><button class="ctb p" data-ct="nova">+ Nova contagem</button>`:""}</div></div>${ctTabs()}
   <div class="ctkpis"><button class="ctkpi" data-ct="dfil" data-v="ajuste"><b class="neg">${nAj}</b><span>precisam de ajuste no Gerentec</span></button><button class="ctkpi" data-ct="dfil" data-v="aguarda"><b class="pos">${nAg}</b><span>verificar reservado ou sem saldo</span></button><div class="ctkpi"><b>${nFo}</b><span>fora do endereço cadastrado</span></div><div class="ctkpi"><b><span class="neg">−${ctN(falta)}</span> <span class="pos">+${ctN(sobra)}</span></b><span>peças a ajustar</span></div></div>
-  <div class="ctfilt"><div class="ctseg rol">${[["aberto","Em aberto"],["ajuste","Precisa ajuste"],["aguarda","Verificar reservado"],["res","Resolvidos"],["todos","Todos"]].map(([k,t])=>`<button class="${C.dfil===k?"on":""}" data-ct="dfil" data-v="${k}">${t}</button>`).join("")}</div><input class="ctin" id="ctDq" value="${esc(C.dq)}" placeholder="Buscar produto, marca, endereço ou contagem" style="flex:1 1 240px;width:auto" autocomplete="off"></div>
+  <div class="ctfilt"><div class="ctseg rol">${[["aberto","Em aberto"],["ajuste","Precisa ajuste"],["aguarda","Verificar reservado"],["res","Resolvidos"],["todos","Todos"]].map(([k,t])=>`<button class="${C.dfil===k?"on":""}" data-ct="dfil" data-v="${k}">${t}</button>`).join("")}</div></div><input class="ctin" id="ctDq" value="${esc(C.dq)}" placeholder="Buscar produto, marca, endereço ou contagem" style="margin-bottom:14px" autocomplete="off">
   <div class="ctpl">${vis.map(d=>{ const c=CT.cs.get(d.contagem_id), dif=(+d.contado||0)-(+d.fisico||0), ab=ctAberta(d), semQ=d.motivo==="fora"||d.status==="saldo";
     return ctPCard(d.sku, `${esc(ctMarca(d.sku))} · ${esc((d.enderecos||[]).join(", ")||"sem endereço")} · ${CT_STT[d.status]||""}`, semQ ? CT_ST[d.status] : `<span class="${dif<0?"neg":"pos"}">${ctSinal(dif)}</span>`,
       `${ctKV([["Físico",d.fisico==null?"—":ctN(d.fisico)],["Reservado",ctN(d.reservado)+(+d.separado?` · ${ctN(d.separado)} separada(s)`:"")],["Contado",ctN(d.contado)],["Diferença",semQ?"—":ctSinal(dif)]])}
