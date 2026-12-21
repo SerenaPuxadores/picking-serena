@@ -132,6 +132,29 @@
       return () => sb.removeChannel(ch);
     }
   };
+  /* Rastreio do estoque por local: tabelas estoque_locais, estoque_saldos, estoque_movs, estoque_colmeia_vazia (supabase/rastreio.sql) */
+  const estErr = m => /SALDO_INSUFICIENTE:(\d+)/.test(m) ? `Só tem ${m.match(/SALDO_INSUFICIENTE:(\d+)/)[1]} pç nesse local` : /LOCAL_NAO_CADASTRADO/.test(m) ? "Endereço de reposição não cadastrado" : /LOCAL_COM_PECAS/.test(m) ? "Esse endereço ainda tem peças" : /SEM_PERMISSAO/.test(m) ? "Seu nível não permite essa movimentação" : /MESMO_LOCAL/.test(m) ? "Origem e destino são o mesmo local" : (m || "Falha de conexão");
+  const estq = async q => { const { data, error } = await q; if(error) throw new Error(estErr(error.message)); return data; };
+  window.psEst = {
+    async load(){
+      const all = async (t, ord) => { let out = [], from = 0; for(;;){ const d = await estq(sb.from(t).select("*").order(ord).range(from, from+999)); out = out.concat(d); if(d.length < 1000) break; from += 1000; } return out; };
+      const [locais, saldos, vazias] = await Promise.all([all("estoque_locais","endereco"), all("estoque_saldos","local"), all("estoque_colmeia_vazia","sku")]);
+      const movs = await estq(sb.from("estoque_movs").select("*").order("em", { ascending:false }).limit(300));
+      return { locais, saldos, vazias, movs };
+    },
+    movsDe: sku => estq(sb.from("estoque_movs").select("*").eq("sku", String(sku)).order("em", { ascending:false }).limit(200)),
+    criarLocais: rows => estq(sb.from("estoque_locais").insert(rows).select()),
+    excluirLocal: e => estq(sb.from("estoque_locais").delete().eq("endereco", e)),
+    mover: (sku, qtd, de, para, tipo, endereco, ref) => estq(sb.rpc("estoque_mover", { p_sku:String(sku), p_qtd:+qtd, p_de:de, p_para:para, p_tipo:tipo, p_endereco:endereco||null, p_ref:ref||null })),
+    marcarVazia: (sku, endereco) => estq(sb.from("estoque_colmeia_vazia").upsert({ sku:String(sku), endereco:endereco||null, por:undefined, em:new Date().toISOString() })),
+    tirarVazia: sku => estq(sb.from("estoque_colmeia_vazia").delete().eq("sku", String(sku))),
+    watch(cb){
+      const ch = sb.channel("estoque-" + uid());
+      ["estoque_locais","estoque_saldos","estoque_movs","estoque_colmeia_vazia"].forEach(t => ch.on("postgres_changes", { event:"*", schema:"public", table:t }, p => cb(t, p)));
+      ch.subscribe(st => { if(st === "SUBSCRIBED") cb("ligado", null); });
+      return () => sb.removeChannel(ch);
+    }
+  };
   /* O Painel TV só roda na TV Box: no Windows não entra, não carrega nada e o app mostra o aviso */
   window.psTvBloq = /Windows/i.test(navigator.userAgent);
   if(window.psTvBloq && /^#tv(=|$)/.test(location.hash)){ window.claude = { use: async () => null }; return; }

@@ -144,6 +144,10 @@ Pedidos do e-commerce faturados pelo programa **Faturamento Serena** (robô do G
 - Aba **Aguardando chegada** com prazo (no prazo / chega em breve / atrasado). Compras dá baixa ("Chegou") e libera o pedido.
 - Tabela `purchases` (pedidos ao fornecedor). Versão de teste: `python3 test/build-test.py saida.html`.
 
+## Reposição e rastreio do estoque
+- Locais → **Movimentar**, **Reposição** e **Rastreio**: posições de reposição REP-prateleira-posição com vários produtos, Recebimento (REC) e a colmeia de cada produto. Movimentação por leitura (origem → produto → destino), sem repor em colmeia de outro produto. Separação pega na colmeia e, se estiver vazia, na reposição com leitura da etiqueta. Etiquetas em Locais → Etiquetas → Reposição (100 × 50 mm).
+- Banco: `supabase/rastreio.sql` (estoque_locais, estoque_saldos, estoque_movs, estoque_colmeia_vazia e a função estoque_mover).
+
 ## Contagem de estoque
 - Aba **Contagem** (Administrador, Supervisor e Estoque): contagem por endereço (com filtros de marca, local, rua e lado) ou por produto (produtos sem endereço).
 - A etiqueta do endereço precisa ser lida. A leitura usa a mesma barra da Separação (leitor, coletor ou câmera).

@@ -516,6 +516,19 @@ Lista de todas as contagens, em cards (toque para abrir). Sempre compara com o *
 
 ---
 
+## 9e. Reposição e rastreio do estoque (Locais)
+- Onde fica: **Locais → Movimentar**, **Locais → Reposição** e **Locais → Rastreio**. Quem usa: Administrador, Supervisor e Estoque. O separador usa a reposição dentro da separação.
+- **Locais do estoque**: Recebimento (REC), posições de reposição (REP-prateleira-posição, ex.: REP-A-01) e a colmeia de cada produto (o endereço de picking dele, ex.: R4-LA-BIN-5.P). Cada posição de reposição aceita vários produtos.
+- **Como o saldo é contado**: o Recebimento e as posições de reposição guardam a quantidade de cada produto. A colmeia não tem número gravado: tudo o que não está no Recebimento nem na reposição está na colmeia do produto. No começo, todo o estoque conta como estando na colmeia.
+- **Criar posições**: Reposição → Endereços → **+ Novos endereços** (prateleira e quantidade de posições; o número continua de onde a prateleira parou). Só dá para excluir posição vazia.
+- **Etiquetas**: Locais → Etiquetas → **Reposição**. Mesmo tamanho da etiqueta de endereço e de mesa (100 × 50 mm): térmica 100×50 (1 por etiqueta), térmica 10 × 15 cm (3 por etiqueta) ou A4 (10 por folha). Filtro por prateleira, opção da etiqueta do **Recebimento** (código REC) e botão **Etiqueta** em cada posição para imprimir só ela.
+- **Registrar peças** (carga da reposição): Reposição → Endereços → posição → **Registrar peças**. Leia o produto, ajuste a quantidade e salve: as peças saem da colmeia do produto e passam a ficar na posição. Ler a etiqueta de uma posição vazia em Movimentar também oferece registrar.
+- **Movimentar**: 1) leia a origem (etiqueta da posição, do Recebimento, do endereço da colmeia ou a etiqueta do endereço com o produto/EAN); 2) leia o produto (Bipando: cada leitura soma 1; Digitando: digite a quantidade; não passa do que tem na origem); 3) leia o destino. Destino posição de reposição = muda de local; destino colmeia = repor. Só aceita a colmeia do próprio produto: a de outro produto é recusada ("R1-LA-BIN-2.B é a colmeia do 13088"). O Recebimento não é destino.
+- **Recebimento**: ao confirmar a conferência de uma NF, as peças que não são de pré-venda entram no Recebimento (REC). Daí são movimentadas para a reposição ou para a colmeia.
+- **Repor**: quando o separador encontra a colmeia vazia (botão **colmeia vazia** na separação, ou quando pega na reposição), o produto aparece em Reposição → **Repor** com as posições que têm peças. **Repor daqui** abre a movimentação. O aviso some quando as peças chegam na colmeia ou com **Tem na colmeia**.
+- **Separação**: o separador pega primeiro na colmeia. Se o produto tem peças na reposição, aparece a faixa "Na reposição: REP-A-01 · 6 pç". Com a colmeia marcada como vazia, a colmeia e o produto não são aceitos: ele precisa ler a etiqueta da posição de reposição (posição errada: "Local errado · o 13088 está na REP-B-01"). Ao confirmar o item, as peças saem da posição (até o que ela tem) e ficam no histórico com o número do pedido.
+- **Rastreio**: busque o produto por código, nome ou EAN: onde está (colmeia, posições de reposição, Recebimento) e as movimentações (entrada pela NF, registro, mudança de local, reposição, separação), com data e usuário. **Saldo do AdSomos** consulta o saldo físico para mostrar quantas peças devem estar na colmeia.
+
 ## 10. Usuários (Administrador)
 - **Pessoas com acesso**: lista com níveis (etiquetas), canais (Venda Consultiva / E-commerce) e situação.
 - **⚙ Configurar usuário**: marcar um ou mais **níveis de acesso**, ativar/desativar, canais que separa, **trocar senha**, **remover acesso**. Painel TV não combina com outros níveis.
