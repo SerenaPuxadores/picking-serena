@@ -462,7 +462,7 @@ Pedido **pronto na colmeia** (aguardando o cliente retirar ou o envio) há mais 
 ---
 
 ## 9a. Menu no celular
-No celular (tela estreita), o menu de setores fica num botão **☰** no canto superior esquerdo: toque para abrir o menu lateral, que desliza da esquerda; toque de novo (no X), fora do menu ou num setor para fechar. No computador o menu continua no topo.
+No celular (tela estreita), os setores ficam numa **barra com ícones embaixo da tela** (como nos apps do iPhone e do Android): aparecem até 4 setores e o botão **Mais** (⋯), que abre o menu lateral com todos os setores e a conta (Sair). O setor aberto sempre aparece na barra. A barra some nas telas de tarefa (separação, movimentar, contar, vincular), que têm o botão Voltar. No celular as abas e filtros ficam numa linha só e deslizam para o lado, e os textos de explicação ficam escondidos. No computador o menu continua no topo, agora com ícones.
 
 ---
 

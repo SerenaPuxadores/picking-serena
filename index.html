@@ -1664,6 +1664,55 @@ button.slot{cursor:pointer;padding:0}
 @keyframes ctring{30%{transform:rotate(-8deg)}60%{transform:rotate(8deg)}}
 @keyframes ctspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#ctAnim *{animation:none!important}#ctAnim path{stroke-dashoffset:0}}
+
+/* ===== Celular: barra inferior com ícones, cabeçalhos curtos e nada quebrando linha ===== */
+.mainnav button,.subtabs button,.icbtn2{display:inline-flex;align-items:center;gap:6px}
+.mainnav .ico,.subtabs .ico,.icbtn2 .ico{width:16px;height:16px;flex:none}
+.tabbar{display:none}
+.cpacts .sh,.dica-sh{display:none}.cpacts .btn{display:inline-flex;align-items:center;gap:6px}.cpacts .ico{width:18px;height:18px;flex:none}
+@media (max-width:760px){
+  .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;background:color-mix(in srgb,var(--surface) 90%,transparent);-webkit-backdrop-filter:saturate(1.8) blur(18px);backdrop-filter:saturate(1.8) blur(18px);border-top:1px solid var(--line);padding:4px max(4px,env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px))}
+  .tabbar button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:none;color:var(--muted);font:600 11px/1.1 var(--body);padding:4px 0 2px;min-height:54px;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .tabbar button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;padding:0 2px}
+  .tabbar .ico{width:56px;height:30px;padding:3px 16px;box-sizing:border-box;border-radius:99px;transition:background .2s}
+  .tabbar button[aria-current=page]{color:var(--ink)}
+  .tabbar button[aria-current=page] .ico{background:color-mix(in srgb,var(--accent) 30%,transparent)}
+  .tabbar button:active .ico{background:var(--line)}
+  .tabbar .tbn{position:absolute;top:2px;left:calc(50% + 8px);font:700 10px/16px var(--body);font-style:normal;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--bad);color:#fff;text-align:center}
+  body.tabbar-on .scanbar{bottom:var(--tbh,62px);padding-bottom:8px}
+  body.tabbar-on .app{padding-bottom:calc(var(--tbh,62px) + 24px)}
+  body.tabbar-on .app.picking{padding-bottom:calc(var(--tbh,62px) + 132px)}
+  body.tabbar-on .navburger{display:none}
+  .topnav .brand{font-size:15px}
+  .topnav ~ .bar .sub,.topnav ~ header .sub{display:none}
+  .bar{gap:10px;padding-block:10px 8px}
+  .bar .grow{min-width:0}
+  .bar h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:26px;text-wrap:nowrap}
+  .bar .btn{flex:none;white-space:nowrap}
+  .bar.lochead{flex-direction:row;align-items:center;flex-wrap:nowrap}.bar.lochead #vincGo{align-self:center}
+  .dica,.dica-lg{display:none}.dica-sh{display:inline}
+  .pickbar h1{font-size:21px}
+  .pickbar .sub,.traystep>p{display:none}
+  .cebig h2{font-size:22px}
+  .cpacts{display:grid !important;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;width:100%}
+  .cpacts .btn{flex-direction:column;gap:4px;height:auto !important;min-height:64px;padding:8px 4px !important;font-size:12px !important;white-space:nowrap}
+  .cpacts .lg{display:none}.cpacts .sh{display:inline}
+  .cpmets{display:flex !important;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;gap:10px}.cpmets::-webkit-scrollbar{display:none}
+  .cpmets>.cpmet{flex:0 0 74%;scroll-snap-align:start}
+  .bar .refbtn span{display:none}
+  .bar .refbtn{padding:0;width:42px;height:42px;justify-content:center;border-radius:50%}
+  .seg{flex-wrap:nowrap !important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;max-width:100%;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+  .seg::-webkit-scrollbar{display:none}
+  .seg>*{flex:none;scroll-snap-align:start}
+  .navdrawer .mainnav{overflow:visible}
+  .subtabs{width:auto !important;margin-inline:-16px;padding-inline:12px;border-radius:0;border-inline:0}
+  .subtabs button{padding:9px 12px;font-size:14px}
+  .filters{flex-wrap:nowrap !important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .filters::-webkit-scrollbar{display:none}
+  .filters>*{flex:none}
+  .filters label,.chk,.eyebrow{white-space:nowrap}
+  .tabn{padding:0 6px}
+}
 </style>
 
 </head>
@@ -2197,6 +2246,46 @@ const locTxt = it => it.loc ? code(it.loc) : "sem local";
 function res(o){ if(!o.res || o.res.length!==o.items.length) o.res = o.items.map(()=>({status:"pend",got:0})); return o.res; }
 
 /* ================== Navegação ================== */
+/* ---- Ícones dos setores (traço 2, 24 px) e barra inferior no celular ---- */
+const SVGI = d => `<svg class="ico" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const SEC_ICON = {
+  gestao: SVGI('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+  chamados: SVGI('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'),
+  comercial: SVGI('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>'),
+  fila: SVGI('<path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M8 8v8M11 8v8M14 8v8M17 8v8"/>'),
+  historico: SVGI('<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'),
+  conferencia: SVGI('<path d="M9 3h6l1 3h3a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3z"/><path d="M9 14l2 2 4-4"/>'),
+  colmeias: SVGI('<path d="M7.5 3.5L4 5.5v4l3.5 2 3.5-2v-4zM16.5 3.5L13 5.5v4l3.5 2 3.5-2v-4zM12 12l-3.5 2v4l3.5 2 3.5-2v-4z"/>'),
+  compras: SVGI('<path d="M6 7h12l1 13H5z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/>'),
+  recebimento: SVGI('<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/>'),
+  estoque: SVGI('<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),
+  contagem: SVGI('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/>'),
+  usuarios: SVGI('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>'),
+  mais: SVGI('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>'),
+};
+const SEC_CURTO = {gestao:"Gestão", chamados:"Chamados", comercial:"Comercial", fila:"Separar", historico:"Separados", conferencia:"Conferir", colmeias:"Colmeias", compras:"Compras", recebimento:"Receber", estoque:"Locais", contagem:"Contagem", usuarios:"Usuários"};
+const TAB_ORD = ["fila","historico","colmeias","conferencia","recebimento","estoque","contagem","compras","comercial","gestao","chamados","usuarios"];
+function navItems(){ return allowedSectors().flatMap(k=> k==="expedicao"
+  ? ["fila","historico"].filter(t=>t!=="fila" || !sepPcOff() || (can("mesa") && !can("coleta"))).map(t=>({k:t, sec:"expedicao", tab:t, on: state.sector==="expedicao" && (state.sepTab||"fila")===t}))
+  : [{k, sec:k, on: state.sector===k}]); }
+function tabbarHTML(){
+  if(state.view!=="orders") return "";
+  const all=navItems().sort((a,b)=>TAB_ORD.indexOf(a.k)-TAB_ORD.indexOf(b.k)); if(all.length<2) return "";
+  let show = all.length<=5 ? all : all.slice(0,4);
+  if(all.length>5){ const cur=all.find(x=>x.on); if(cur && !show.includes(cur)) show=[...show.slice(0,3), cur]; }
+  const badge = x => x.k==="gestao" && gAlertCount().n ? `<i class="tbn">${gAlertCount().n}</i>` : x.k==="estoque" && EST.loaded && estRepor().length ? `<i class="tbn">${estRepor().length}</i>` : "";
+  const nm = x => x.k==="gestao" && soAlertas() ? "Alertas" : SEC_CURTO[x.k];
+  return `<nav class="tabbar" id="tabbar" aria-label="Setores">${show.map(x=>`<button data-sec="${x.sec}"${x.tab?` data-tab="${x.tab}"`:""} aria-current="${x.on?"page":"false"}">${SEC_ICON[x.k]}${badge(x)}<span>${nm(x)}</span></button>`).join("")}${all.length>5?`<button id="tbMore" aria-label="Mais setores" aria-current="${state.navOpen?"page":"false"}">${SEC_ICON.mais}<span>Mais</span></button>`:""}</nav>`;
+}
+function syncTabbar(){
+  const tb=document.getElementById("tabbar"), on=!!tb && matchMedia("(max-width:760px)").matches;
+  document.body.classList.toggle("tabbar-on", on);
+  if(on) document.documentElement.style.setProperty("--tbh", tb.offsetHeight+"px");
+  fabPos();
+}
+function fabPos(){ const f=document.getElementById("lucasFab"); if(!f) return;
+  const tb=document.body.classList.contains("tabbar-on") ? (document.getElementById("tabbar")?.offsetHeight||0) : 0, sb=!scanbar.hidden ? scanbar.offsetHeight : 0;
+  f.style.bottom = (tb||sb) ? (tb+sb+12)+"px" : ""; }
 function topnav(){
   const names = {gestao:"Gestão", chamados:"Chamados", comercial:"Comercial", expedicao:"Separação", conferencia:"Conferência e-commerce", colmeias:"Colmeias", compras:"Compras", recebimento:"Recebimento", estoque:"Locais", contagem:"Contagem", usuarios:"Usuários"};
   return `<nav class="topnav" aria-label="Setores">
@@ -2206,15 +2295,16 @@ function topnav(){
     <div class="navshade ${state.navOpen?"open":""}" id="navShade"></div>
     <div class="navdrawer ${state.navOpen?"open":""}" id="navDrawer"><div class="dhead">Menu</div>
     <div class="seg mainnav" role="group">${allowedSectors().flatMap(k=> k==="expedicao"
-      ? [["fila","Separação"],["historico","Separados"]].filter(([t])=>t!=="fila" || !sepPcOff() || (can("mesa") && !can("coleta"))).map(([t,n])=>`<button data-sec="expedicao" data-tab="${t}" aria-pressed="${state.sector==="expedicao" && (state.sepTab||"fila")===t}">${n}</button>`)
-      : [`<button data-sec="${k}" aria-pressed="${state.sector===k}">${k==="gestao" && soAlertas() ? "Alertas" : names[k]}${k==="gestao" && gAlertCount().n ? ` <span class="gbadge s-${gAlertCount().c?"crit":"warn"}">${gAlertCount().n}</span>`:""}</button>`]).join("")}</div>
+      ? [["fila","Separação"],["historico","Separados"]].filter(([t])=>t!=="fila" || !sepPcOff() || (can("mesa") && !can("coleta"))).map(([t,n])=>`<button data-sec="expedicao" data-tab="${t}" aria-pressed="${state.sector==="expedicao" && (state.sepTab||"fila")===t}">${SEC_ICON[t]}<span>${n}</span></button>`)
+      : [`<button data-sec="${k}" aria-pressed="${state.sector===k}">${SEC_ICON[k]}<span>${k==="gestao" && soAlertas() ? "Alertas" : names[k]}</span>${k==="gestao" && gAlertCount().n ? ` <span class="gbadge s-${gAlertCount().c?"crit":"warn"}">${gAlertCount().n}</span>`:""}</button>`]).join("")}</div>
     ${userChip()}</div>
-  </nav>${state.viewAs?`<div class="viewas"><span>Simulando o nível ${ROLES[state.viewAs].t}. Os dados são reais.</span><button class="mini" id="exitViewAs">Voltar ao meu acesso</button></div>`:""}`;
+  </nav>${tabbarHTML()}${state.viewAs?`<div class="viewas"><span>Simulando o nível ${ROLES[state.viewAs].t}. Os dados são reais.</span><button class="mini" id="exitViewAs">Voltar ao meu acesso</button></div>`:""}`;
 }
 function bindNav(){
   const bg=document.getElementById("navBurger"), dr=document.getElementById("navDrawer"), sh=document.getElementById("navShade");
   const setNav=o=>{ state.navOpen=o; dr?.classList.toggle("open",o); sh?.classList.toggle("open",o); if(bg){ bg.classList.toggle("x",o); bg.setAttribute("aria-expanded",o); } };
   if(bg) bg.onclick=()=>setNav(!state.navOpen); if(sh) sh.onclick=()=>setNav(false);
+  const tm=document.getElementById("tbMore"); if(tm) tm.onclick=()=>setNav(!state.navOpen);
   app.querySelectorAll("[data-sec]").forEach(b=>b.onclick=()=>{ state.navOpen=false; state.sector=b.dataset.sec; if(b.dataset.tab) state.sepTab=b.dataset.tab; state.view="orders"; render(); scrollTo(0,0); });
   const ex=document.getElementById("exitViewAs"); if(ex) ex.onclick=()=>{ state.viewAs=null; state.sector="usuarios"; state.view="orders"; render(); };
   fillNames(app.querySelector(".topnav"));
@@ -2248,7 +2338,7 @@ function freeSlot(){ const used=new Set([...ORDERS.filter(usesHive).map(o=>o.col
 function renderComercial(){
   const d = state.draft;
   app.innerHTML = topnav() + `
-    <header class="bar"><div class="grow"><h1>Integração de pré-vendas</h1><div class="sub">Envie a pré-venda para a expedição separar. Envio parcial: marque o que é sob encomenda.</div></div>
+    <header class="bar"><div class="grow"><h1>Pré-vendas</h1><div class="sub">Envie a pré-venda para a expedição separar. Envio parcial: marque o que é sob encomenda.</div></div>
       <button class="tbtn" id="labelsBtn">Etiquetas de teste</button></header>
     <div class="cgrid">
       <section class="panel" id="main">${d ? draftHTML(d) : dropHTML()}</section>
@@ -3190,8 +3280,8 @@ function renderCompras(){
       : `<div class="empty">${tab==="concluidas" ? "Nenhuma encomenda concluída ainda." : q ? "Nada encontrado para essa busca." : "Nenhuma pré-venda com encomenda em aberto."}</div>`;
   }
   app.innerHTML = topnav() + `
-    <header class="bar"><div class="grow"><h1>Compras · encomendas</h1><div class="sub">Itens que o comercial vendeu sob encomenda e o pedido feito ao fornecedor</div></div>
-      <div class="cpbtns"><button class="btn ghost cpbtn" id="cpRel">Imprimir relatório</button>${window.psWaRel&&can("compras")?`<button class="btn ghost cpbtn wrbtn" id="cpWa">${waIcon()} Enviar encomendas do dia${waRelErro()?`<b class="wadot" title="O envio automático falhou">!</b>`:""}</button>`:""}<button class="btn ghost cpbtn" id="cpNf">Importar nota fiscal</button><button class="btn primary cpbtn" id="cpImport">Importar pedido do fornecedor</button></div></header>
+    <header class="bar"><div class="grow"><h1>Compras</h1><div class="sub">Itens que o comercial vendeu sob encomenda e o pedido feito ao fornecedor</div></div>
+      <div class="cpbtns cpacts"><button class="btn ghost cpbtn" id="cpRel">${SVGI('<path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7"/>')}<span class="lg">Imprimir relatório</span><span class="sh">Relatório</span></button>${window.psWaRel&&can("compras")?`<button class="btn ghost cpbtn wrbtn" id="cpWa">${waIcon()} <span class="lg">Enviar encomendas do dia</span><span class="sh">WhatsApp</span>${waRelErro()?`<b class="wadot" title="O envio automático falhou">!</b>`:""}</button>`:""}<button class="btn ghost cpbtn" id="cpNf">${SVGI('<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3 3 3-3"/>')}<span class="lg">Importar nota fiscal</span><span class="sh">Nota fiscal</span></button><button class="btn primary cpbtn" id="cpImport">${SVGI('<path d="M12 4v12M7 11l5 5 5-5M5 20h14"/>')}<span class="lg">Importar pedido do fornecedor</span><span class="sh">Pedido</span></button></div></header>
     ${cpMetricsHTML(desm.length)}
     <div class="cptools"><div class="seg">${[["decidir",`Para decidir · ${decide.length}`],["desmembrar",`Desmembrar · ${desm.length}`],["abertas",`Em aberto · ${open.length}${(n=>n?` <span class="tab25">${n} +25d</span>`:"")(open.filter(late25).length)}`],["chegada",`Aguardando chegada · ${aguard.length}${late.length?` (${late.length} atrasado${late.length===1?"":"s"})`:""}`],["fornecedor",`Pedidos ao fornecedor · ${purch.length}${WA.length?` ${waBadge(waUnread().length)}`:""}`],["notas",`Notas fiscais · ${Object.keys(NFS).length}`],["concluidas","Concluídas"]].map(([k,t])=>`<button data-ctab="${k}" aria-pressed="${tab===k}">${t}</button>`).join("")}</div>
       ${tab!=="fornecedor"||state.fTab==="whats"?`<input class="tinput cpq" id="cpQ" placeholder="${tab==="notas"?"Buscar nota, fornecedor ou item":tab==="fornecedor"?"Buscar fornecedor, item ou quem lançou":"Buscar pré-venda, cliente ou código"}" value="${esc(state.cQ||"")}">`:""}</div>
@@ -4561,7 +4651,7 @@ function renderReceb(){
       <button class="mini" id="rcBack" style="margin-top:8px">${n.received ? "Voltar à lista" : RC_TK ? "Salvar e terminar depois" : "Salvar e continuar depois"}</button>
       ${!n.received && n.conf?.at ? `<small class="muted-s">Conferência salva automaticamente · última alteração ${new Date(n.conf.at).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}${n.conf.by && !RC_TK?` por <span data-uid="${esc(n.conf.by)}"></span>`:""}</small>`:""}</div>`;
   } else {
-    body = `<div class="instr" style="margin-top:12px">${ICON_SCAN}<div>Bipe o <b>código de barras da nota fiscal impressa</b> (DANFE) que veio com as caixas, ou digite o número da NF.</div></div>
+    body = `<div class="instr" style="margin-top:12px">${ICON_SCAN}<div><span class="dica-lg">Bipe o <b>código de barras da nota fiscal impressa</b> (DANFE) que veio com as caixas, ou digite o número da NF.</span><span class="dica-sh">Bipe a <b>DANFE</b> ou digite o nº da NF</span></div></div>
       <div class="section"><div class="eyebrow">Notas a receber · ${pend.length}</div>${pend.length?`<div class="list" style="margin-top:0">${pend.map(n=>{ const L=(n.lines||[]).length, ck=n.conf?Object.keys(n.conf.chk||{}).length:0, pv=pvs(n);
         return `<button class="li rcrow" data-rcopen="${esc(n.id)}"><span class="lc tnum">${esc(n.num)}</span>
           <span class="rcforn">${esc(n.forn||"Fornecedor a identificar")}<small>${n.vols?`${n.vols} caixa${n.vols===1?"":"s"}`:"caixas não informadas"}${L?` · ${L} ite${L===1?"m":"ns"}`:""}</small></span>
@@ -5017,7 +5107,7 @@ function renderOrders(){
     </div>`;
   }
   app.innerHTML = topnav() + `
-    <header class="bar"><div class="grow"><h1>${tab==="fila"?"Pedidos para separar":tab==="colmeias"?"Colmeias":"Pedidos separados"}</h1><div class="sub">CD Porto Belo${tab==="colmeias"?" · encomendas e pedidos aguardando retirada":can("coleta")?"":" · somente consulta"}</div></div>
+    <header class="bar"><div class="grow"><h1>${tab==="fila"?"Separação":tab==="colmeias"?"Colmeias":"Separados"}</h1><div class="sub">CD Porto Belo${tab==="colmeias"?" · encomendas e pedidos aguardando retirada":can("coleta")?"":" · somente consulta"}</div></div>
       ${tab==="colmeias"?"":TV_BLOQ?"":`<a class="refbtn tvlink" href="/#tv" target="_blank" rel="noopener" title="Abrir o painel da fila para a TV"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg><span>Painel TV</span></a>`}
       <button class="refbtn" id="refreshQ" aria-label="Atualizar a fila" title="Atualizar a fila">${ICON_RESTART}<span>Atualizar</span></button></header>
     ${!synced ? `<div class="banner">Sem conexão com o banco de dados. Verifique a internet ou a configuração do Supabase.</div>`:""}
@@ -6143,7 +6233,7 @@ function renderPick(){
     ${o.fase2 && pl.some(x=>x.recMesa) ? `<div class="directbar"><span>Encomenda que chegou: as peças estão na <b>${[...new Set(pl.map(x=>x.recMesa).filter(Boolean))].map(m=>esc(mesaName(m))).join(", ")}</b>, onde o conferente deixou. Busque lá e <b>bipe a etiqueta da mesa</b> para desvincular.</span></div>` : ""}
     ${o.fase2 && o.encParcial ? `<div class="directbar hivebar"><span>Chegou <b>só parte da encomenda</b>. Separe estas peças e <b>guarde na colmeia</b>${o.colmeia?` <b>${esc(o.colmeia.slice(3))}</b>, onde o pedido já está`:""}: o pedido continua aguardando o restante.</span></div>` : ""}
     ${o.fase2 && !toHive(o) && o.colmeia ? `<div class="directbar hivebar"><span>Este pedido tem peças guardadas na <b>colmeia ${esc(o.colmeia.slice(3))}</b>. Depois da encomenda, busque lá: para finalizar, <b>bipe a etiqueta da colmeia</b>.</span></div>` : ""}
-    ${pickDirect(o) ? `<div class="directbar">Conferência no local: bipe <b>cada peça</b> no endereço, coloque na sacola e entregue direto ao vendedor. Não vai para a mesa.</div>` : ""}
+    ${pickDirect(o) ? `<div class="directbar">Conferência no local · bipe <b>cada peça</b> e entregue ao vendedor</div>` : ""}
     ${adjPending(o) ? `<div class="adjbar" style="margin-top:8px">PRÉ-VENDA AJUSTADA PELO COMERCIAL · as peças que faltam já estão com a quantidade nova. Depois de terminar, o ajuste (${esc(adjSummary(o.adj))}) aparece no topo da fila.</div>` : ""}
     ${state.lote && loteMatch(o) ? `<div class="lotebadge">Lote · ${esc(state.lote.vals.join(" · "))} · ${lotePending().length} restante(s)</div>` : ""}
     ${!isEco(o)&&transpOf(o)?`<div class="ecoinfo">${transpBadge(transpOf(o))}</div>`:""}
@@ -7328,7 +7418,7 @@ function renderConfEco(){
   const o=ORDERS.find(x=>x.id===C.oid), fila=ceFila(), feitos=ceFeitos(), sep=ceSeparar();
   let fold="";
   if(!o){
-    fold = `<div class="cebig">${ICON_SCAN}<h2>Bipe a DANFE simplificada do pedido</h2><p>O código de barras da DANFE abre o pedido. Depois bipe as peças: cada bipe conta 1 peça, ou digite *quantidade e bipe o produto.</p></div>`;
+    fold = `<div class="cebig">${ICON_SCAN}<h2>Bipe a DANFE simplificada do pedido</h2><p class="dica">O código de barras da DANFE abre o pedido. Depois bipe as peças: cada bipe conta 1 peça, ou digite *quantidade e bipe o produto.</p></div>`;
   } else {
     const lst=ceItens(o), tot=lst.reduce((s,x)=>s+x.need,0), got=lst.reduce((s,x)=>s+Math.min(C.got[x.i]||0,x.need),0), tp=transpOf(o);
     const r=res(o), falta=lst.filter(x=>r[x.i] && r[x.i].status!=="ok" && r[x.i].status!=="pend");
@@ -7441,19 +7531,20 @@ const locBlocker = (lc, code) => { if(multiLoc(lc)) return null; const o=locProd
 function eanState(e){ if(!e) return {t:"Sem EAN", c:"norm"}; if(/^\d{13}$/.test(e)) return validEan(e)?{t:"EAN-13 ok",c:"done"}:{t:"Dígito inválido",c:"bad"}; if(/^\d{8}$/.test(e)) return ean8ok(e)?{t:"EAN-8 ok",c:"done"}:{t:"Dígito inválido",c:"bad"}; return {t:"Formato inválido",c:"bad"}; }
 function ean8ok(e){ let s=0; [...e.slice(0,7)].forEach((c,i)=>s+=(+c)*(i%2?1:3)); return (10-s%10)%10===+e[7]; }
 
+const LOC_TABS = [["enderecos","Endereços",'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'],
+  ["produtos","Produtos",'<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>'],
+  ["etiquetas","Etiquetas",'<path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12"/>'],
+  ["calor","Calor",'<path d="M12 22a7 7 0 0 0 7-7c0-4-3-6.5-4-10-2 2-3 4-3 6-1-1-2-2-2.5-3.5C7.5 9.5 5 12 5 15a7 7 0 0 0 7 7z"/>'],
+  ["mov","Movimentar",'<path d="M7 4l-4 4 4 4M3 8h14M17 12l4 4-4 4M21 16H7"/>'],
+  ["rep","Reposição",'<path d="M4 3v18M20 3v18M4 9h16M4 15h16"/>'],
+  ["ras","Rastreio",'<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/>']];
 function renderEstoque(){
   if(state.etab==="localizar") state.etab="produtos";
   const tab = state.etab;
   app.innerHTML = topnav() + `
-    <header class="bar lochead"><div class="grow"><h1>Locais</h1><div class="sub">Endereços dos puxadores, cadastro de EAN e impressão de etiquetas</div></div><button class="btn dark sm" id="vincGo">Vincular produto ao endereço</button></header>
+    <header class="bar lochead"><div class="grow"><h1>Locais</h1><div class="sub">Endereços dos puxadores, cadastro de EAN e impressão de etiquetas</div></div><button class="btn dark sm icbtn2" id="vincGo" title="Vincular produto ao endereço">${SVGI('<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>')}<span>Vincular</span></button></header>
     <div class="seg subtabs" role="tablist">
-      <button data-etab="enderecos" aria-pressed="${tab==="enderecos"}">Endereços</button>
-      <button data-etab="produtos" aria-pressed="${tab==="produtos"}">Produtos e EAN</button>
-      <button data-etab="etiquetas" aria-pressed="${tab==="etiquetas"}">Etiquetas</button>
-      <button data-etab="calor" aria-pressed="${tab==="calor"}">Mapa de calor</button>
-      <button data-etab="mov" aria-pressed="false">Movimentar</button>
-      <button data-etab="rep" aria-pressed="${tab==="rep"}">Reposição${EST.loaded&&estRepor().length?`<span class="tabn">${estRepor().length}</span>`:""}</button>
-      <button data-etab="ras" aria-pressed="${tab==="ras"}">Rastreio</button>
+      ${LOC_TABS.map(([k,t,d])=>`<button data-etab="${k}" aria-pressed="${k!=="mov" && (tab||"enderecos")===k}">${SVGI(d)}<span>${t}</span>${k==="rep" && EST.loaded && estRepor().length?`<span class="tabn">${estRepor().length}</span>`:""}</button>`).join("")}
     </div>
     <div id="etab">${tab==="produtos"?produtosHTML():tab==="etiquetas"?etiquetasHTML():tab==="calor"?calorHTML():tab==="rep"?estRepHTML():tab==="ras"?estRasHTML():enderecosHTML()}</div>`;
   bindNav();
@@ -7833,7 +7924,7 @@ function produtosHTML(){
       <div class="seg">${[["todos",`Todos · ${all.length}`],["sem-ean",`Sem EAN · ${noEan}`],["sem-end",`Sem endereço · ${noLoc}`]].map(([k,t])=>`<button data-pf="${k}" aria-pressed="${f===k}">${t}</button>`).join("")}</div>
     </div>
     ${lzResultHTML()}
-    <p class="hint">Para ver onde está um produto: digite e escolha na sugestão, ou bipe o EAN, o código ou a etiqueta do endereço. Para cadastrar o EAN: clique no campo do produto, bipe a embalagem com o leitor (ele digita e dá Enter) e o cadastro é salvo na hora.</p>
+    <p class="hint dica">Para ver onde está um produto: digite e escolha na sugestão, ou bipe o EAN, o código ou a etiqueta do endereço. Para cadastrar o EAN: clique no campo do produto, bipe a embalagem com o leitor (ele digita e dá Enter) e o cadastro é salvo na hora.</p>
     ${pg.top}${pg.pager.replace('class="pager"','class="pager top"')}
     <div class="tablewrap"><table class="items ptab">
       <thead><tr><th>Cód.</th><th>Descrição</th><th>EAN</th><th>Situação</th><th>Endereço</th><th></th></tr></thead>
@@ -10779,7 +10870,9 @@ function bindLucasCfg(){
 // redesenha o botão do Lucas depois de cada tela
 { const _render = render; render = function(){ HAG=null; HAG_LIVE=true; let v; try{ v = _render.apply(this, arguments); } finally{ HAG_LIVE=false; HAG=null; } try{ lucasSync(); }catch(e){ console.warn(e); } return v; }; }
 // a barra do leitor muda de altura (aviso do coletor, mensagens): o botão do Lucas acompanha para não cobrir os botões de leitura
-try{ new ResizeObserver(()=>{ const f=document.getElementById("lucasFab"); if(f) f.style.bottom = !scanbar.hidden ? (scanbar.offsetHeight + 12) + "px" : ""; }).observe(scanbar); }catch(e){}
+{ const _r2 = render; render = function(){ const v = _r2.apply(this, arguments); try{ syncTabbar(); }catch(e){} return v; }; }
+try{ new ResizeObserver(fabPos).observe(scanbar); }catch(e){}
+try{ matchMedia("(max-width:760px)").addEventListener("change", ()=>syncTabbar()); }catch(e){}
 render();
 (async ()=>{
   try{ db = window.claude?.use ? await window.claude.use("db") : null; }catch(e){ db=null; }
