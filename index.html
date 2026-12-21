@@ -1713,6 +1713,27 @@ button.slot{cursor:pointer;padding:0}
   .filters label,.chk,.eyebrow{white-space:nowrap}
   .tabn{padding:0 6px}
 }
+
+/* Menu em grupos: no computador, grupos com submenu suspenso; no celular (menu lateral), título do grupo e os itens embaixo */
+.ngrp{position:relative;display:flex}
+.ngh{display:inline-flex;align-items:center;gap:6px}
+.ngh .ico{width:16px;height:16px;flex:none}.ngchev{opacity:.6;transition:transform .2s}
+.ngrp.open .ngchev{transform:rotate(180deg)}
+.ngm .gbadge{margin-left:auto}
+@media (min-width:761px){
+  .mainnav{flex-wrap:nowrap;overflow:visible}
+  .ngm{position:absolute;top:calc(100% + 6px);left:0;z-index:40;min-width:230px;display:none;flex-direction:column;gap:2px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18)}
+  .ngrp.open .ngm{display:flex}
+  .ngm button{justify-content:flex-start;padding:10px 12px;font-size:14px;color:var(--ink)}
+  .ngm button:hover{background:var(--floor,var(--bg))}
+  .ngm button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+}
+@media (max-width:760px){
+  .navdrawer .ngrp{flex-direction:column}
+  .navdrawer .ngh{pointer-events:none;background:none !important;color:var(--muted) !important;font-size:12px !important;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:14px 14px 4px !important}
+  .navdrawer .ngh .ico,.navdrawer .ngchev{display:none}
+  .navdrawer .ngm{display:flex;flex-direction:column;gap:4px}
+}
 </style>
 
 </head>
@@ -2263,6 +2284,26 @@ const SEC_ICON = {
   usuarios: SVGI('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>'),
   mais: SVGI('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>'),
 };
+const NAV_GRUPOS = [
+  {g:"gestao"}, {g:"comercial"},
+  {g:"expedicao", t:"Expedição", ic:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>', k:["fila","historico","conferencia"]},
+  {g:"colmeias"},
+  {g:"est", t:"Estoque", ic:'<path d="M3 21V8l9-5 9 5v13"/><path d="M7 21v-8h10v8M7 17h10"/>', k:["estoque","contagem"]},
+  {g:"cmp", t:"Compras", ic:'<path d="M6 7h12l1 13H5z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/>', k:["compras","recebimento"]},
+  {g:"cfg", t:"Configurações", ic:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>', k:["chamados","usuarios"]},
+];
+const NAV_NOME = {fila:"Separação", historico:"Separados", conferencia:"Conferência e-commerce", estoque:"Locais", contagem:"Contagem", compras:"Compras", recebimento:"Recebimentos", chamados:"Chamados", usuarios:"Usuários", gestao:"Gestão", comercial:"Comercial", colmeias:"Colmeias"};
+function navGruposHTML(){
+  const its=navItems(), by=Object.fromEntries(its.map(x=>[x.k,x]));
+  const btn=(x,full)=>{ const g=x.k==="gestao", nm=g && soAlertas() ? "Alertas" : NAV_NOME[x.k];
+    return `<button data-sec="${x.sec}"${x.tab?` data-tab="${x.tab}"`:""} aria-pressed="${x.on}">${SEC_ICON[x.k]}<span>${nm}</span>${g && gAlertCount().n ? ` <span class="gbadge s-${gAlertCount().c?"crit":"warn"}">${gAlertCount().n}</span>`:""}</button>`; };
+  return NAV_GRUPOS.map(G=>{
+    if(!G.k){ const x=by[G.g]; return x ? btn(x) : ""; }
+    const ch=G.k.map(k=>by[k]).filter(Boolean); if(!ch.length) return "";
+    const on=ch.some(x=>x.on), open=state.navGrp===G.g;
+    return `<div class="ngrp ${open?"open":""}" data-grp="${G.g}"><button class="ngh" data-ngrp="${G.g}" aria-expanded="${open}" aria-pressed="${on}">${SVGI(G.ic)}<span>${G.t}</span><svg class="ngchev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="ngm" role="menu">${ch.map(x=>btn(x)).join("")}</div></div>`;
+  }).join("");
+}
 const SEC_CURTO = {gestao:"Gestão", chamados:"Chamados", comercial:"Comercial", fila:"Separar", historico:"Separados", conferencia:"Conferir", colmeias:"Colmeias", compras:"Compras", recebimento:"Receber", estoque:"Locais", contagem:"Contagem", usuarios:"Usuários"};
 const TAB_ORD = ["fila","historico","colmeias","conferencia","recebimento","estoque","contagem","compras","comercial","gestao","chamados","usuarios"];
 function navItems(){ return allowedSectors().flatMap(k=> k==="expedicao"
@@ -2294,9 +2335,7 @@ function topnav(){
     <div class="navright"><div class="sync ${synced?"":"local"}" title="${synced?"Dados sincronizados entre os setores":"Sem sincronização: os dados ficam só nesta tela"}"><i></i>${synced?"Sincronizado":"Modo local"}</div>${themeBtnHTML()}${bellHTML()}</div>
     <div class="navshade ${state.navOpen?"open":""}" id="navShade"></div>
     <div class="navdrawer ${state.navOpen?"open":""}" id="navDrawer"><div class="dhead">Menu</div>
-    <div class="seg mainnav" role="group">${allowedSectors().flatMap(k=> k==="expedicao"
-      ? [["fila","Separação"],["historico","Separados"]].filter(([t])=>t!=="fila" || !sepPcOff() || (can("mesa") && !can("coleta"))).map(([t,n])=>`<button data-sec="expedicao" data-tab="${t}" aria-pressed="${state.sector==="expedicao" && (state.sepTab||"fila")===t}">${SEC_ICON[t]}<span>${n}</span></button>`)
-      : [`<button data-sec="${k}" aria-pressed="${state.sector===k}">${SEC_ICON[k]}<span>${k==="gestao" && soAlertas() ? "Alertas" : names[k]}</span>${k==="gestao" && gAlertCount().n ? ` <span class="gbadge s-${gAlertCount().c?"crit":"warn"}">${gAlertCount().n}</span>`:""}</button>`]).join("")}</div>
+    <div class="seg mainnav" role="group">${navGruposHTML()}</div>
     ${userChip()}</div>
   </nav>${tabbarHTML()}${state.viewAs?`<div class="viewas"><span>Simulando o nível ${ROLES[state.viewAs].t}. Os dados são reais.</span><button class="mini" id="exitViewAs">Voltar ao meu acesso</button></div>`:""}`;
 }
@@ -2305,6 +2344,9 @@ function bindNav(){
   const setNav=o=>{ state.navOpen=o; dr?.classList.toggle("open",o); sh?.classList.toggle("open",o); if(bg){ bg.classList.toggle("x",o); bg.setAttribute("aria-expanded",o); } };
   if(bg) bg.onclick=()=>setNav(!state.navOpen); if(sh) sh.onclick=()=>setNav(false);
   const tm=document.getElementById("tbMore"); if(tm) tm.onclick=()=>setNav(!state.navOpen);
+  app.querySelectorAll("[data-ngrp]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); const g=b.dataset.ngrp; state.navGrp = state.navGrp===g ? null : g;
+    app.querySelectorAll(".ngrp").forEach(x=>{ const o=x.dataset.grp===state.navGrp; x.classList.toggle("open",o); x.querySelector(".ngh").setAttribute("aria-expanded",o); }); });
+  app.querySelectorAll(".ngm [data-sec]").forEach(b=>b.addEventListener("click",()=>{ state.navGrp=null; }));
   app.querySelectorAll("[data-sec]").forEach(b=>b.onclick=()=>{ state.navOpen=false; state.sector=b.dataset.sec; if(b.dataset.tab) state.sepTab=b.dataset.tab; state.view="orders"; render(); scrollTo(0,0); });
   const ex=document.getElementById("exitViewAs"); if(ex) ex.onclick=()=>{ state.viewAs=null; state.sector="usuarios"; state.view="orders"; render(); };
   fillNames(app.querySelector(".topnav"));
@@ -10870,6 +10912,8 @@ function bindLucasCfg(){
 // redesenha o botão do Lucas depois de cada tela
 { const _render = render; render = function(){ HAG=null; HAG_LIVE=true; let v; try{ v = _render.apply(this, arguments); } finally{ HAG_LIVE=false; HAG=null; } try{ lucasSync(); }catch(e){ console.warn(e); } return v; }; }
 // a barra do leitor muda de altura (aviso do coletor, mensagens): o botão do Lucas acompanha para não cobrir os botões de leitura
+document.addEventListener("click", e=>{ if(state.navGrp && !e.target.closest(".ngrp")){ state.navGrp=null; document.querySelectorAll(".ngrp.open").forEach(x=>{ x.classList.remove("open"); x.querySelector(".ngh")?.setAttribute("aria-expanded","false"); }); } });
+document.addEventListener("keydown", e=>{ if(e.key==="Escape" && state.navGrp){ state.navGrp=null; document.querySelectorAll(".ngrp.open").forEach(x=>x.classList.remove("open")); } });
 { const _r2 = render; render = function(){ const v = _r2.apply(this, arguments); try{ syncTabbar(); }catch(e){} return v; }; }
 try{ new ResizeObserver(fabPos).observe(scanbar); }catch(e){}
 try{ matchMedia("(max-width:760px)").addEventListener("change", ()=>syncTabbar()); }catch(e){}

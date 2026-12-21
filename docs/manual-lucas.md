@@ -462,7 +462,7 @@ Pedido **pronto na colmeia** (aguardando o cliente retirar ou o envio) há mais 
 ---
 
 ## 9a. Menu no celular
-No celular (tela estreita), os setores ficam numa **barra com ícones embaixo da tela** (como nos apps do iPhone e do Android): aparecem até 4 setores e o botão **Mais** (⋯), que abre o menu lateral com todos os setores e a conta (Sair). O setor aberto sempre aparece na barra. A barra some nas telas de tarefa (separação, movimentar, contar, vincular), que têm o botão Voltar. No celular as abas e filtros ficam numa linha só e deslizam para o lado, e os textos de explicação ficam escondidos. No computador o menu continua no topo, agora com ícones.
+No celular (tela estreita), os setores ficam numa **barra com ícones embaixo da tela** (como nos apps do iPhone e do Android): aparecem até 4 setores e o botão **Mais** (⋯), que abre o menu lateral com todos os setores e a conta (Sair). O setor aberto sempre aparece na barra. A barra some nas telas de tarefa (separação, movimentar, contar, vincular), que têm o botão Voltar. No celular as abas e filtros ficam numa linha só e deslizam para o lado, e os textos de explicação ficam escondidos. No computador o menu fica no topo, com ícones e em grupos: **Gestão**, **Comercial**, **Expedição** (Separação, Separados, Conferência e-commerce), **Colmeias**, **Estoque** (Locais, Contagem), **Compras** (Compras, Recebimentos) e **Configurações** (Chamados, Usuários). Clique no grupo para abrir o submenu. No menu lateral do celular os mesmos grupos aparecem como títulos.
 
 ---
 
