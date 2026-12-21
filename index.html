@@ -1712,6 +1712,8 @@ button.slot{cursor:pointer;padding:0}
   .filters>*{flex:none}
   .filters label,.chk,.eyebrow{white-space:nowrap}
   .tabn{padding:0 6px}
+  .ctm .esnv{width:40px;min-height:40px;padding:0;border-radius:50%;font-size:22px}.ctm .esnv span{display:none}
+  .ctm .cthead{flex-wrap:nowrap}.ctm .cthead .ctseg{min-width:0}
 }
 
 /* Menu em grupos: no computador, grupos com submenu suspenso; no celular (menu lateral), título do grupo e os itens embaixo */
@@ -9785,7 +9787,7 @@ const estCard = (s, right, sub, body, open) => `<details class="ctpc"${open?" op
 function estRepHTML(){
   if(!EST.loaded) return `<div class="ctm"><div class="ctc">Carregando…</div></div>`;
   if(EST.err) return `<div class="ctm"><div class="ctc"><b>${esc(EST.err)}</b><div class="ctacts"><button class="ctb p" data-es="recarregar">Tentar de novo</button></div></div></div>`;
-  const sub=state.estSub||"repor", rep=estRepor(), rec=estItens("REC"), recP=rec.reduce((a,x)=>a+x.q,0);
+  const sub=state.estSub || (EST.locais.length ? "repor" : "end"), rep=estRepor(), rec=estItens("REC"), recP=rec.reduce((a,x)=>a+x.q,0);
   const tab=(k,t,n,alert)=>`<button class="${sub===k?"on":""}" data-es="sub" data-v="${k}">${t}${n?` <span class="n ${alert?"":"g"}">${n}</span>`:""}</button>`;
   let body="";
   if(sub==="repor"){
@@ -9803,15 +9805,15 @@ function estRepHTML(){
   } else {
     const pr=estPrat(), f=state.estPrat && pr.includes(state.estPrat) ? state.estPrat : "";
     const list=EST.locais.filter(l=>!f || l.prateleira===f);
-    body = `<div class="ctfilt"><button class="ctb p s" data-es="novos" ${estPode()?"":"disabled"}>+ Novos endereços</button><button class="ctb gh s" data-es="etq">Etiquetas</button>
+    body = `<div class="ctfilt"><button class="ctb gh s" data-es="etq">Etiquetas</button>
         ${pr.length>1?`<span class="essep"></span><button class="ctch ${f?"":"on"}" data-es="prat" data-v="">Todas</button>${pr.map(p=>`<button class="ctch ${f===p?"on":""}" data-es="prat" data-v="${esc(p)}">${esc(p)}</button>`).join("")}`:""}</div>
       ${list.length ? `<div class="ctpl">${list.map(l=>{ const it=estItens(l.endereco), pc=it.reduce((a,x)=>a+x.q,0);
         return `<details class="ctpc"><summary><div class="ctpl1"><b class="mono">${esc(l.endereco)}</b><span>${it.length ? `${it.length} produto(s)` : "Vazia"}${l.obs?` · ${esc(l.obs)}`:""}</span></div><div class="ctpr">${pc} pç</div></summary><div class="ctpb">
           ${it.length?`<div class="esrl">${it.map(x=>`<div class="esri"><span><b class="mono">${esc(x.sku)}</b> ${esc(estNome(x.sku))}</span><b>${x.q} pç</b></div>`).join("")}</div>`:""}
           <div class="ctacts"><button class="ctb p s" data-es="reg" data-v="${esc(l.endereco)}" ${estPode()?"":"disabled"}>Registrar peças</button>${it.length?`<button class="ctb s" data-es="mov" data-v="${esc(l.endereco)}" ${estPode()?"":"disabled"}>Movimentar</button>`:""}<button class="ctb gh s" data-es="etq1" data-v="${esc(l.endereco)}">Etiqueta</button>${!it.length && estPode()?`<button class="ctb dg s" data-es="excluir" data-v="${esc(l.endereco)}">Excluir</button>`:""}</div></div></details>`; }).join("")}</div>`
-      : `<div class="ctc esvz">Nenhum endereço de reposição.</div>`}`;
+      : `<div class="ctc esvz">Nenhum endereço de reposição.${estPode()?`<div class="ctacts" style="justify-content:center"><button class="ctb p" data-es="novos">+ Novos endereços</button></div>`:""}</div>`}`;
   }
-  return `<div class="ctm"><div class="cthead"><div class="ctseg rol">${tab("repor","Repor",rep.length,true)}${tab("rec","Recebimento",recP)}${tab("end","Endereços",EST.locais.length)}</div><button class="ctinfo" data-es="info" data-v="rep" aria-label="Como funciona">?</button></div>${body}</div>`;
+  return `<div class="ctm"><div class="cthead"><div class="ctseg rol">${tab("repor","Repor",rep.length,true)}${tab("rec","Recebimento",recP)}${tab("end","Endereços",EST.locais.length)}</div><div class="ctacts" style="margin:0;flex-wrap:nowrap">${estPode()?`<button class="ctb p s esnv" data-es="novos" aria-label="Novos endereços de reposição"><b>+</b><span> Novos endereços</span></button>`:""}<button class="ctinfo" data-es="info" data-v="rep" aria-label="Como funciona">?</button></div></div>${body}</div>`;
 }
 
 /* ---- aba Rastreio ---- */
