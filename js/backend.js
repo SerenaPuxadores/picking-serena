@@ -84,6 +84,54 @@
     pendencias: async () => { const { data, error } = await sb.from("ean_pendencias").select("*").is("resolvido_em", null).order("criado_em", { ascending:false }).limit(300); if(error) throw new Error(error.message); return data; },
     resolver: codigo => rpcJ("ean_pendencia_ok", { p_codigo: codigo })
   };
+  /* Contagem de estoque (inventário): tabelas contagens, contagem_itens e contagem_divergencias (supabase/contagem.sql) */
+  const ctq = async q => { const { data, error } = await q; if(error) throw new Error(error.message || "Falha de conexão"); return data; };
+  window.psCont = {
+    /* em andamento + finalizadas dos últimos 90 dias */
+    async load(){
+      const desde = new Date(Date.now() - 90*864e5).toISOString();
+      const cs = await ctq(sb.from("contagens").select("*").or(`status.eq.and,criado_em.gte."${desde}"`).order("criado_em", { ascending:false }).limit(300));
+      const ids = cs.map(c => c.id); let its = [];
+      for(let i = 0; i < ids.length; i += 50){
+        const p = ids.slice(i, i+50); let from = 0;
+        for(;;){ const d = await ctq(sb.from("contagem_itens").select("*").in("contagem_id", p).order("contagem_id").order("endereco").order("sku").range(from, from+999)); its = its.concat(d); if(d.length < 1000) break; from += 1000; }
+      }
+      const divs = await ctq(sb.from("contagem_divergencias").select("*").or(`status.in.(saldo,aguarda,ajuste,fora),em.gte."${desde}"`).order("em", { ascending:false }).limit(2000));
+      return { contagens: cs, itens: its, divs };
+    },
+    criar: row => ctq(sb.from("contagens").insert(row).select().single()),
+    atualizar: (id, patch) => ctq(sb.from("contagens").update(patch).eq("id", id)),
+    excluir: id => ctq(sb.from("contagens").delete().eq("id", id)),
+    gravarItem: row => ctq(sb.from("contagem_itens").upsert(row).select().single()),
+    apagarItem: (cid, endereco, sku) => ctq(sb.from("contagem_itens").delete().eq("contagem_id", cid).eq("endereco", endereco).eq("sku", sku)),
+    async gravarDiv(row){
+      const ab = await ctq(sb.from("contagem_divergencias").select("id").eq("contagem_id", row.contagem_id).eq("sku", row.sku).in("status", ["saldo","aguarda","ajuste","fora"]).limit(1));
+      if(ab.length) return ctq(sb.from("contagem_divergencias").update(row).eq("id", ab[0].id).select().single());
+      return ctq(sb.from("contagem_divergencias").insert(row).select().single());
+    },
+    atualizarDiv: (id, patch) => ctq(sb.from("contagem_divergencias").update(patch).eq("id", id).select().single()),
+    /* saldo físico e reservado do AdSomos, pela extensão (até 20 s). Erro: EXTENSAO_OFFLINE, ADSOMOS_FECHADO ou tempo esgotado */
+    async saldo(sku){
+      const { data:id, error } = await sb.rpc("estoque_solicitar", { p_produto: String(sku), p_tipo: "saldo" });
+      if(error) throw new Error(/EXTENSAO_OFFLINE/.test(error.message) ? "A extensão do AdSomos não está ligada" : /ADSOMOS_FECHADO/.test(error.message) ? "O AdSomos não está aberto no computador da extensão" : (error.message || "Falha na consulta"));
+      const ate = Date.now() + 20000;
+      while(Date.now() < ate){
+        await new Promise(r => setTimeout(r, 700));
+        const { data:c } = await sb.from("estoque_consultas").select("status,fisico,reservado,erro").eq("id", id).maybeSingle();
+        if(!c || c.status === "pendente" || c.status === "processando") continue;
+        if(c.status === "erro") throw new Error(c.erro || "O AdSomos não respondeu");
+        return { fisico: +c.fisico || 0, reservado: +c.reservado || 0 };
+      }
+      throw new Error("O AdSomos não respondeu a tempo");
+    },
+    /* avisa qualquer mudança nas três tabelas */
+    watch(cb){
+      const ch = sb.channel("contagem-" + uid());
+      ["contagens","contagem_itens","contagem_divergencias"].forEach(t => ch.on("postgres_changes", { event:"*", schema:"public", table:t }, p => cb(t, p)));
+      ch.subscribe(st => { if(st === "SUBSCRIBED") cb("ligado", null); });
+      return () => sb.removeChannel(ch);
+    }
+  };
   /* O Painel TV só roda na TV Box: no Windows não entra, não carrega nada e o app mostra o aviso */
   window.psTvBloq = /Windows/i.test(navigator.userAgent);
   if(window.psTvBloq && /^#tv(=|$)/.test(location.hash)){ window.claude = { use: async () => null }; return; }

@@ -143,3 +143,10 @@ Pedidos do e-commerce faturados pelo programa **Faturamento Serena** (robô do G
 - Cada item pode ser relacionado ao SKU da Serena (busca por SKU ou descrição; SKU novo é cadastrado) e às pré-vendas. O código do fornecedor fica gravado no produto (`forn`) para as próximas importações.
 - Aba **Aguardando chegada** com prazo (no prazo / chega em breve / atrasado). Compras dá baixa ("Chegou") e libera o pedido.
 - Tabela `purchases` (pedidos ao fornecedor). Versão de teste: `python3 test/build-test.py saida.html`.
+
+## Contagem de estoque
+- Aba **Contagem** (Administrador, Supervisor e Estoque): contagem por endereço (com filtros de marca, local, rua e lado) ou por produto (produtos sem endereço).
+- A etiqueta do endereço precisa ser lida. A leitura usa a mesma barra da Separação (leitor, coletor ou câmera).
+- Cada item concluído consulta o saldo físico e o reservado no AdSomos pela extensão (`estoque_solicitar`) e compara. Divergências vão para a aba **Divergentes**: "Verificar reservado" (tem reservado ou pedido do e-commerce faturado e não separado) ou "Precisa ajuste no Gerentec".
+- Duas pessoas contando os mesmos produtos: o que uma conclui sai da lista da outra; o endereço aberto por uma fica bloqueado para a outra.
+- **Banco:** `supabase/contagem.sql` (tabelas `contagens`, `contagem_itens` e `contagem_divergencias`).

@@ -2,7 +2,7 @@
 
 Base de conhecimento do assistente **Lucas**. Descreve como o sistema funciona hoje, tela por tela e passo a passo. Sempre que uma atualização for publicada, este manual é atualizado junto.
 
-Última atualização: 17/12/2026 (no fim da Conferência e-commerce o sistema tenta imprimir a etiqueta antes de avisar que ela não foi liberada; alteração feita sem conexão fica guardada no aparelho e é enviada sozinha; Alertas da Gestão podem ser liberados por pessoa; item liberado com senha na Separação não pede a senha de novo na Conferência e-commerce; Administrador vê a Separação também no computador; Conferência e-commerce com gravação de vídeo e backup às 19h no Google Drive; para os demais níveis, Separação só no celular ou coletor; conferência digitando o código só com a senha do gestor e o motivo; Painel TV só na TV Box; o sistema abre com os pedidos em operação e os dos últimos 7 dias).
+Última atualização: 21/12/2026 (nova aba **Contagem**: contagem de estoque por endereço ou por produto, com comparação com o saldo do AdSomos e aba Divergentes; no fim da Conferência e-commerce o sistema tenta imprimir a etiqueta antes de avisar que ela não foi liberada; alteração feita sem conexão fica guardada no aparelho e é enviada sozinha; Alertas da Gestão podem ser liberados por pessoa; item liberado com senha na Separação não pede a senha de novo na Conferência e-commerce; Administrador vê a Separação também no computador; Conferência e-commerce com gravação de vídeo e backup às 19h no Google Drive; para os demais níveis, Separação só no celular ou coletor; conferência digitando o código só com a senha do gestor e o motivo; Painel TV só na TV Box; o sistema abre com os pedidos em operação e os dos últimos 7 dias).
 
 ---
 
@@ -36,11 +36,11 @@ Uma pessoa pode ter **mais de um nível**; as permissões se somam (ex.: "Compra
 | Nível | O que faz | Abas que vê |
 |---|---|---|
 | Administrador | Tudo, inclusive usuários e integrações | Todas |
-| Supervisor | Todas as operações, sem gestão de usuários | Comercial, Separação, Separados, Colmeias, Compras, Recebimento, Locais |
+| Supervisor | Todas as operações, sem gestão de usuários | Comercial, Separação, Separados, Colmeias, Compras, Recebimento, Locais, Contagem |
 | Comercial | Importa pré-vendas, define tipo de envio, acompanha pedidos e colmeias | Comercial (com as colmeias na lateral) |
 | Compras | Encomendas aos fornecedores, notas fiscais, decisões de "Tem encomenda", devolução de peças da colmeia | Compras, Recebimento, Colmeias |
 | Financeiro | Cadastra pedidos na colmeia (Novo pedido na colmeia) e consulta as colmeias | Colmeias |
-| Estoque | Endereços, EANs, etiquetas, recebimento de mercadoria | Recebimento, Locais, Colmeias |
+| Estoque | Endereços, EANs, etiquetas, recebimento de mercadoria, contagem de estoque | Recebimento, Locais, Contagem, Colmeias |
 | Separador | Coleta dos pedidos no celular | Separação, Separados, Colmeias |
 | Conferente | Mesa de expedição e guarda nas colmeias | Separação (mesa), Separados, Colmeias |
 | Painel TV | Só mostra o painel da fila na TV | Painel |
@@ -479,6 +479,39 @@ Primeiro item do menu, só para o Administrador. Outra pessoa pode ver **só a a
 - **Equipe**: por pessoa (hoje, 7 ou 30 dias): pedidos, peças, tempo médio, peças por hora, bipagens de endereço (mostra se o separador confirma o local antes de pegar), itens por EAN, itens por endereço, fora do padrão, bipagens incorretas, faltas, reinícios, notas conferidas, ajustes de nota e total de ações.
 - **Atividade**: tudo o que foi feito no sistema, do mais recente para o mais antigo (pré-vendas, e-commerce, separação, mesa, colmeia, envio, recebimento, ajustes). Filtros por período, pessoa e área, e busca por pedido, cliente ou ação. Texto longo termina em "…": toque no texto para abrir por inteiro (toque de novo fecha); toque no resto da linha para abrir o pedido. O nome da pessoa aparece sem o "@…" do e-mail. Área **Compras**: importação de nota fiscal, amarração liberada (com itens e pré-vendas), amarração salva em rascunho ou desfeita, pedido ao fornecedor importado, decisões de Compras, desmembramentos, destino definido e item marcado como "Chegou". Tocar num evento de nota abre a nota em Compras → Notas fiscais (já aberta); de pedido ao fornecedor, abre a aba Pedidos ao fornecedor. As amarrações de notas antigas aparecem só pela última vez que a nota foi salva.
 - **Erros do sistema**: falhas técnicas registradas pelos aparelhos, agrupadas por tipo, com quantas vezes e em qual aparelho (coletor, Android, iPhone, computador).
+
+---
+
+## 9d. Contagem de estoque (inventário)
+Aba **Contagem** (Administrador, Supervisor e Estoque). Duas abas: **Contagens** e **Divergentes**.
+
+### 9d.1 Criar uma contagem
+**+ Nova contagem**: nome, **tipo** e filtros. Do lado (no celular, embaixo) aparece quantos endereços ou produtos a contagem vai ter.
+- **Por endereço**: escolha as **marcas** (uma ou mais, ou todas), o **local** (Estoque, Sala do Marketing…), as **ruas** (uma ou mais, ou todas) e o **lado** (A, B ou os dois).
+- **Por produto**: para produtos que ainda não têm endereço. **Só os sem endereço** (a lateral lista os que faltam) ou **Qualquer produto**.
+- **Contar as peças**: **Bipando cada peça** (cada leitura soma 1) ou **Digitando a quantidade**. Dá para trocar a qualquer momento no topo da contagem (**Bipando / Digitando**).
+- Se outra pessoa já está contando os mesmos produtos (mesma marca, local, rua ou lado), aparece o aviso com o nome dela. As duas contam juntas: o que uma conclui **some da lista da outra**.
+
+### 9d.2 Contar
+A leitura é pela barra de leitura de baixo, igual à Separação (leitor USB/Bluetooth, coletor ou câmera do celular, escolhidos na engrenagem).
+1. **Leia a etiqueta do endereço** (obrigatório). Endereço digitado não abre. Endereço fora dos filtros, já contado por outra pessoa ou que outra pessoa está contando agora é recusado.
+2. Aparecem os produtos cadastrados no endereço, com foto. **Bipando**: leia cada peça. **Digitando**: leia o produto e digite a quantidade (ou use − / +).
+3. Produto que não é daquele endereço no cadastro é contado assim mesmo, com a etiqueta "Não é deste endereço no cadastro". Produto sem EAN: procure em **+ Produto encontrado aqui**.
+4. Toque em **Concluir** no item (ou **Concluir todos**). O sistema consulta o **saldo físico e o reservado no AdSomos** (pela extensão) e mostra a animação: **Estoque bateu** (verde) ou **Estoque divergente** (vermelho, com físico, contado e diferença). Divergência vai para a aba **Divergentes** e a contagem continua.
+5. Com todos os itens concluídos, o endereço fecha sozinho. **Endereço vazio** conclui o endereço sem peças. Ler o próximo endereço conclui o que já tinha peças no endereço anterior.
+6. **Recontar** (no item concluído) conta de novo. Se na recontagem bater, a divergência sai sozinha como resolvida.
+7. **Finalizar** encerra a contagem e mostra o resultado (quantos bateram, divergentes, peças). **Copiar planilha** copia o resultado para colar no Excel. O Administrador pode **Reabrir** ou **Excluir**.
+- Produto em mais de um endereço: a comparação só sai quando todos os endereços dele forem contados (antes disso aparece "Contagem parcial · falta contar em …").
+- Se a extensão do AdSomos estiver desligada, a contagem é gravada como **Sem saldo** e a comparação é feita depois, em Divergentes → **Atualizar saldo do AdSomos**.
+- O saldo do sistema não aparece enquanto a pessoa conta: só depois de concluir o item.
+
+### 9d.3 Divergentes
+Lista de todas as contagens, em cards (toque para abrir). Sempre compara com o **saldo físico** do AdSomos:
+- **Verificar reservado** (amarelo): o produto tem **saldo reservado** (venda ainda não faturada) ou pedido do e-commerce **faturado e ainda não separado**. Faltando peças: pode ser pedido já separado aguardando faturamento. Sobrando: pode ser venda ainda não separada. **Não ajustar ainda.**
+- **Precisa ajuste no Gerentec** (vermelho): sem saldo reservado e sem pedido aguardando; mostra quanto ajustar. Depois de ajustar, toque em **Ajustado no Gerentec**.
+- **Fora do endereço**: produto encontrado num endereço diferente do cadastrado. **Peça no endereço certo** resolve.
+- **Sem saldo**: a consulta ao AdSomos não respondeu.
+- **Atualizar saldo do AdSomos**: consulta de novo os itens em "Verificar reservado" e "Sem saldo". Se bater (ex.: o pedido foi faturado), fica **Resolvido**; se o reservado zerou e não bate, vai para **Precisa ajuste**.
 
 ---
 
