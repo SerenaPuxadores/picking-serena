@@ -501,7 +501,7 @@ A leitura é pela barra de leitura de baixo, igual à Separação (leitor USB/Bl
 4. Toque em **Concluir** no item (ou **Concluir todos**). O sistema consulta o **saldo físico e o reservado no AdSomos** (pela extensão) e mostra a animação: **Estoque bateu** (verde) ou **Estoque divergente** (vermelho, com físico, contado e diferença). Divergência vai para a aba **Divergentes** e a contagem continua.
 5. Com todos os itens concluídos, o endereço fecha sozinho. **Endereço vazio** conclui o endereço sem peças. Ler o próximo endereço conclui o que já tinha peças no endereço anterior.
 6. **Recontar** (no item concluído) conta de novo. Se na recontagem bater, a divergência sai sozinha como resolvida.
-7. **Finalizar** encerra a contagem e mostra o resultado (quantos bateram, divergentes, peças). **Copiar planilha** copia o resultado para colar no Excel. O Administrador pode **Reabrir** ou **Excluir**.
+7. **Finalizar** encerra a contagem e mostra o resultado (quantos bateram, divergentes, peças). **Copiar planilha** copia o resultado para colar no Excel. O Administrador pode **Reabrir** uma contagem finalizada e **Excluir** qualquer contagem, inclusive em andamento (botão **Excluir** no card da lista, na tela da contagem e no resultado; apaga os itens contados e as divergências dela).
 - Produto em mais de um endereço: a comparação só sai quando todos os endereços dele forem contados (antes disso aparece "Contagem parcial · falta contar em …").
 - Se a extensão do AdSomos estiver desligada, a contagem é gravada como **Sem saldo** e a comparação é feita depois, em Divergentes → **Atualizar saldo do AdSomos**.
 - O saldo do sistema não aparece enquanto a pessoa conta: só depois de concluir o item.
