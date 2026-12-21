@@ -9233,25 +9233,60 @@ function scanContagem(v){
   }
   if(isEnd){
     if(!parseLoc(v)){ feedback(false); return setMsg(`${v} não está cadastrado em Locais`,"bad"); }
-    if(!ctAlvo(c).includes(v)){ feedback(false); return setMsg(`${v} não faz parte desta contagem`,"bad"); }
-    if(C.aberto===v){ feedback(true); return setMsg(`${v} já está aberto`,"info"); }
-    const oc=ctOcup(c,v); if(oc){ feedback(false); return setMsg(`${ctNomeTxt(oc.agora_por)} está contando ${v} agora`,"bad"); }
-    const st=ctEndSt(c,v); if(st.fechado && st.por){ feedback(false); return setMsg(`${v} já foi contado por ${ctNomeTxt(st.por.criado_por)}`,"bad"); }
-    const pend=C.aberto ? Object.keys(C.buf).filter(x=>(+C.buf[x]||0)>0) : [];
-    feedback(true);
-    const abre=()=>{ ctAbrirEnd(c, v); setMsg(st.fechado ? `${v} · recontagem: toque em Recontar no item` : v, "good"); render(); };
-    if(pend.length) return ctConcluir(pend, {quieto:true}).then(abre);
-    if(C.aberto) ctAgora(c,null);
-    return abre();
+    return ctTentarAbrir(c, v, false);
   }
   if(!s){ feedback(false); return setMsg(`Código ${v} não cadastrado`,"bad"); }
-  if(!C.aberto){ feedback(false); return setMsg("Leia primeiro a etiqueta do endereço","bad"); }
   if(!ctOkM(c,s)){ feedback(false); return setMsg(`${ctMarca(s)} não faz parte desta contagem`,"bad"); }
+  /* etiqueta do endereço com produto (Locais → Etiquetas → Endereços): o código de barras é o EAN do produto,
+     então a 1ª leitura sem endereço aberto abre o endereço do produto (não conta peça) */
+  const alvo=ctAlvo(c), ends=ctEndsOf(s).filter(x=>alvo.includes(x));
+  if(!C.aberto){
+    if(!ends.length){ feedback(false); return setMsg(ctEndsOf(s).length ? `${s} fica em ${ctEndsOf(s).join(", ")}, fora desta contagem` : `${s} não tem endereço cadastrado · leia a etiqueta do endereço`,"bad"); }
+    if(ends.length===1) return ctTentarAbrir(c, ends[0], true);
+    return ctEscolherEnd(c, s, ends);
+  }
   if(ctItem(c.id,C.aberto,s)){ feedback(false); return setMsg("Item já concluído · toque em Recontar","bad"); }
   const o=ctQuem(c,C.aberto,s); if(o){ feedback(false); return setMsg(`${PRODUCTS[s]?.name||s} já foi contado por ${ctNomeTxt(o.criado_por)}`,"bad"); }
-  if(!(s in C.buf)){ C.buf[s]=0; setMsg(`${s} não é deste endereço no cadastro · contado aqui`,"info"); ctFotos([s]); } else setMsg(PRODUCTS[s]?.name||s,"good");
+  if(!(s in C.buf)){
+    /* produto de outro endereço desta contagem: pode ser a etiqueta do próximo endereço ou a peça fora do lugar */
+    const outro=ends.filter(x=>x!==C.aberto && !ctEndSt(c,x).fechado);
+    if(outro.length===1){ feedback(true); setMsg(`${s} é do endereço ${outro[0]}`,"info");
+      return askModal({title:`${s} é do endereço ${outro[0]}`, text:`Abrir <b>${esc(outro[0])}</b> ou contar esta peça aqui em <b>${esc(C.aberto)}</b>?`, okText:`Abrir ${outro[0]}`, cancelText:"Contar aqui"})
+        .then(ok=>{ if(ok) return ctTentarAbrir(c, outro[0], true); ctContaPeca(c, s, true); }); }
+    return ctContaPeca(c, s, true);
+  }
+  ctContaPeca(c, s, false);
+}
+function ctContaPeca(c, s, fora){
+  const C=ctS(); if(!C.aberto) return;
+  if(!(s in C.buf)){ C.buf[s]=0; ctFotos([s]); }
+  setMsg(fora ? `${s} não é deste endereço no cadastro · contado aqui` : (PRODUCTS[s]?.name||s), fora?"info":"good");
   feedback(true); if(ctModo()==="bip") C.buf[s]=(+C.buf[s]||0)+1; C.hit=s; ctSaveBuf(); render();
   if(ctModo()!=="bip") setTimeout(()=>{ const i=document.getElementById("ctq-"+s); if(i){ i.focus(); i.select(); } }, 30);
+}
+function ctTentarAbrir(c, v, pelaEtiqueta){
+  const C=ctS();
+  if(!ctAlvo(c).includes(v)){ feedback(false); return setMsg(`${v} não faz parte desta contagem`,"bad"); }
+  if(C.aberto===v){ feedback(true); return setMsg(`${v} já está aberto`,"info"); }
+  const oc=ctOcup(c,v); if(oc){ feedback(false); return setMsg(`${ctNomeTxt(oc.agora_por)} está contando ${v} agora`,"bad"); }
+  const st=ctEndSt(c,v); if(st.fechado && st.por){ feedback(false); return setMsg(`${v} já foi contado por ${ctNomeTxt(st.por.criado_por)}`,"bad"); }
+  const pend=C.aberto ? Object.keys(C.buf).filter(x=>(+C.buf[x]||0)>0) : [];
+  feedback(true);
+  const abre=()=>{ ctAbrirEnd(c, v); setMsg(st.fechado ? `${v} · recontagem: toque em Recontar no item` : pelaEtiqueta ? `${v} aberto pela etiqueta · agora leia as peças` : v, "good"); render(); };
+  if(pend.length) return ctConcluir(pend, {quieto:true}).then(abre);
+  if(C.aberto) ctAgora(c,null);
+  return abre();
+}
+/* produto em mais de um endereço desta contagem: escolhe qual etiqueta foi lida */
+function ctEscolherEnd(c, s, ends){
+  feedback(true);
+  const ov=document.createElement("div"); ov.className="modal"; document.body.appendChild(ov); scanbar.hidden=true;
+  ov.innerHTML=`<div class="mbox" role="dialog" aria-modal="true" aria-label="Qual endereço"><h2>${esc(s)} está em ${ends.length} endereços</h2><p>${esc(PRODUCTS[s]?.name||"")}</p>
+    <div style="display:grid;gap:8px">${ends.map(x=>`<button class="btn" data-e="${esc(x)}">${esc(x)}${ctEndSt(c,x).fechado?" · contado":""}</button>`).join("")}</div>
+    <div class="mact"><button class="btn ghost" id="ctEnNo">Cancelar</button></div></div>`;
+  const close=()=>{ ov.remove(); render(); };
+  ov.querySelector("#ctEnNo").onclick=close; ov.onclick=e=>{ if(e.target===ov) close(); };
+  ov.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{ ov.remove(); ctTentarAbrir(c, b.dataset.e, true); });
 }
 function ctLerProd(c, s){
   const C=ctS();
@@ -9278,7 +9313,7 @@ async function ctAtualizarSaldos(){
 }
 function ctInfo(kind){
   const t = kind==="div" ? [["Precisa ajuste","Sem saldo reservado e sem pedido aguardando faturamento. Ajustar no Gerentec."],["Verificar reservado","Tem saldo reservado ou pedido do e-commerce faturado e ainda não separado. Esperar o faturamento ou a separação antes de ajustar."],["Fora do endereço","Produto encontrado num endereço diferente do cadastrado."],["Sem saldo","A consulta ao AdSomos não respondeu na hora. Atualizar saldo compara de novo."],["Atualizar saldo","Consulta o físico e o reservado no AdSomos e reavalia as divergências."]]
-    : [["Endereço","A etiqueta do endereço precisa ser lida para abrir (leitor, coletor ou câmera)."],["Bipando","Cada leitura do produto soma 1."],["Digitando","Leia o produto e digite a quantidade."],["Concluir","Consulta o saldo físico no AdSomos e compara. Divergentes vão para a aba Divergentes."],["Dividindo","Quando outra pessoa conta os mesmos produtos, o que ela conclui sai da sua lista."]];
+    : [["Endereço","Leia a etiqueta do endereço para abrir: a etiqueta com o produto (código de barras do EAN) ou a etiqueta Só endereço. Depois de aberto, cada leitura do EAN conta uma peça."],["Bipando","Cada leitura do produto soma 1."],["Digitando","Leia o produto e digite a quantidade."],["Concluir","Consulta o saldo físico no AdSomos e compara. Divergentes vão para a aba Divergentes."],["Dividindo","Quando outra pessoa conta os mesmos produtos, o que ela conclui sai da sua lista."]];
   const ov=document.createElement("div"); ov.className="modal"; document.body.appendChild(ov); scanbar.hidden=true;
   ov.innerHTML=`<div class="mbox" role="dialog" aria-modal="true" aria-label="Como funciona"><h2>Como funciona</h2>${t.map(([a,b])=>`<p style="margin:0 0 10px"><b>${a}</b><br><span style="color:var(--muted)">${b}</span></p>`).join("")}<div class="mact"><button class="btn primary" id="ctiOk">Entendi</button></div></div>`;
   const close=()=>{ ov.remove(); render(); }; ov.querySelector("#ctiOk").onclick=close; ov.onclick=e=>{ if(e.target===ov) close(); }; ov.querySelector("#ctiOk").focus();

@@ -494,7 +494,8 @@ Aba **Contagem** (Administrador, Supervisor e Estoque). Duas abas: **Contagens**
 
 ### 9d.2 Contar
 A leitura é pela barra de leitura de baixo, igual à Separação (leitor USB/Bluetooth, coletor ou câmera do celular, escolhidos na engrenagem).
-1. **Leia a etiqueta do endereço** (obrigatório). Endereço digitado não abre. Endereço fora dos filtros, já contado por outra pessoa ou que outra pessoa está contando agora é recusado.
+1. **Leia a etiqueta do endereço** (obrigatório): a etiqueta da caixa/gaveta com o produto (Locais → Etiquetas → **Endereços**, cujo código de barras é o EAN do produto) ou a etiqueta **Só endereço**. A primeira leitura abre o endereço do produto e **não conta peça**; se o produto estiver em mais de um endereço da contagem, o sistema pergunta qual. Endereço digitado não abre. Endereço fora dos filtros, já contado por outra pessoa ou que outra pessoa está contando agora é recusado.
+   - Com um endereço aberto, ler um produto que é de outro endereço da contagem pergunta: **Abrir** o outro endereço (era a etiqueta do próximo) ou **Contar aqui** (peça fora do lugar).
 2. Aparecem os produtos cadastrados no endereço, com foto. **Bipando**: leia cada peça. **Digitando**: leia o produto e digite a quantidade (ou use − / +).
 3. Produto que não é daquele endereço no cadastro é contado assim mesmo, com a etiqueta "Não é deste endereço no cadastro". Produto sem EAN: procure em **+ Produto encontrado aqui**.
 4. Toque em **Concluir** no item (ou **Concluir todos**). O sistema consulta o **saldo físico e o reservado no AdSomos** (pela extensão) e mostra a animação: **Estoque bateu** (verde) ou **Estoque divergente** (vermelho, com físico, contado e diferença). Divergência vai para a aba **Divergentes** e a contagem continua.
