@@ -1508,6 +1508,39 @@ button.slot{cursor:pointer;padding:0}
 }
 /* ================== Contagem de estoque (inventário) · identidade Serena: petróleo, areia e dourado ================== */
 .ctm{--cp:#0F4C56;--cpd:#0C3D45;--cg:#A9822F;--cs:#EFE4D2;--cw:#9A6A12;--cok:var(--ok);--cbad:var(--bad);font-family:var(--body)}
+.ctm .ctseg .n{background:var(--bad);color:#fff;border-radius:99px;font-size:12px;padding:1px 7px;margin-left:4px}.ctm .ctseg .n.g{background:var(--cs);color:var(--ink)}
+.ctm .esvz{color:var(--muted);text-align:center;padding:28px 16px}
+.ctm .esrl{display:grid;gap:6px;margin-top:10px}
+.ctm .esri{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;min-height:48px}
+.ctm .esri span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctm .essep{width:1px;height:28px;background:var(--line);flex:none}
+.ctm .ctfilt>*{flex:none}
+.ctm .esbusca{flex:1;min-width:0}
+.ctm .esras{display:grid;gap:12px;margin-top:12px}
+@media(min-width:900px){.ctm .esras{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ctm .esras>.esrasp{grid-column:1/-1}}
+.ctm .esrasp,.ctm .esprod{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:center}
+@media(max-width:560px){.ctm .esrasp,.ctm .esprod{grid-template-columns:1fr;text-align:center}.ctm .esprod .ctimg,.ctm .esrasp .ctimg{width:min(100%,260px);margin:0 auto}.ctm .esprod .ctqty,.ctm .esprod .ctacts,.ctm .esrasp .ctacts{justify-content:center}}
+.ctm .esprodi .ctqty input{width:90px}
+.ctm .esnm{font-size:17px;font-weight:600;line-height:1.25;margin:4px 0}
+.ctm .esh{font-weight:700;font-size:16px;margin-bottom:10px}
+.ctm .esloc{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.ctm .esloc:first-of-type{border-top:0}.ctm .esloc b{display:block}.ctm .esloc span{font-size:14px;color:var(--muted)}.ctm .esloc>b{font-size:20px}
+.ctm .esloc.vz>b{color:var(--cw)}
+.ctm .estl{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.ctm .estl li{display:grid;grid-template-columns:12px minmax(0,1fr);gap:10px}.ctm .estl .htld{width:10px;height:10px;border-radius:50%;background:var(--cp);margin-top:5px}
+.ctm .estl li.k-nf .htld{background:var(--cg)}.ctm .estl li.k-sep .htld{background:var(--ok)}
+.ctm .estl time{display:block;font-size:12px;color:var(--muted)}.ctm .estl small{display:block}
+.ctm .eslnk{border:0;background:none;color:var(--cp);font-weight:700;padding:0;cursor:pointer;font-size:inherit}
+.ctm .essteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.ctm .esst{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--surface);min-width:0}
+.ctm .esst>span{width:26px;height:26px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--cs);font-weight:700;font-size:13px}
+.ctm .esst.on{border-color:var(--cp)}.ctm .esst.on>span{background:var(--cp);color:#fff}.ctm .esst.ok>span{background:var(--ok);color:#fff}
+.ctm .esst div{min-width:0}.ctm .esst small{display:block;font-size:12px;color:var(--muted)}.ctm .esst b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctm .esbig{text-align:center;padding:34px 16px;border:2px dashed var(--line)}
+.ctm .esbt{font-size:clamp(22px,4vw,30px);font-weight:700;color:var(--cp)}
+.ctm .esbtn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;min-height:56px;width:100%;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
+.tabn{background:var(--bad);color:#fff;border-radius:99px;font-size:12px;font-weight:700;padding:1px 7px;margin-left:6px}
+.repbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.repbar.w{border-color:var(--warn,#C9871A);background:color-mix(in srgb,#C9871A 14%,var(--surface))}.repbar.ok{border-color:var(--ok)}
 :root[data-theme="dark"] .ctm{--cp:#3A98A4;--cg:#D6B25E;--cs:#1A3034;--cw:#E0B24F}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ctm{--cp:#3A98A4;--cg:#D6B25E;--cs:#1A3034;--cw:#E0B24F}}
 .ctm h1,.ctm h2,.ctm h3{line-height:1.1;margin:0}
@@ -1631,6 +1664,55 @@ button.slot{cursor:pointer;padding:0}
 @keyframes ctring{30%{transform:rotate(-8deg)}60%{transform:rotate(8deg)}}
 @keyframes ctspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#ctAnim *{animation:none!important}#ctAnim path{stroke-dashoffset:0}}
+
+/* ===== Celular: barra inferior com ícones, cabeçalhos curtos e nada quebrando linha ===== */
+.mainnav button,.subtabs button,.icbtn2{display:inline-flex;align-items:center;gap:6px}
+.mainnav .ico,.subtabs .ico,.icbtn2 .ico{width:16px;height:16px;flex:none}
+.tabbar{display:none}
+.cpacts .sh,.dica-sh{display:none}.cpacts .btn{display:inline-flex;align-items:center;gap:6px}.cpacts .ico{width:18px;height:18px;flex:none}
+@media (max-width:760px){
+  .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;background:color-mix(in srgb,var(--surface) 90%,transparent);-webkit-backdrop-filter:saturate(1.8) blur(18px);backdrop-filter:saturate(1.8) blur(18px);border-top:1px solid var(--line);padding:4px max(4px,env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px))}
+  .tabbar button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:none;color:var(--muted);font:600 11px/1.1 var(--body);padding:4px 0 2px;min-height:54px;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .tabbar button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;padding:0 2px}
+  .tabbar .ico{width:56px;height:30px;padding:3px 16px;box-sizing:border-box;border-radius:99px;transition:background .2s}
+  .tabbar button[aria-current=page]{color:var(--ink)}
+  .tabbar button[aria-current=page] .ico{background:color-mix(in srgb,var(--accent) 30%,transparent)}
+  .tabbar button:active .ico{background:var(--line)}
+  .tabbar .tbn{position:absolute;top:2px;left:calc(50% + 8px);font:700 10px/16px var(--body);font-style:normal;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--bad);color:#fff;text-align:center}
+  body.tabbar-on .scanbar{bottom:var(--tbh,62px);padding-bottom:8px}
+  body.tabbar-on .app{padding-bottom:calc(var(--tbh,62px) + 24px)}
+  body.tabbar-on .app.picking{padding-bottom:calc(var(--tbh,62px) + 132px)}
+  body.tabbar-on .navburger{display:none}
+  .topnav .brand{font-size:15px}
+  .topnav ~ .bar .sub,.topnav ~ header .sub{display:none}
+  .bar{gap:10px;padding-block:10px 8px}
+  .bar .grow{min-width:0}
+  .bar h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:26px;text-wrap:nowrap}
+  .bar .btn{flex:none;white-space:nowrap}
+  .bar.lochead{flex-direction:row;align-items:center;flex-wrap:nowrap}.bar.lochead #vincGo{align-self:center}
+  .dica,.dica-lg{display:none}.dica-sh{display:inline}
+  .pickbar h1{font-size:21px}
+  .pickbar .sub,.traystep>p{display:none}
+  .cebig h2{font-size:22px}
+  .cpacts{display:grid !important;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;width:100%}
+  .cpacts .btn{flex-direction:column;gap:4px;height:auto !important;min-height:64px;padding:8px 4px !important;font-size:12px !important;white-space:nowrap}
+  .cpacts .lg{display:none}.cpacts .sh{display:inline}
+  .cpmets{display:flex !important;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;gap:10px}.cpmets::-webkit-scrollbar{display:none}
+  .cpmets>.cpmet{flex:0 0 74%;scroll-snap-align:start}
+  .bar .refbtn span{display:none}
+  .bar .refbtn{padding:0;width:42px;height:42px;justify-content:center;border-radius:50%}
+  .seg{flex-wrap:nowrap !important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;max-width:100%;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+  .seg::-webkit-scrollbar{display:none}
+  .seg>*{flex:none;scroll-snap-align:start}
+  .navdrawer .mainnav{overflow:visible}
+  .subtabs{width:auto !important;margin-inline:-16px;padding-inline:12px;border-radius:0;border-inline:0}
+  .subtabs button{padding:9px 12px;font-size:14px}
+  .filters{flex-wrap:nowrap !important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .filters::-webkit-scrollbar{display:none}
+  .filters>*{flex:none}
+  .filters label,.chk,.eyebrow{white-space:nowrap}
+  .tabn{padding:0 6px}
+}
 </style>
 
 </head>
@@ -2164,6 +2246,46 @@ const locTxt = it => it.loc ? code(it.loc) : "sem local";
 function res(o){ if(!o.res || o.res.length!==o.items.length) o.res = o.items.map(()=>({status:"pend",got:0})); return o.res; }
 
 /* ================== Navegação ================== */
+/* ---- Ícones dos setores (traço 2, 24 px) e barra inferior no celular ---- */
+const SVGI = d => `<svg class="ico" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const SEC_ICON = {
+  gestao: SVGI('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+  chamados: SVGI('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'),
+  comercial: SVGI('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>'),
+  fila: SVGI('<path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M8 8v8M11 8v8M14 8v8M17 8v8"/>'),
+  historico: SVGI('<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'),
+  conferencia: SVGI('<path d="M9 3h6l1 3h3a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3z"/><path d="M9 14l2 2 4-4"/>'),
+  colmeias: SVGI('<path d="M7.5 3.5L4 5.5v4l3.5 2 3.5-2v-4zM16.5 3.5L13 5.5v4l3.5 2 3.5-2v-4zM12 12l-3.5 2v4l3.5 2 3.5-2v-4z"/>'),
+  compras: SVGI('<path d="M6 7h12l1 13H5z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/>'),
+  recebimento: SVGI('<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/>'),
+  estoque: SVGI('<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),
+  contagem: SVGI('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/>'),
+  usuarios: SVGI('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>'),
+  mais: SVGI('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>'),
+};
+const SEC_CURTO = {gestao:"Gestão", chamados:"Chamados", comercial:"Comercial", fila:"Separar", historico:"Separados", conferencia:"Conferir", colmeias:"Colmeias", compras:"Compras", recebimento:"Receber", estoque:"Locais", contagem:"Contagem", usuarios:"Usuários"};
+const TAB_ORD = ["fila","historico","colmeias","conferencia","recebimento","estoque","contagem","compras","comercial","gestao","chamados","usuarios"];
+function navItems(){ return allowedSectors().flatMap(k=> k==="expedicao"
+  ? ["fila","historico"].filter(t=>t!=="fila" || !sepPcOff() || (can("mesa") && !can("coleta"))).map(t=>({k:t, sec:"expedicao", tab:t, on: state.sector==="expedicao" && (state.sepTab||"fila")===t}))
+  : [{k, sec:k, on: state.sector===k}]); }
+function tabbarHTML(){
+  if(state.view!=="orders") return "";
+  const all=navItems().sort((a,b)=>TAB_ORD.indexOf(a.k)-TAB_ORD.indexOf(b.k)); if(all.length<2) return "";
+  let show = all.length<=5 ? all : all.slice(0,4);
+  if(all.length>5){ const cur=all.find(x=>x.on); if(cur && !show.includes(cur)) show=[...show.slice(0,3), cur]; }
+  const badge = x => x.k==="gestao" && gAlertCount().n ? `<i class="tbn">${gAlertCount().n}</i>` : x.k==="estoque" && EST.loaded && estRepor().length ? `<i class="tbn">${estRepor().length}</i>` : "";
+  const nm = x => x.k==="gestao" && soAlertas() ? "Alertas" : SEC_CURTO[x.k];
+  return `<nav class="tabbar" id="tabbar" aria-label="Setores">${show.map(x=>`<button data-sec="${x.sec}"${x.tab?` data-tab="${x.tab}"`:""} aria-current="${x.on?"page":"false"}">${SEC_ICON[x.k]}${badge(x)}<span>${nm(x)}</span></button>`).join("")}${all.length>5?`<button id="tbMore" aria-label="Mais setores" aria-current="${state.navOpen?"page":"false"}">${SEC_ICON.mais}<span>Mais</span></button>`:""}</nav>`;
+}
+function syncTabbar(){
+  const tb=document.getElementById("tabbar"), on=!!tb && matchMedia("(max-width:760px)").matches;
+  document.body.classList.toggle("tabbar-on", on);
+  if(on) document.documentElement.style.setProperty("--tbh", tb.offsetHeight+"px");
+  fabPos();
+}
+function fabPos(){ const f=document.getElementById("lucasFab"); if(!f) return;
+  const tb=document.body.classList.contains("tabbar-on") ? (document.getElementById("tabbar")?.offsetHeight||0) : 0, sb=!scanbar.hidden ? scanbar.offsetHeight : 0;
+  f.style.bottom = (tb||sb) ? (tb+sb+12)+"px" : ""; }
 function topnav(){
   const names = {gestao:"Gestão", chamados:"Chamados", comercial:"Comercial", expedicao:"Separação", conferencia:"Conferência e-commerce", colmeias:"Colmeias", compras:"Compras", recebimento:"Recebimento", estoque:"Locais", contagem:"Contagem", usuarios:"Usuários"};
   return `<nav class="topnav" aria-label="Setores">
@@ -2173,15 +2295,16 @@ function topnav(){
     <div class="navshade ${state.navOpen?"open":""}" id="navShade"></div>
     <div class="navdrawer ${state.navOpen?"open":""}" id="navDrawer"><div class="dhead">Menu</div>
     <div class="seg mainnav" role="group">${allowedSectors().flatMap(k=> k==="expedicao"
-      ? [["fila","Separação"],["historico","Separados"]].filter(([t])=>t!=="fila" || !sepPcOff() || (can("mesa") && !can("coleta"))).map(([t,n])=>`<button data-sec="expedicao" data-tab="${t}" aria-pressed="${state.sector==="expedicao" && (state.sepTab||"fila")===t}">${n}</button>`)
-      : [`<button data-sec="${k}" aria-pressed="${state.sector===k}">${k==="gestao" && soAlertas() ? "Alertas" : names[k]}${k==="gestao" && gAlertCount().n ? ` <span class="gbadge s-${gAlertCount().c?"crit":"warn"}">${gAlertCount().n}</span>`:""}</button>`]).join("")}</div>
+      ? [["fila","Separação"],["historico","Separados"]].filter(([t])=>t!=="fila" || !sepPcOff() || (can("mesa") && !can("coleta"))).map(([t,n])=>`<button data-sec="expedicao" data-tab="${t}" aria-pressed="${state.sector==="expedicao" && (state.sepTab||"fila")===t}">${SEC_ICON[t]}<span>${n}</span></button>`)
+      : [`<button data-sec="${k}" aria-pressed="${state.sector===k}">${SEC_ICON[k]}<span>${k==="gestao" && soAlertas() ? "Alertas" : names[k]}</span>${k==="gestao" && gAlertCount().n ? ` <span class="gbadge s-${gAlertCount().c?"crit":"warn"}">${gAlertCount().n}</span>`:""}</button>`]).join("")}</div>
     ${userChip()}</div>
-  </nav>${state.viewAs?`<div class="viewas"><span>Simulando o nível ${ROLES[state.viewAs].t}. Os dados são reais.</span><button class="mini" id="exitViewAs">Voltar ao meu acesso</button></div>`:""}`;
+  </nav>${tabbarHTML()}${state.viewAs?`<div class="viewas"><span>Simulando o nível ${ROLES[state.viewAs].t}. Os dados são reais.</span><button class="mini" id="exitViewAs">Voltar ao meu acesso</button></div>`:""}`;
 }
 function bindNav(){
   const bg=document.getElementById("navBurger"), dr=document.getElementById("navDrawer"), sh=document.getElementById("navShade");
   const setNav=o=>{ state.navOpen=o; dr?.classList.toggle("open",o); sh?.classList.toggle("open",o); if(bg){ bg.classList.toggle("x",o); bg.setAttribute("aria-expanded",o); } };
   if(bg) bg.onclick=()=>setNav(!state.navOpen); if(sh) sh.onclick=()=>setNav(false);
+  const tm=document.getElementById("tbMore"); if(tm) tm.onclick=()=>setNav(!state.navOpen);
   app.querySelectorAll("[data-sec]").forEach(b=>b.onclick=()=>{ state.navOpen=false; state.sector=b.dataset.sec; if(b.dataset.tab) state.sepTab=b.dataset.tab; state.view="orders"; render(); scrollTo(0,0); });
   const ex=document.getElementById("exitViewAs"); if(ex) ex.onclick=()=>{ state.viewAs=null; state.sector="usuarios"; state.view="orders"; render(); };
   fillNames(app.querySelector(".topnav"));
@@ -2215,7 +2338,7 @@ function freeSlot(){ const used=new Set([...ORDERS.filter(usesHive).map(o=>o.col
 function renderComercial(){
   const d = state.draft;
   app.innerHTML = topnav() + `
-    <header class="bar"><div class="grow"><h1>Integração de pré-vendas</h1><div class="sub">Envie a pré-venda para a expedição separar. Envio parcial: marque o que é sob encomenda.</div></div>
+    <header class="bar"><div class="grow"><h1>Pré-vendas</h1><div class="sub">Envie a pré-venda para a expedição separar. Envio parcial: marque o que é sob encomenda.</div></div>
       <button class="tbtn" id="labelsBtn">Etiquetas de teste</button></header>
     <div class="cgrid">
       <section class="panel" id="main">${d ? draftHTML(d) : dropHTML()}</section>
@@ -3157,8 +3280,8 @@ function renderCompras(){
       : `<div class="empty">${tab==="concluidas" ? "Nenhuma encomenda concluída ainda." : q ? "Nada encontrado para essa busca." : "Nenhuma pré-venda com encomenda em aberto."}</div>`;
   }
   app.innerHTML = topnav() + `
-    <header class="bar"><div class="grow"><h1>Compras · encomendas</h1><div class="sub">Itens que o comercial vendeu sob encomenda e o pedido feito ao fornecedor</div></div>
-      <div class="cpbtns"><button class="btn ghost cpbtn" id="cpRel">Imprimir relatório</button>${window.psWaRel&&can("compras")?`<button class="btn ghost cpbtn wrbtn" id="cpWa">${waIcon()} Enviar encomendas do dia${waRelErro()?`<b class="wadot" title="O envio automático falhou">!</b>`:""}</button>`:""}<button class="btn ghost cpbtn" id="cpNf">Importar nota fiscal</button><button class="btn primary cpbtn" id="cpImport">Importar pedido do fornecedor</button></div></header>
+    <header class="bar"><div class="grow"><h1>Compras</h1><div class="sub">Itens que o comercial vendeu sob encomenda e o pedido feito ao fornecedor</div></div>
+      <div class="cpbtns cpacts"><button class="btn ghost cpbtn" id="cpRel">${SVGI('<path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7"/>')}<span class="lg">Imprimir relatório</span><span class="sh">Relatório</span></button>${window.psWaRel&&can("compras")?`<button class="btn ghost cpbtn wrbtn" id="cpWa">${waIcon()} <span class="lg">Enviar encomendas do dia</span><span class="sh">WhatsApp</span>${waRelErro()?`<b class="wadot" title="O envio automático falhou">!</b>`:""}</button>`:""}<button class="btn ghost cpbtn" id="cpNf">${SVGI('<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3 3 3-3"/>')}<span class="lg">Importar nota fiscal</span><span class="sh">Nota fiscal</span></button><button class="btn primary cpbtn" id="cpImport">${SVGI('<path d="M12 4v12M7 11l5 5 5-5M5 20h14"/>')}<span class="lg">Importar pedido do fornecedor</span><span class="sh">Pedido</span></button></div></header>
     ${cpMetricsHTML(desm.length)}
     <div class="cptools"><div class="seg">${[["decidir",`Para decidir · ${decide.length}`],["desmembrar",`Desmembrar · ${desm.length}`],["abertas",`Em aberto · ${open.length}${(n=>n?` <span class="tab25">${n} +25d</span>`:"")(open.filter(late25).length)}`],["chegada",`Aguardando chegada · ${aguard.length}${late.length?` (${late.length} atrasado${late.length===1?"":"s"})`:""}`],["fornecedor",`Pedidos ao fornecedor · ${purch.length}${WA.length?` ${waBadge(waUnread().length)}`:""}`],["notas",`Notas fiscais · ${Object.keys(NFS).length}`],["concluidas","Concluídas"]].map(([k,t])=>`<button data-ctab="${k}" aria-pressed="${tab===k}">${t}</button>`).join("")}</div>
       ${tab!=="fornecedor"||state.fTab==="whats"?`<input class="tinput cpq" id="cpQ" placeholder="${tab==="notas"?"Buscar nota, fornecedor ou item":tab==="fornecedor"?"Buscar fornecedor, item ou quem lançou":"Buscar pré-venda, cliente ou código"}" value="${esc(state.cQ||"")}">`:""}</div>
@@ -4528,7 +4651,7 @@ function renderReceb(){
       <button class="mini" id="rcBack" style="margin-top:8px">${n.received ? "Voltar à lista" : RC_TK ? "Salvar e terminar depois" : "Salvar e continuar depois"}</button>
       ${!n.received && n.conf?.at ? `<small class="muted-s">Conferência salva automaticamente · última alteração ${new Date(n.conf.at).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}${n.conf.by && !RC_TK?` por <span data-uid="${esc(n.conf.by)}"></span>`:""}</small>`:""}</div>`;
   } else {
-    body = `<div class="instr" style="margin-top:12px">${ICON_SCAN}<div>Bipe o <b>código de barras da nota fiscal impressa</b> (DANFE) que veio com as caixas, ou digite o número da NF.</div></div>
+    body = `<div class="instr" style="margin-top:12px">${ICON_SCAN}<div><span class="dica-lg">Bipe o <b>código de barras da nota fiscal impressa</b> (DANFE) que veio com as caixas, ou digite o número da NF.</span><span class="dica-sh">Bipe a <b>DANFE</b> ou digite o nº da NF</span></div></div>
       <div class="section"><div class="eyebrow">Notas a receber · ${pend.length}</div>${pend.length?`<div class="list" style="margin-top:0">${pend.map(n=>{ const L=(n.lines||[]).length, ck=n.conf?Object.keys(n.conf.chk||{}).length:0, pv=pvs(n);
         return `<button class="li rcrow" data-rcopen="${esc(n.id)}"><span class="lc tnum">${esc(n.num)}</span>
           <span class="rcforn">${esc(n.forn||"Fornecedor a identificar")}<small>${n.vols?`${n.vols} caixa${n.vols===1?"":"s"}`:"caixas não informadas"}${L?` · ${L} ite${L===1?"m":"ns"}`:""}</small></span>
@@ -4746,7 +4869,7 @@ function confirmReceb(){
   const isNew=!NFS[rc.id]; NFS[doc.id]=doc;
   if(nfCol) queueWrite("nf-"+doc.id, ()=> isNew ? nfCol.doc(doc.id).set(JSON.parse(JSON.stringify(doc))) : nfCol.doc(doc.id).update(JSON.parse(JSON.stringify({conf:null, received:doc.received}))));
   toast(`NF ${doc.num} recebida${div?" · com divergência":""}`);
-  state.rc=null; applyReceipt(doc.id); render(); scrollTo(0,0);
+  state.rc=null; applyReceipt(doc.id); try{ estReceb(doc); }catch(e){ console.warn(e); } render(); scrollTo(0,0);
 }
 
 /* ================== EXPEDIÇÃO: lista ================== */
@@ -4984,7 +5107,7 @@ function renderOrders(){
     </div>`;
   }
   app.innerHTML = topnav() + `
-    <header class="bar"><div class="grow"><h1>${tab==="fila"?"Pedidos para separar":tab==="colmeias"?"Colmeias":"Pedidos separados"}</h1><div class="sub">CD Porto Belo${tab==="colmeias"?" · encomendas e pedidos aguardando retirada":can("coleta")?"":" · somente consulta"}</div></div>
+    <header class="bar"><div class="grow"><h1>${tab==="fila"?"Separação":tab==="colmeias"?"Colmeias":"Separados"}</h1><div class="sub">CD Porto Belo${tab==="colmeias"?" · encomendas e pedidos aguardando retirada":can("coleta")?"":" · somente consulta"}</div></div>
       ${tab==="colmeias"?"":TV_BLOQ?"":`<a class="refbtn tvlink" href="/#tv" target="_blank" rel="noopener" title="Abrir o painel da fila para a TV"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg><span>Painel TV</span></a>`}
       <button class="refbtn" id="refreshQ" aria-label="Atualizar a fila" title="Atualizar a fila">${ICON_RESTART}<span>Atualizar</span></button></header>
     ${!synced ? `<div class="banner">Sem conexão com o banco de dados. Verifique a internet ou a configuração do Supabase.</div>`:""}
@@ -5399,7 +5522,7 @@ function mapSVG2D(item, prevItem){
 }
 function animateRoute(force){
   const card = document.getElementById("map"); if(!card) return;
-  const path = document.getElementById("route"), op = document.getElementById("op");
+  const path = document.getElementById("route"), op = document.getElementById("op"); if(!path || !op) return;
   card.classList.remove("arrived");
   const len = path.getTotalLength(), tok = ++animToken, key = state.oid+":"+state.idx;
   const finish = () => { path.style.strokeDasharray=""; path.style.strokeDashoffset=0; const p=path.getPointAtLength(len); op.setAttribute("cx",p.x); op.setAttribute("cy",p.y); const sh=document.getElementById("opsh"); if(sh){ sh.setAttribute("cx",p.x); sh.setAttribute("cy",p.y); } card.classList.add("arrived"); };
@@ -6110,7 +6233,7 @@ function renderPick(){
     ${o.fase2 && pl.some(x=>x.recMesa) ? `<div class="directbar"><span>Encomenda que chegou: as peças estão na <b>${[...new Set(pl.map(x=>x.recMesa).filter(Boolean))].map(m=>esc(mesaName(m))).join(", ")}</b>, onde o conferente deixou. Busque lá e <b>bipe a etiqueta da mesa</b> para desvincular.</span></div>` : ""}
     ${o.fase2 && o.encParcial ? `<div class="directbar hivebar"><span>Chegou <b>só parte da encomenda</b>. Separe estas peças e <b>guarde na colmeia</b>${o.colmeia?` <b>${esc(o.colmeia.slice(3))}</b>, onde o pedido já está`:""}: o pedido continua aguardando o restante.</span></div>` : ""}
     ${o.fase2 && !toHive(o) && o.colmeia ? `<div class="directbar hivebar"><span>Este pedido tem peças guardadas na <b>colmeia ${esc(o.colmeia.slice(3))}</b>. Depois da encomenda, busque lá: para finalizar, <b>bipe a etiqueta da colmeia</b>.</span></div>` : ""}
-    ${pickDirect(o) ? `<div class="directbar">Conferência no local: bipe <b>cada peça</b> no endereço, coloque na sacola e entregue direto ao vendedor. Não vai para a mesa.</div>` : ""}
+    ${pickDirect(o) ? `<div class="directbar">Conferência no local · bipe <b>cada peça</b> e entregue ao vendedor</div>` : ""}
     ${adjPending(o) ? `<div class="adjbar" style="margin-top:8px">PRÉ-VENDA AJUSTADA PELO COMERCIAL · as peças que faltam já estão com a quantidade nova. Depois de terminar, o ajuste (${esc(adjSummary(o.adj))}) aparece no topo da fila.</div>` : ""}
     ${state.lote && loteMatch(o) ? `<div class="lotebadge">Lote · ${esc(state.lote.vals.join(" · "))} · ${lotePending().length} restante(s)</div>` : ""}
     ${!isEco(o)&&transpOf(o)?`<div class="ecoinfo">${transpBadge(transpOf(o))}</div>`:""}
@@ -6130,6 +6253,7 @@ function renderPick(){
         : `<div class="loc-code">Sem local cadastrado</div>
         <div class="noloc-t">Procure o produto no estoque pelo código <b class="tnum">${esc(it.code)}</b> e bipe a peça normalmente. Depois avise o estoque para cadastrar o local.</div></div>`}
     </div>`}
+    ${estPickBar(o,it)}
     ${taskCard(it)}
     ${l ? mapCardHTML(it, prev) : ""}
     <div class="eyebrow" style="margin-top:14px">Itens · ${done} de ${pl.length}</div>
@@ -6144,6 +6268,7 @@ function renderPick(){
   const rp=document.getElementById("replay"); if(rp) rp.onclick = ()=> document.getElementById("nav3d") ? navStart(it, prev, true) : animateRoute(true);
   const m3=document.getElementById("map3d"); if(m3) m3.onclick=()=>{ const nx=mapMode()==="2d"?"nav":"2d"; try{ localStorage.setItem(MAPMODE_KEY, nx); localStorage.setItem(MAP3D_KEY, nx==="2d"?"0":"1"); }catch(e){} lastAnimKey=null; render(); };
   const si=document.getElementById("stkInfo"); if(si) si.onclick = ()=>openStock(it);
+  estPickBind(o, it);
   const sim=document.getElementById("sim"); if(sim) sim.onclick = ()=> handleScan(state.phase==="tray" ? freeTray(o) : state.phase==="loc" && it.loc ? code(it.loc) : scanCode(it));
   const um=document.getElementById("useMesa"); if(um) um.onclick = ()=> handleScan(defMesa());
   const bOn=document.getElementById("bigOn"); if(bOn) bOn.onclick = ()=> handleScan(defMesa());
@@ -6174,7 +6299,7 @@ function trayStepHTML(o, pl, r){
     ${CESTAS.length?`<div class="spotline">Para juntar vários pedidos, bipe uma cesta (${CESTAS.map(m=>spotName(m.code)).join(", ")}).</div>`:""}
   </div>`;
 }
-function goItem(k){ state.libOk=null; state.bigItem=false; state.bipN=0; state.bipT0=0; state.bipLoc=0; state.idx=k; state.phase=startPhase(ORDERS.find(x=>x.id===state.oid)); state.count=0; render(); scrollTo({top:0,behavior:"smooth"}); }
+function goItem(k){ state.pRep=null; state.libOk=null; state.bigItem=false; state.bipN=0; state.bipT0=0; state.bipLoc=0; state.idx=k; state.phase=startPhase(ORDERS.find(x=>x.id===state.oid)); state.count=0; render(); scrollTo({top:0,behavior:"smooth"}); }
 function updateCount(){
   const {it} = cur(); srLive();
   const c=document.getElementById("cnt"), b=document.getElementById("cbar"), u=document.getElementById("undo"), m=document.getElementById("miss");
@@ -6183,6 +6308,7 @@ function updateCount(){
 }
 function commit(status){
   const {o, r, pl, it} = cur(), dk=digKey("Separação",o,it), dg=DIG_OK.get(dk); DIG_OK.delete(dk);
+  try{ estPickCommit(o, it, status); }catch(e){ console.warn(e); }
   r[it.i] = {status, got: state.count, ...(state.bigItem && status!=="miss" ? {spot:state.bigItem} : {}),
     at:Date.now(), by:ME.id||"", ...(it.loc?{lc:code(it.loc)}:{}), ...(libOn(o,it) ? {lib:{v:state.libOk.v, at:state.libOk.at, ...(state.libOk.cod?{cod:state.libOk.cod}:{})}} : {}), ...(dg ? {lib:{v:dg.v, cod:dg.v, at:dg.at, motivo:dg.motivo}} : {}), how: dg||libOn(o,it)?"lib":state.phase==="unit"?"peca":state.bipN?"conta":state.bipLoc?"local":"manual", ...(state.bipN?{bips:state.bipN, t0:state.bipT0}:{})};
   state.bipN=0; state.bipT0=0; state.bipLoc=0; state.libOk=null;
@@ -6408,7 +6534,7 @@ function feedback(ok){
   try{ audioCtx ||= new (window.AudioContext||window.webkitAudioContext)(); const o=audioCtx.createOscillator(), g=audioCtx.createGain();
     o.frequency.value = ok?1760:220; o.type = ok?"sine":"square"; g.gain.value=.08; o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+(ok?.09:.25)); }catch(e){}
 }
-const SCAN_VIEWS = ["pick","store","tray","mesa","done","trays","unstore","hvout","adjust","hvloc","hvmove","vinc","cmout","contar"];
+const SCAN_VIEWS = ["pick","store","tray","mesa","done","trays","unstore","hvout","adjust","hvloc","hvmove","vinc","cmout","contar","estmov"];
 const libs = {};
 function loadLib(key, src){ return libs[key] ||= new Promise((ok,ko)=>{ const s=document.createElement("script"); s.src=src; s.onload=ok; s.onerror=()=>{ delete libs[key]; ko(new Error("lib")); }; document.head.appendChild(s); }); }
 const ensureBarcode = () => window.JsBarcode ? Promise.resolve() : loadLib("jsb","https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js");
@@ -6448,6 +6574,7 @@ function handleScan(raw){
   if(state.view==="cmout") return scanCmOut(v);
   if(state.view==="hvloc" || state.view==="hvmove") return scanHvPlace(v);
   if(state.view==="vinc"){ const r=String(raw||"").trim().toUpperCase().replace(/\s+/g,""); return scanVinc(locFromShort(r) || r); }
+  if(state.view==="estmov"){ const r=String(raw||"").trim().toUpperCase().replace(/\s+/g,""); return scanEstMov(locFromShort(r) || r); }
   if(onHiveTab()) return scanHiveLookup(v);
   if(state.view==="adjust") return scanAdjust(v);
   if(state.sector==="recebimento") return scanReceb(String(raw||"").trim());
@@ -6478,6 +6605,8 @@ function handleScan(raw){
   if(state.view!=="pick") return;
   const c = cur(); if(!c) return; const {o, it} = c;
   const isLoc = LOC_RE.test(v), isProd = isItem(it,v);
+  if(isRepCode(v)) return pickRepScan(o, it, v);
+  if(estVazRep(o,it) && ((state.phase==="loc" && it.loc && v===code(it.loc)) || (isProd && (state.phase==="loc" || state.phase==="prod" || (state.phase==="unit" && !state.count))))){ feedback(false); return setMsg(`Colmeia vazia · pegue na ${estPickRep(it).l} e bipe a etiqueta dela`,"bad"); }
   if(!isProd && !isLoc && state.phase!=="tray"){ // achou um item que tinha ficado em falta: volta para ele
     const r0=res(o), pl0=pickList(o), k=pl0.findIndex((x,j)=>j!==state.idx && (r0[x.i].status==="miss"||r0[x.i].status==="part") && (isItem(x,v)));
     if(k>=0 && pickDirect(o)){ feedback(true); state.idx=k; state.phase="unit"; state.count=Math.min(pl0[k].need,(r0[pl0[k].i].got||0)+1); if(state.count>=pl0[k].need){ commit("ok"); return; } render(); scrollTo({top:0,behavior:"smooth"});
@@ -7289,7 +7418,7 @@ function renderConfEco(){
   const o=ORDERS.find(x=>x.id===C.oid), fila=ceFila(), feitos=ceFeitos(), sep=ceSeparar();
   let fold="";
   if(!o){
-    fold = `<div class="cebig">${ICON_SCAN}<h2>Bipe a DANFE simplificada do pedido</h2><p>O código de barras da DANFE abre o pedido. Depois bipe as peças: cada bipe conta 1 peça, ou digite *quantidade e bipe o produto.</p></div>`;
+    fold = `<div class="cebig">${ICON_SCAN}<h2>Bipe a DANFE simplificada do pedido</h2><p class="dica">O código de barras da DANFE abre o pedido. Depois bipe as peças: cada bipe conta 1 peça, ou digite *quantidade e bipe o produto.</p></div>`;
   } else {
     const lst=ceItens(o), tot=lst.reduce((s,x)=>s+x.need,0), got=lst.reduce((s,x)=>s+Math.min(C.got[x.i]||0,x.need),0), tp=transpOf(o);
     const r=res(o), falta=lst.filter(x=>r[x.i] && r[x.i].status!=="ok" && r[x.i].status!=="pend");
@@ -7402,21 +7531,27 @@ const locBlocker = (lc, code) => { if(multiLoc(lc)) return null; const o=locProd
 function eanState(e){ if(!e) return {t:"Sem EAN", c:"norm"}; if(/^\d{13}$/.test(e)) return validEan(e)?{t:"EAN-13 ok",c:"done"}:{t:"Dígito inválido",c:"bad"}; if(/^\d{8}$/.test(e)) return ean8ok(e)?{t:"EAN-8 ok",c:"done"}:{t:"Dígito inválido",c:"bad"}; return {t:"Formato inválido",c:"bad"}; }
 function ean8ok(e){ let s=0; [...e.slice(0,7)].forEach((c,i)=>s+=(+c)*(i%2?1:3)); return (10-s%10)%10===+e[7]; }
 
+const LOC_TABS = [["enderecos","Endereços",'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'],
+  ["produtos","Produtos",'<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>'],
+  ["etiquetas","Etiquetas",'<path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12"/>'],
+  ["calor","Calor",'<path d="M12 22a7 7 0 0 0 7-7c0-4-3-6.5-4-10-2 2-3 4-3 6-1-1-2-2-2.5-3.5C7.5 9.5 5 12 5 15a7 7 0 0 0 7 7z"/>'],
+  ["mov","Movimentar",'<path d="M7 4l-4 4 4 4M3 8h14M17 12l4 4-4 4M21 16H7"/>'],
+  ["rep","Reposição",'<path d="M4 3v18M20 3v18M4 9h16M4 15h16"/>'],
+  ["ras","Rastreio",'<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/>']];
 function renderEstoque(){
   if(state.etab==="localizar") state.etab="produtos";
   const tab = state.etab;
   app.innerHTML = topnav() + `
-    <header class="bar lochead"><div class="grow"><h1>Locais</h1><div class="sub">Endereços dos puxadores, cadastro de EAN e impressão de etiquetas</div></div><button class="btn dark sm" id="vincGo">Vincular produto ao endereço</button></header>
+    <header class="bar lochead"><div class="grow"><h1>Locais</h1><div class="sub">Endereços dos puxadores, cadastro de EAN e impressão de etiquetas</div></div><button class="btn dark sm icbtn2" id="vincGo" title="Vincular produto ao endereço">${SVGI('<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>')}<span>Vincular</span></button></header>
     <div class="seg subtabs" role="tablist">
-      <button data-etab="enderecos" aria-pressed="${tab==="enderecos"}">Endereços</button>
-      <button data-etab="produtos" aria-pressed="${tab==="produtos"}">Produtos e EAN</button>
-      <button data-etab="etiquetas" aria-pressed="${tab==="etiquetas"}">Etiquetas</button>
-      <button data-etab="calor" aria-pressed="${tab==="calor"}">Mapa de calor</button>
+      ${LOC_TABS.map(([k,t,d])=>`<button data-etab="${k}" aria-pressed="${k!=="mov" && (tab||"enderecos")===k}">${SVGI(d)}<span>${t}</span>${k==="rep" && EST.loaded && estRepor().length?`<span class="tabn">${estRepor().length}</span>`:""}</button>`).join("")}
     </div>
-    <div id="etab">${tab==="produtos"?produtosHTML():tab==="etiquetas"?etiquetasHTML():tab==="calor"?calorHTML():enderecosHTML()}</div>`;
+    <div id="etab">${tab==="produtos"?produtosHTML():tab==="etiquetas"?etiquetasHTML():tab==="calor"?calorHTML():tab==="rep"?estRepHTML():tab==="ras"?estRasHTML():enderecosHTML()}</div>`;
   bindNav();
-  app.querySelectorAll("[data-etab]").forEach(b=>b.onclick=()=>{ state.etab=b.dataset.etab; render(); });
+  app.querySelectorAll("[data-etab]").forEach(b=>b.onclick=()=>{ if(b.dataset.etab==="mov") return estAbrirMov({}); state.etab=b.dataset.etab; render(); });
+  if(window.psEst && !EST.loaded && !EST.loading) estLoad();
   document.getElementById("vincGo").onclick=()=>{ state.vinc={p:null, lc:null, log:state.vinc?.log||[]}; state.view="vinc"; render(); scrollTo(0,0); };
+  if(tab==="rep" || tab==="ras"){ estBind(); fillNames(app); return; }
   tab==="produtos" ? bindProdutos() : tab==="etiquetas" ? bindEtiquetas() : tab==="calor" ? bindCalor() : bindEnderecos();
 }
 
@@ -7789,7 +7924,7 @@ function produtosHTML(){
       <div class="seg">${[["todos",`Todos · ${all.length}`],["sem-ean",`Sem EAN · ${noEan}`],["sem-end",`Sem endereço · ${noLoc}`]].map(([k,t])=>`<button data-pf="${k}" aria-pressed="${f===k}">${t}</button>`).join("")}</div>
     </div>
     ${lzResultHTML()}
-    <p class="hint">Para ver onde está um produto: digite e escolha na sugestão, ou bipe o EAN, o código ou a etiqueta do endereço. Para cadastrar o EAN: clique no campo do produto, bipe a embalagem com o leitor (ele digita e dá Enter) e o cadastro é salvo na hora.</p>
+    <p class="hint dica">Para ver onde está um produto: digite e escolha na sugestão, ou bipe o EAN, o código ou a etiqueta do endereço. Para cadastrar o EAN: clique no campo do produto, bipe a embalagem com o leitor (ele digita e dá Enter) e o cadastro é salvo na hora.</p>
     ${pg.top}${pg.pager.replace('class="pager"','class="pager top"')}
     <div class="tablewrap"><table class="items ptab">
       <thead><tr><th>Cód.</th><th>Descrição</th><th>EAN</th><th>Situação</th><th>Endereço</th><th></th></tr></thead>
@@ -8039,6 +8174,7 @@ function drawLocSolo(doc, x, y, l, bc){ // 50 × 20 mm: código de barras do end
 }
 function labelSet(){
   const t=state.lblType||"enderecos";
+  if(t==="reposicao") return repLabels();
   if(t==="bandejas") return TRAYS.map(v=>({value:v, big:v, small:"Bandeja de separação", sub:"", fmt:"CODE128"}));
   if(t==="mesas"||t==="cestas"){ const K=SPOT_KINDS[t]; return K.get().filter(m=>!state.spotSel || state.spotSel===m.code).map(m=>({value:m.code, big:spotName(m.code).toUpperCase(), small:m.desc||K.def, sub:"", fmt:"CODE128"})); }
   if(t==="colmeias") return HIVE.map(v=>({value:v, big:v.slice(3), small:"Colmeia de encomenda", sub:v, fmt:"CODE128"}));
@@ -8143,12 +8279,15 @@ function etiquetasHTML(){
   if(t!=="mesas" && t!=="cestas" && state.lblFmt==="placa") state.lblFmt="termica";
   if(t==="produtos" && !state.lblFmtP) state.lblFmtP="ean2";
   if(t!=="produtos" && state.lblFmt==="ean2") state.lblFmt="termica";
-  const fmt=solo?"solo":isLoc?(state.locFmt||"loc3"):t==="produtos"?state.lblFmtP:(state.lblFmt||"termica"), set=labelSet();
+  const isRep=t==="reposicao"; if(isRep && !EST.loaded && !EST.loading) estLoad();
+  const fmt=solo?"solo":isLoc?(state.locFmt||"loc3"):t==="produtos"?state.lblFmtP:isRep?(state.lblFmtR||"termica"):(state.lblFmt||"termica"), set=labelSet();
   const sumHTML = `<div class="etqsum"><div class="totals"><div><small>Etiquetas</small><b class="tnum">${set.length}</b></div>${fmt==="a4"?`<div><small>Folhas A4</small><b class="tnum">${Math.ceil(set.length/24)}</b></div>`:fmt==="solo"?`<div><small>Folhas A4</small><b class="tnum">${Math.ceil(set.length/(SOLO.cols*SOLO.rows))}</b></div>`:fmt==="loca4"?`<div><small>Folhas A4</small><b class="tnum">${Math.ceil(set.length/10)}</b></div>`:fmt==="loc3"?`<div><small>Etiquetas 10 × 15</small><b class="tnum">${Math.ceil(set.length/3)}</b></div>`:fmt==="ean2"?`<div><small>Linhas no rolo</small><b class="tnum">${Math.ceil(set.length/2)}</b></div>`:""}</div>
         <button class="btn dark" id="genPdf" ${set.length?"":"disabled"}>Gerar PDF para imprimir</button></div>
       <p class="hint">${set.length ? `Imprima em tamanho real (100%), sem "ajustar à página".` : t==="produtos" ? "Marque os produtos à esquerda para imprimir." : "Nada para imprimir com esses filtros."}</p>`;
   const fmtHTML = `<div class="etqfmt"><h3>Formato</h3><div class="modes etqmodes" style="margin-top:8px">
-        ${solo?`<label class="mode"><input type="radio" name="fmt" value="solo" checked><span><b>Folha A4 · 56 por folha</b><small>5 × 2 cm · recortar e colar</small></span></label>`:isLoc?`<label class="mode"><input type="radio" name="fmt" value="loc3" ${fmt==="loc3"?"checked":""}><span><b>Térmica 10 × 15 cm</b><small>3 endereços por etiqueta</small></span></label>
+        ${isRep?`<label class="mode"><input type="radio" name="fmt" value="termica" ${fmt==="termica"?"checked":""}><span><b>Térmica 100×50</b><small>1 por etiqueta · rolo</small></span></label>
+        <label class="mode"><input type="radio" name="fmt" value="loc3" ${fmt==="loc3"?"checked":""}><span><b>Térmica 10 × 15 cm</b><small>3 por etiqueta</small></span></label>
+        <label class="mode"><input type="radio" name="fmt" value="loca4" ${fmt==="loca4"?"checked":""}><span><b>Folha A4</b><small>10 por folha</small></span></label>`:solo?`<label class="mode"><input type="radio" name="fmt" value="solo" checked><span><b>Folha A4 · 56 por folha</b><small>5 × 2 cm · recortar e colar</small></span></label>`:isLoc?`<label class="mode"><input type="radio" name="fmt" value="loc3" ${fmt==="loc3"?"checked":""}><span><b>Térmica 10 × 15 cm</b><small>3 endereços por etiqueta</small></span></label>
         <label class="mode"><input type="radio" name="fmt" value="loca4" ${fmt==="loca4"?"checked":""}><span><b>Folha A4</b><small>10 endereços por folha</small></span></label>`:`
         ${t==="produtos"?`<label class="mode"><input type="radio" name="fmt" value="ean2" ${fmt==="ean2"?"checked":""}><span><b>Térmica 2 colunas</b><small>40×25 · igual ao Full</small></span></label>`:""}
         <label class="mode"><input type="radio" name="fmt" value="termica" ${fmt==="termica"?"checked":""}><span><b>Térmica 100×50</b><small>1 por etiqueta · rolo</small></span></label>
@@ -8158,11 +8297,13 @@ function etiquetasHTML(){
   const side = t==="produtos" || t==="mesas" || t==="cestas", nPrev = side ? 6 : isLoc ? 6 : solo ? 12 : 10; // com lista para escolher: prévia ao lado; sem: prévia larga embaixo
   return `<div class="etq ${side?"side":"stack"}">
     <section class="panel etqcfg">
-      <div><h3>O que imprimir</h3><div class="seg" style="margin-top:8px;flex-wrap:wrap">${[["enderecos","Endereços"],["locsolo","Só endereço"],["produtos","Produtos"],["bandejas","Bandejas"],["mesas","Mesas"],["cestas","Cestas"],["colmeias","Colmeias"]].map(([k,v])=>`<button data-lt="${k}" aria-pressed="${t===k}">${v}</button>`).join("")}</div>
+      <div><h3>O que imprimir</h3><div class="seg" style="margin-top:8px;flex-wrap:wrap">${[["enderecos","Endereços"],["locsolo","Só endereço"],["produtos","Produtos"],["bandejas","Bandejas"],["mesas","Mesas"],["cestas","Cestas"],["colmeias","Colmeias"],["reposicao","Reposição"]].map(([k,v])=>`<button data-lt="${k}" aria-pressed="${t===k}">${v}</button>`).join("")}</div>
       ${isLoc||solo?`<div class="filters" style="margin-top:14px"><label class="eyebrow">Rua <select id="lblRua" class="tin" style="width:auto">${["todas",...ruas().map(String)].map(a=>`<option value="${a}" ${String(state.lblRua||"todas")===a?"selected":""}>${a==="todas"?"Todas":"R"+a}</option>`).join("")}</select></label>
         <label class="eyebrow">Lado <select id="lblLado" class="tin" style="width:auto">${["todos","A","B"].map(a=>`<option value="${a}" ${(state.lblLado||"todos")===a?"selected":""}>${a==="todos"?"Ambos":a}</option>`).join("")}</select></label>
         <label class="eyebrow">Tipo <select id="lblLocType" class="tin" style="width:auto">${[["todos","Todos"],...Object.entries(LOC_TYPES).map(([k,t])=>[k,`${k} · ${t}`])].map(([k,t])=>`<option value="${k}" ${(state.lblLocType||"todos")===k?"selected":""}>${t}</option>`).join("")}</select></label>
         ${solo?`<label class="chk"><input type="checkbox" id="lblFree" ${state.lblOnlyFree?"checked":""}> Só endereços sem produto</label>`:`<label class="chk"><input type="checkbox" id="lblUsed" ${state.lblOnlyUsed?"checked":""}> Só endereços com produto</label>`}</div>`:""}</div>
+      ${isRep?`<div class="filters" style="margin-top:14px">${state.lblRepSel?`<span class="chip">Só ${esc(state.lblRepSel)}</span><button class="lnk" id="lblRepAll">Imprimir todas</button>`:`<label class="eyebrow">Prateleira <select id="lblRepPrat" class="tin" style="width:auto">${["todas",...estPrat()].map(a=>`<option value="${esc(a)}" ${(state.lblRepPrat||"todas")===a?"selected":""}>${a==="todas"?"Todas":esc(a)}</option>`).join("")}</select></label>
+        <label class="chk"><input type="checkbox" id="lblRepRec" ${state.lblRepRec?"checked":""}> Etiqueta do Recebimento</label>`}</div>`:""}
       ${t==="mesas"||t==="cestas"?spotsAdminHTML(t):""}
       ${t==="produtos"?eanPickHTML():""}
       ${side?"":fmtHTML}
@@ -8174,7 +8315,10 @@ function etiquetasHTML(){
 }
 function bindEtiquetas(){
   drawBarcodes(app);
-  app.querySelectorAll("[data-lt]").forEach(b=>b.onclick=()=>{ state.lblType=b.dataset.lt; render(); });
+  app.querySelectorAll("[data-lt]").forEach(b=>b.onclick=()=>{ state.lblType=b.dataset.lt; state.lblRepSel=""; render(); });
+  const rpp=document.getElementById("lblRepPrat"); if(rpp) rpp.onchange=()=>{ state.lblRepPrat=rpp.value; render(); };
+  const rpr=document.getElementById("lblRepRec"); if(rpr) rpr.onchange=()=>{ state.lblRepRec=rpr.checked; render(); };
+  const rpa=document.getElementById("lblRepAll"); if(rpa) rpa.onclick=()=>{ state.lblRepSel=""; render(); };
   const r=document.getElementById("lblRua"); if(r) r.onchange=()=>{ state.lblRua=r.value; render(); };
   const u=document.getElementById("lblUsed"); if(u) u.onchange=()=>{ state.lblOnlyUsed=u.checked; render(); };
   const fr=document.getElementById("lblFree"); if(fr) fr.onchange=()=>{ state.lblOnlyFree=fr.checked; render(); };
@@ -8182,10 +8326,10 @@ function bindEtiquetas(){
   const lt=document.getElementById("lblLocType"); if(lt) lt.onchange=()=>{ state.lblLocType=lt.value; render(); };
   const ne=document.getElementById("lblNoEan"); if(ne) ne.onchange=()=>{ state.lblOnlyNoEan=ne.checked; render(); };
   bindSpotsAdmin();
-  app.querySelectorAll("input[name=fmt]").forEach(x=>x.onchange=()=>{ const t=state.lblType||"enderecos"; if(t==="enderecos") state.locFmt=x.value; else if(t==="produtos") state.lblFmtP=x.value; else state.lblFmt=x.value; render(); });
+  app.querySelectorAll("input[name=fmt]").forEach(x=>x.onchange=()=>{ const t=state.lblType||"enderecos"; if(t==="enderecos") state.locFmt=x.value; else if(t==="produtos") state.lblFmtP=x.value; else if(t==="reposicao") state.lblFmtR=x.value; else state.lblFmt=x.value; render(); });
   bindEanPick();
   const ep=document.getElementById("eanPrev"); if(ep){ const set=labelSet().slice(0,6); ensureBarcode().then(()=>{ for(let i=0;i<set.length;i+=2){ const im=new Image(); im.src=eanPage([set[i],set[i+1]]).toDataURL("image/png"); im.alt="Prévia da etiqueta"; ep.appendChild(im); } }, ()=>{}); }
-  document.getElementById("genPdf").onclick=()=>{ const t=state.lblType||"enderecos", isLoc=t==="enderecos"; makePdf(labelSet(), t==="locsolo"?"solo":isLoc?(state.locFmt||"loc3"):t==="produtos"?state.lblFmtP:(state.lblFmt||"termica"), `etiquetas-${t}.pdf`); };
+  document.getElementById("genPdf").onclick=()=>{ const t=state.lblType||"enderecos", isLoc=t==="enderecos"; makePdf(labelSet(), t==="locsolo"?"solo":isLoc?(state.locFmt||"loc3"):t==="produtos"?state.lblFmtP:t==="reposicao"?(state.lblFmtR||"termica"):(state.lblFmt||"termica"), `etiquetas-${t}.pdf`); };
 }
 function drawBarcodes(root){ if(!root) return; if(!window.JsBarcode){ ensureBarcode().then(()=>drawBarcodes(root), ()=>{}); return; }
   root.querySelectorAll("svg.bc-loc").forEach(s=>{ try{ JsBarcode(s, s.dataset.v, {format:s.dataset.f||"CODE128", height:60, width:2, margin:0, displayValue:false, background:"#FFFFFF", lineColor:"#000000"}); s.setAttribute("preserveAspectRatio","none"); }catch(e){} }); root.querySelectorAll("svg.bc").forEach(s=>{ try{ JsBarcode(s, s.dataset.v, {format:s.dataset.f, height:50, width:2, margin:4, fontSize:13, displayValue:/^EAN/.test(s.dataset.f), background:"#FFFFFF", lineColor:"#000000"}); }catch(e){} }); }
@@ -8220,7 +8364,7 @@ async function makePdf(labels, fmt, filename){
         if(i && i%per===0) a4 ? doc.addPage() : doc.addPage([100,150],"portrait");
         const k=i%per, x = a4 ? 5+(k%2)*100 : 0, y = a4 ? 23.5+Math.floor(k/2)*50 : k*50;
         let bc=null; if(l.value){ const c=document.createElement("canvas"); JsBarcode(c, l.value, {format:l.bcf||"CODE128", width:3, height:110, margin:0, displayValue:false, flat:true, background:"#FFFFFF", lineColor:"#000000"}); bc=c.toDataURL("image/png"); }
-        drawLocLabel(doc, x, y, l, bc);
+        l.kind==="rep" ? drawRepLabel(doc, x, y, l, bc) : drawLocLabel(doc, x, y, l, bc);
         // linhas de corte
         doc.setDrawColor(170); doc.setLineWidth(.15); doc.setLineDashPattern([1.5,1.5],0);
         if(a4) doc.rect(x, y, 100, 50); else if(k<2 && i<labels.length-1) doc.line(0, y+50, 100, y+50);
@@ -8245,6 +8389,7 @@ async function makePdf(labels, fmt, filename){
     } else {
       doc=new jsPDF({unit:"mm", format:[100,50], orientation:"landscape"});
       labels.forEach((l,i)=>{ if(i) doc.addPage([100,50],"landscape");
+        if(l.kind==="rep"){ const c=document.createElement("canvas"); JsBarcode(c, l.value, {format:"CODE128", width:3, height:110, margin:0, displayValue:false, flat:true, background:"#FFFFFF", lineColor:"#000000"}); return drawRepLabel(doc, 0, 0, l, c.toDataURL("image/png")); }
         doc.setFont("helvetica","bold"); fit(doc,l.big,24,90); doc.text(l.big, 5, 11);
         doc.setFont("helvetica","normal"); fit(doc,l.small,9,90); doc.text(l.small, 5, 16.5);
         if(l.sub){ fit(doc,l.sub,8,90); doc.text(l.sub, 5, 21); }
@@ -8976,8 +9121,9 @@ function render(){
   if(state.view==="hvmove" && (!state.hvMove || !canHiveMove())) state.view="orders";
   if(state.view==="unstore" && (state.sector!=="compras" || !can("devolver") || !state.us)) state.view="orders";
   if(state.view==="vinc" && state.sector!=="estoque") state.view="orders";
+  if(state.view==="estmov" && state.sector!=="estoque") state.view="orders";
   if(sepBloq()) return renderSepBloq();
-  const scanning = (state.sector==="contagem" && state.view==="contar") || state.sector==="conferencia" || danfeMode() || ((state.sector==="expedicao" || ["unstore","hvout","hvloc","hvmove","vinc"].includes(state.view)) && SCAN_VIEWS.includes(state.view)) || (state.sector==="recebimento" && state.view==="orders") || (onHiveTab() && !isDesk());
+  const scanning = (state.sector==="contagem" && state.view==="contar") || state.sector==="conferencia" || danfeMode() || ((state.sector==="expedicao" || ["unstore","hvout","hvloc","hvmove","vinc","estmov"].includes(state.view)) && SCAN_VIEWS.includes(state.view)) || (state.sector==="recebimento" && state.view==="orders") || (onHiveTab() && !isDesk());
   scanbar.hidden = !scanning;
   app.classList.toggle("picking", scanning);
   if(scanning && onHiveTab() && !document.querySelector(".modal")) setMsg("Bipe uma colmeia para ver o pedido que está nela","info");
@@ -8989,7 +9135,7 @@ function render(){
   if(state.view==="labels") return renderLabels();
   if(state.sector==="contagem") return renderContagem();
   if(state.sector==="comercial") return renderComercial();
-  if(state.sector==="estoque") return state.view==="vinc" ? renderVinc() : renderEstoque();
+  if(state.sector==="estoque") return state.view==="vinc" ? renderVinc() : state.view==="estmov" ? renderEstMov() : renderEstoque();
   if(state.usPending && can("devolver")){ const o=ORDERS.find(x=>x.id===state.usPending);
     if(o){ state.usPending=null; try{ history.replaceState(null,"",location.pathname+"#compras"); }catch(e){}
       if(o.status==="na_colmeia"){ state.sector="compras"; state.us=newUs(o.id); state.view="unstore"; }
@@ -9550,6 +9696,327 @@ const ctAct = {
   sync(){ ctAtualizarSaldos(); },
   csv(){ const t=ctS()._csv||""; if(navigator.clipboard?.writeText) navigator.clipboard.writeText(t).then(()=>toast("Planilha copiada · cole no Excel"),()=>toast("Não deu para copiar")); else toast("Não deu para copiar"); }
 };
+
+/* ================== Rastreio do estoque por local (Locais → Movimentar, Reposição, Rastreio) ==================
+   Recebimento (REC) e posições de reposição (REP-A-01) têm saldo gravado. A colmeia (endereço de picking do produto)
+   não tem: o que não está no Recebimento nem na reposição está na colmeia. */
+const EST={loaded:false, loading:false, err:"", locais:[], sal:new Map(), vaz:new Map(), movs:[], hist:{}, unwatch:null};
+const isRepCode = v => /^REP-[A-Z0-9]{1,3}-\d{2,3}$/.test(String(v||""));
+const estQ = (l,s) => EST.sal.get(l)?.get(String(s)) || 0;
+const estLocal = v => EST.locais.find(l=>l.endereco===v);
+const estReps = s => EST.locais.map(l=>({l:l.endereco, q:estQ(l.endereco,s)})).filter(x=>x.q>0).sort((a,b)=>a.q-b.q || a.l.localeCompare(b.l));
+const estRepTot = s => estReps(s).reduce((a,x)=>a+x.q,0);
+const estItens = l => [...(EST.sal.get(l)||new Map())].map(([sku,q])=>({sku,q})).sort((a,b)=>a.sku.localeCompare(b.sku));
+const estColDe = s => { const p=PRODUCTS[s], l=p && parseLoc(p.loc); return l ? code(l) : ""; };
+const estNome = s => PRODUCTS[s]?.name || "Produto não cadastrado";
+const estRepNome = c => { const m=/^REP-([A-Z0-9]+)-(\d+)$/.exec(c||""); return m ? `Reposição · prateleira ${m[1]} · posição ${m[2]}` : c; };
+const estLocNome = c => c==="REC" ? "Recebimento" : c==="COL" ? "Colmeia" : c==="SEP" ? "Separação" : c==="NF" ? "Nota fiscal" : c==="AJ" ? "Ajuste" : c;
+const estRepor = () => [...EST.vaz.keys()].filter(s=>estRepTot(s)>0).sort();
+const estPrat = () => [...new Set(EST.locais.map(l=>l.prateleira))].sort((a,b)=>a.localeCompare(b,"pt",{numeric:true}));
+async function estLoad(){
+  if(EST.loading || !window.psEst) return; EST.loading=true;
+  try{ const r=await window.psEst.load(); const sal=new Map();
+    r.saldos.forEach(x=>{ if(!sal.has(x.local)) sal.set(x.local,new Map()); sal.get(x.local).set(String(x.sku), +x.qtd||0); });
+    EST.locais=r.locais; EST.sal=sal; EST.vaz=new Map(r.vazias.map(v=>[String(v.sku),v])); EST.movs=r.movs; EST.hist={}; EST.err=""; }
+  catch(e){ EST.err=e.message||"Não foi possível carregar o estoque"; }
+  EST.loaded=true; EST.loading=false;
+  if(!EST.unwatch && window.psEst.watch) EST.unwatch=window.psEst.watch(estRt);
+  estRerender();
+}
+let estRtT=null;
+function estRt(t){ if(t==="ligado"){ if(EST._lig) estLoad(); EST._lig=true; return; } clearTimeout(estRtT); estRtT=setTimeout(estLoad, 300); }
+function estRerender(){ if(state.view==="pick" || state.view==="estmov" || (state.sector==="estoque" && ["rep","ras","etiquetas"].includes(state.etab))) rerender(); }
+const estFoto = s => ctFoto(s);
+const estErrMsg = e => (e && e.message) || "Falha de conexão";
+function estInfo(kind){
+  const t = kind==="mov" ? [["Origem","Leia a etiqueta de onde as peças saem: posição de reposição, Recebimento, endereço da colmeia ou a etiqueta do endereço com o produto."],["Peças","Bipando: cada leitura soma 1. Digitando: leia o produto e digite a quantidade."],["Destino","Posição de reposição ou a colmeia do próprio produto. Colmeia de outro produto não aceita."]]
+    : kind==="reg" ? [["Registrar","Leia o produto, ajuste a quantidade e salve. As peças saem da colmeia do produto e passam a ficar nesta posição."]]
+    : kind==="ras" ? [["Locais","Recebimento e reposição mostram as peças registradas. O restante do estoque fica na colmeia do produto."],["Saldo do AdSomos","Consulta o saldo físico para mostrar quantas peças devem estar na colmeia."]]
+    : [["Repor","Colmeias que o separador encontrou vazias e que têm peças na reposição."],["Recebimento","Peças conferidas nas notas que ainda não foram guardadas."],["Endereços","Posições de reposição: prateleira e posição. Cada uma recebe vários produtos."]];
+  const ov=document.createElement("div"); ov.className="modal"; document.body.appendChild(ov); scanbar.hidden=true;
+  ov.innerHTML=`<div class="mbox" role="dialog" aria-modal="true" aria-label="Como funciona"><h2>Como funciona</h2>${t.map(([a,b])=>`<p style="margin:0 0 10px"><b>${a}</b><br><span style="color:var(--muted)">${b}</span></p>`).join("")}<div class="mact"><button class="btn primary" id="estiOk">Entendi</button></div></div>`;
+  const close=()=>{ ov.remove(); render(); }; ov.querySelector("#estiOk").onclick=close; ov.onclick=e=>{ if(e.target===ov) close(); }; ov.querySelector("#estiOk").focus();
+}
+const estCard = (s, right, sub, body, open) => `<details class="ctpc"${open?" open":""}><summary><div class="ctpl1"><b>${esc(s)} · ${esc(estNome(s))}</b><span>${sub}</span></div><div class="ctpr">${right}</div></summary><div class="ctpb">${body}</div></details>`;
+
+/* ---- aba Reposição ---- */
+function estRepHTML(){
+  if(!EST.loaded) return `<div class="ctm"><div class="ctc">Carregando…</div></div>`;
+  if(EST.err) return `<div class="ctm"><div class="ctc"><b>${esc(EST.err)}</b><div class="ctacts"><button class="ctb p" data-es="recarregar">Tentar de novo</button></div></div></div>`;
+  const sub=state.estSub||"repor", rep=estRepor(), rec=estItens("REC"), recP=rec.reduce((a,x)=>a+x.q,0);
+  const tab=(k,t,n,alert)=>`<button class="${sub===k?"on":""}" data-es="sub" data-v="${k}">${t}${n?` <span class="n ${alert?"":"g"}">${n}</span>`:""}</button>`;
+  let body="";
+  if(sub==="repor"){
+    const sem=[...EST.vaz.keys()].filter(s=>!estRepTot(s));
+    body = (rep.length ? `<div class="ctpl">${rep.map(s=>{ const r=estReps(s);
+        return estCard(s, `${estRepTot(s)} pç`, `Colmeia ${esc(estColDe(s)||"sem endereço")} vazia · ${r.map(x=>esc(x.l)).join(", ")}`,
+          `<div class="esrl">${r.map(x=>`<div class="esri"><b class="mono">${esc(x.l)}</b><span>${x.q} pç</span><button class="ctb p s" data-es="repor" data-v="${esc(s)}|${esc(x.l)}" ${estPode()?"":"disabled"}>Repor daqui</button></div>`).join("")}</div>
+           <div class="ctacts"><button class="ctb gh s" data-es="ras" data-v="${esc(s)}">Rastreio</button><button class="ctb gh s" data-es="tirarVazia" data-v="${esc(s)}">Tem na colmeia</button></div>`); }).join("")}</div>`
+      : `<div class="ctc esvz">Nenhuma colmeia para repor.</div>`)
+      + (sem.length ? `<details class="ctpc" style="margin-top:12px"><summary><div class="ctpl1"><b>Colmeias vazias sem reposição</b><span>${sem.length} produto(s)</span></div><div class="ctpr">${sem.length}</div></summary><div class="ctpb"><div class="esrl">${sem.map(s=>`<div class="esri"><span><b class="mono">${esc(s)}</b> ${esc(estNome(s))}</span><button class="ctb gh s" data-es="tirarVazia" data-v="${esc(s)}">Tirar aviso</button></div>`).join("")}</div></div></details>` : "");
+  } else if(sub==="rec"){
+    body = rec.length ? `<div class="ctacts" style="margin:0 0 12px"><button class="ctb p" data-es="mov" data-v="REC" ${estPode()?"":"disabled"}>Movimentar do Recebimento</button></div><div class="ctpl">${rec.map(x=>estCard(x.sku, `${x.q} pç`, `Colmeia ${esc(estColDe(x.sku)||"sem endereço")}`,
+        `<div class="ctacts"><button class="ctb p s" data-es="movp" data-v="REC|${esc(x.sku)}" ${estPode()?"":"disabled"}>Movimentar</button><button class="ctb gh s" data-es="ras" data-v="${esc(x.sku)}">Rastreio</button></div>`)).join("")}</div>`
+      : `<div class="ctc esvz">Nada no Recebimento.</div>`;
+  } else {
+    const pr=estPrat(), f=state.estPrat && pr.includes(state.estPrat) ? state.estPrat : "";
+    const list=EST.locais.filter(l=>!f || l.prateleira===f);
+    body = `<div class="ctfilt"><button class="ctb p s" data-es="novos" ${estPode()?"":"disabled"}>+ Novos endereços</button><button class="ctb gh s" data-es="etq">Etiquetas</button>
+        ${pr.length>1?`<span class="essep"></span><button class="ctch ${f?"":"on"}" data-es="prat" data-v="">Todas</button>${pr.map(p=>`<button class="ctch ${f===p?"on":""}" data-es="prat" data-v="${esc(p)}">${esc(p)}</button>`).join("")}`:""}</div>
+      ${list.length ? `<div class="ctpl">${list.map(l=>{ const it=estItens(l.endereco), pc=it.reduce((a,x)=>a+x.q,0);
+        return `<details class="ctpc"><summary><div class="ctpl1"><b class="mono">${esc(l.endereco)}</b><span>${it.length ? `${it.length} produto(s)` : "Vazia"}${l.obs?` · ${esc(l.obs)}`:""}</span></div><div class="ctpr">${pc} pç</div></summary><div class="ctpb">
+          ${it.length?`<div class="esrl">${it.map(x=>`<div class="esri"><span><b class="mono">${esc(x.sku)}</b> ${esc(estNome(x.sku))}</span><b>${x.q} pç</b></div>`).join("")}</div>`:""}
+          <div class="ctacts"><button class="ctb p s" data-es="reg" data-v="${esc(l.endereco)}" ${estPode()?"":"disabled"}>Registrar peças</button>${it.length?`<button class="ctb s" data-es="mov" data-v="${esc(l.endereco)}" ${estPode()?"":"disabled"}>Movimentar</button>`:""}<button class="ctb gh s" data-es="etq1" data-v="${esc(l.endereco)}">Etiqueta</button>${!it.length && estPode()?`<button class="ctb dg s" data-es="excluir" data-v="${esc(l.endereco)}">Excluir</button>`:""}</div></div></details>`; }).join("")}</div>`
+      : `<div class="ctc esvz">Nenhum endereço de reposição.</div>`}`;
+  }
+  return `<div class="ctm"><div class="cthead"><div class="ctseg rol">${tab("repor","Repor",rep.length,true)}${tab("rec","Recebimento",recP)}${tab("end","Endereços",EST.locais.length)}</div><button class="ctinfo" data-es="info" data-v="rep" aria-label="Como funciona">?</button></div>${body}</div>`;
+}
+
+/* ---- aba Rastreio ---- */
+function estRasHTML(){
+  if(!EST.loaded) return `<div class="ctm"><div class="ctc">Carregando…</div></div>`;
+  const s=state.estRas && PRODUCTS[state.estRas] ? state.estRas : "", q=state.estRasQ||"";
+  const sug = q && !s ? Object.values(PRODUCTS).filter(p=>fz(p.code+" "+p.name+" "+(p.ean||""), q.toUpperCase())).slice(0,12) : [];
+  let det="";
+  if(s){ const reps=estReps(s), rec=estQ("REC",s), col=estColDe(s), sd=state.estSaldo?.sku===s ? state.estSaldo : null, fora=rec+reps.reduce((a,x)=>a+x.q,0);
+    const colQ = sd && sd.fisico!=null ? Math.max(0, sd.fisico-fora) : null, tot = sd && sd.fisico!=null ? Math.max(sd.fisico, fora) : null;
+    const row=(t,c,n,cls)=>`<div class="esloc ${cls||""}"><div><b>${t}</b><span class="mono">${esc(c)}</span></div><b class="tnum">${n}</b></div>`;
+    const hist=EST.hist[s];
+    det = `<div class="esras">
+      <div class="ctc esrasp">${estFoto(s)}<div><b class="mono" style="font-size:22px">${esc(s)}</b><div class="esnm">${esc(estNome(s))}</div>
+        <div class="ctacts"><button class="ctb s" data-es="saldo" data-v="${esc(s)}" ${sd?.busy?"disabled":""}>${sd?.busy?"Consultando…":"Saldo do AdSomos"}</button>${estPode()?`<button class="ctb gh s" data-es="movp" data-v="COL|${esc(s)}">Movimentar</button>`:""}</div>
+        ${sd?.erro?`<div class="ctt b" style="margin-top:8px">${esc(sd.erro)}</div>`:""}</div></div>
+      <div class="ctc"><div class="esh">Onde está${tot!=null?` · ${tot} pç`:""}</div>
+        ${row("Colmeia", col||"sem endereço", colQ!=null?`${colQ} pç`:`<small class="mut">o restante</small>`, EST.vaz.has(s)?"vz":"")}
+        ${EST.vaz.has(s)?`<div class="ctt w" style="margin:-2px 0 8px">Separador encontrou a colmeia vazia</div>`:""}
+        ${reps.map(x=>row("Reposição", x.l, `${x.q} pç`)).join("")}
+        ${rec?row("Recebimento","REC",`${rec} pç`):""}
+      </div>
+      <div class="ctc"><div class="esh">Movimentações</div>${!hist ? `<div class="mut sm">Carregando…</div>` : hist.length ? `<ol class="estl">${hist.map(estMovLi).join("")}</ol>` : `<div class="mut sm">Nenhuma movimentação registrada.</div>`}</div>
+    </div>`;
+    if(!hist && !EST["_h"+s]){ EST["_h"+s]=1; window.psEst.movsDe(s).then(h=>{ EST.hist[s]=h; delete EST["_h"+s]; rerender(); }, ()=>{ EST.hist[s]=[]; delete EST["_h"+s]; rerender(); }); }
+  }
+  return `<div class="ctm"><div class="cthead"><div class="esbusca"><input class="ctin" id="estRasQ" placeholder="Produto: código, nome ou EAN" value="${esc(s?s+" · "+estNome(s):q)}" autocomplete="off"></div><button class="ctinfo" data-es="info" data-v="ras" aria-label="Como funciona">?</button></div>
+    ${sug.length?`<div class="ctsug">${sug.map(p=>`<button data-es="ras" data-v="${esc(p.code)}"><b class="mono">${esc(p.code)}</b> ${esc(p.name)}</button>`).join("")}</div>`:q&&!s?`<div class="mut sm">Nenhum produto encontrado.</div>`:""}
+    ${det || (!q ? estUltHTML() : "")}</div>`;
+}
+function estMovTxt(m){
+  const de=estLocNome(m.de), pa=estLocNome(m.para);
+  if(m.tipo==="nf") return `Entrada · ${m.ref||"NF"} → Recebimento`;
+  if(m.tipo==="sep") return `Separação ${m.ref||""} · saiu da ${de}`;
+  if(m.tipo==="reg") return `Colmeia → ${pa}`;
+  return `${de} → ${pa}`;
+}
+const estMovLi = m => `<li class="k-${m.tipo}"><span class="htld" aria-hidden="true"></span><div><time>${new Date(m.em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</time><span class="htlt">${esc(estMovTxt(m))} · <b>${m.qtd} pç</b></span>${m.por?`<small class="mut" data-uid="${esc(m.por)}"></small>`:""}</div></li>`;
+function estUltHTML(){ const l=EST.movs.slice(0,25); if(!l.length) return "";
+  return `<div class="ctc" style="margin-top:12px"><div class="esh">Últimas movimentações</div><ol class="estl">${l.map(m=>estMovLi(m).replace(`<span class="htlt">`,`<span class="htlt"><button class="eslnk mono" data-es="ras" data-v="${esc(m.sku)}">${esc(m.sku)}</button> · `)).join("")}</ol></div>`; }
+
+/* ---- Movimentar (tela com leitura) ---- */
+const EMV = () => state.em ||= {step:"orig", de:null, sku:"", q:0, modo:"bip", log:[], fixo:""};
+function estMovReset(keep){ const E=EMV(); Object.assign(E, {de: E.fixo?{t:"COL"}:null, sku:"", q:0, busy:false, step: E.fixo?"prod":"orig"}); if(!keep) E.log=[]; }
+function estAbrirMov(opts){ const E=EMV(); E.fixo=opts.fixo||""; estMovReset(true);
+  if(opts.de){ E.de=opts.de; E.step="prod"; }
+  if(opts.sku){ E.sku=opts.sku; E.q=E.modo==="dig" ? Math.min(1, estMax(E)) : 0; }
+  state.view="estmov"; render(); scrollTo(0,0); }
+const estMax = E => !E.de || !E.sku ? 0 : E.de.t==="COL" ? Infinity : estQ(E.de.code, E.sku);
+const estDeCode = d => d.t==="COL" ? "COL" : d.code;
+const estDeNome = d => d.t==="COL" ? `Colmeia ${d.end||estColDe(d.sku)||""}` : d.t==="REC" ? "Recebimento" : d.code;
+function renderEstMov(){
+  if(!EST.loaded && !EST.loading) estLoad();
+  const E=EMV(), back=`<button class="back" id="back" aria-label="Voltar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>`;
+  const st=(k,t,val)=>{ const ord=["orig","prod","dest"], i=ord.indexOf(k), cur=ord.indexOf(E.step); return `<div class="esst ${i<cur?"ok":i===cur?"on":""}"><span>${i+1}</span><div><small>${t}</small><b>${val||"—"}</b></div></div>`; };
+  const de=E.de ? estDeNome({...E.de, sku:E.sku}) : "";
+  let main="";
+  if(E.step==="orig"){
+    main=`<div class="ctc esbig"><div class="esbt">Leia a origem</div><div class="ctacts" style="justify-content:center"><button class="ctb" data-es="deRec">Recebimento</button></div></div>`;
+  } else if(E.step==="prod"){
+    const lst = E.de && E.de.t!=="COL" ? estItens(E.de.code) : [];
+    const mx=estMax(E);
+    main = E.sku ? `<div class="ctc esprod">${estFoto(E.sku)}<div class="esprodi"><b class="mono" style="font-size:20px">${esc(E.sku)}</b><div class="esnm">${esc(estNome(E.sku))}</div>
+          ${mx!==Infinity?`<div class="mut sm">${mx} pç em ${esc(E.de.code)}</div>`:""}
+          <div class="ctqty" style="margin-top:10px"><button data-es="qm" aria-label="Menos">−</button><input id="estQ" type="number" inputmode="numeric" min="0" value="${E.q}" aria-label="Quantidade"><button data-es="qp" aria-label="Mais">+</button></div>
+          <div class="ctacts"><button class="ctb p" data-es="paraDest" ${E.q>0?"":"disabled"}>${E.fixo?`Salvar em ${esc(E.fixo)}`:"Ler destino"}</button><button class="ctb gh s" data-es="trocaProd">Outro produto</button></div></div></div>`
+      : `<div class="ctc esbig"><div class="esbt">Leia o produto</div></div>${lst.length?`<div class="ctpl" style="margin-top:12px">${lst.map(x=>`<button class="ctpc esbtn" data-es="prod" data-v="${esc(x.sku)}"><span class="ctpl1"><b>${esc(x.sku)} · ${esc(estNome(x.sku))}</b></span><span class="ctpr">${x.q} pç</span></button>`).join("")}</div>`:""}`;
+  } else {
+    main=`<div class="ctc esbig"><div class="esbt">Leia o destino</div><div class="mut">${esc(E.sku)} · ${E.q} pç</div><div class="ctacts" style="justify-content:center"><button class="ctb gh s" data-es="voltaProd">Voltar</button></div></div>`;
+  }
+  app.innerHTML = `<div class="pickbar">${back}<div class="grow"><h1>${E.fixo?`Registrar em ${esc(E.fixo)}`:"Movimentar"}</h1></div></div>
+    <div class="ctm">
+      <div class="cthead" style="margin-top:8px"><div class="ctseg"><button class="${E.modo==="bip"?"on":""}" data-es="modo" data-v="bip">Bipando</button><button class="${E.modo==="dig"?"on":""}" data-es="modo" data-v="dig">Digitando</button></div><button class="ctinfo" data-es="info" data-v="${E.fixo?"reg":"mov"}" aria-label="Como funciona">?</button></div>
+      ${E.fixo?"":`<div class="essteps">${st("orig","Origem",esc(de))}${st("prod","Produto",E.sku?`${esc(E.sku)} · ${E.q} pç`:"")}${st("dest","Destino","")}</div>`}
+      ${E.busy?`<div class="ctc">Salvando…</div>`:main}
+      ${E.log.length?`<div class="ctc" style="margin-top:12px"><div class="esh">Feitas agora</div><div class="esrl">${E.log.slice(0,10).map(l=>`<div class="esri"><span><b class="mono">${esc(l.sku)}</b> ${esc(estLocNome(l.de))} → ${esc(estLocNome(l.para))}</span><b>${l.q} pç</b></div>`).join("")}</div></div>`:""}
+    </div>`;
+  fillNames(app);
+  document.getElementById("back").onclick=()=>{ state.em=null; state.view="orders"; state.etab="rep"; render(); };
+  estBind();
+  const qi=document.getElementById("estQ"); if(qi){ qi.oninput=()=>{ const v=Math.max(0, parseInt(qi.value)||0), mx=estMax(E); E.q=Math.min(v, mx); const b=app.querySelector('[data-es="paraDest"]'); if(b) b.disabled=!(E.q>0); };
+    qi.onkeydown=e=>{ e.stopPropagation(); if(e.key==="Enter"){ e.preventDefault(); qi.oninput(); if(E.q>0) estAct.paraDest(); } }; if(E.modo==="dig" && E.step==="prod" && E.sku && !E.q) qi.focus(); }
+  if(E.sku) ctFotos([E.sku]);
+  setMsg(E.step==="orig" ? "Leia a etiqueta da origem" : E.step==="prod" ? (E.sku ? (E.modo==="bip" ? "Bipe cada peça" : "Digite a quantidade") : "Leia o produto") : "Leia a etiqueta do destino","info");
+}
+function estProdDe(v){ const s=ctProd(v); return s || null; }
+function scanEstMov(v){
+  const E=EMV(); if(E.busy) return;
+  if(!EST.loaded){ feedback(false); return setMsg("Carregando o estoque…","bad"); }
+  if(!estPode()){ feedback(false); return setMsg("Seu acesso não permite movimentar","bad"); }
+  const bad = m => { feedback(false); setMsg(m,"bad"); };
+  if(E.step==="orig"){
+    if(v==="REC"){ E.de={t:"REC", code:"REC"}; E.step="prod"; feedback(true); return render(); }
+    if(isRepCode(v)){ if(!estLocal(v)) return bad(`${v} não está cadastrado`);
+      if(!estItens(v).length){ feedback(true); return askModal({title:`${v} está vazia`, text:"Registrar peças nessa posição?", okText:"Registrar"}).then(ok=>{ if(ok) estAbrirMov({fixo:v}); else render(); }); }
+      E.de={t:"REP", code:v}; E.step="prod"; feedback(true); return render(); }
+    if(LOC_RE.test(v)){ if(!parseLoc(v)) return bad(`${v} não está cadastrado em Locais`); const ps=locProducts(v);
+      E.de={t:"COL", end:v}; E.step="prod"; if(ps.length===1){ E.sku=ps[0].code; E.q=E.modo==="dig"?1:0; } feedback(true); return render(); }
+    const s=estProdDe(v); if(!s) return bad(`Código ${v} não cadastrado`);
+    const col=estColDe(s); if(!col) return bad(`${s} não tem colmeia cadastrada`);
+    E.de={t:"COL", end:col}; E.sku=s; E.q=E.modo==="dig"?1:0; E.step="prod"; feedback(true); return render();
+  }
+  if(E.step==="prod"){
+    if(isRepCode(v) || v==="REC"){ if(E.sku && E.q>0 && !E.fixo){ E.step="dest"; return scanEstMov(v); } return bad("Leia o produto"); }
+    const s=estProdDe(v); if(!s) return bad(LOC_RE.test(v) ? "Leia o produto" : `Código ${v} não cadastrado`);
+    if(E.de.t!=="COL" && !estQ(E.de.code,s)) return bad(`${s} não está em ${E.de.code}`);
+    if(E.de.t==="COL" && E.de.end && estColDe(s)!==E.de.end) return bad(`${s} não é da colmeia ${E.de.end}`);
+    if(E.de.t==="COL" && !estColDe(s)) return bad(`${s} não tem colmeia cadastrada`);
+    if(E.sku && E.sku!==s){ if(E.q>0) return bad(`Produto diferente · termine o ${E.sku} ou toque em Outro produto`); }
+    const novo=E.sku!==s; E.sku=s; if(E.de.t==="COL" && !E.de.end) E.de.end=estColDe(s);
+    const mx=estMax(E);
+    if(E.modo==="bip"){ if(E.q>=mx){ feedback(false); render(); return setMsg(`Só tem ${mx} pç em ${E.de.code}`,"bad"); } E.q++; }
+    else if(novo) E.q=Math.min(1,mx);
+    feedback(true); render(); return;
+  }
+  /* destino */
+  const s=E.sku, col=estColDe(s);
+  if(v==="REC") return bad("O Recebimento não é destino");
+  if(isRepCode(v)){ if(!estLocal(v)) return bad(`${v} não está cadastrado`); if(E.de.t!=="COL" && v===E.de.code) return bad("Origem e destino são o mesmo local");
+    return estSalvar(v, null); }
+  let lc = LOC_RE.test(v) ? v : null; if(!lc){ const p=estProdDe(v); if(!p) return bad(`Código ${v} não é um local`); lc=estColDe(p); if(p!==s) return bad(`Essa é a etiqueta do ${p} · leia a colmeia do ${s}`); }
+  if(!parseLoc(lc)) return bad(`${lc} não está cadastrado em Locais`);
+  if(lc!==col){ const o=locProducts(lc); return bad(o.length ? `${lc} é a colmeia do ${o.map(x=>x.code).join(", ")} · a do ${s} é ${col||"sem endereço"}` : `A colmeia do ${s} é ${col||"sem endereço"}`); }
+  if(E.de.t==="COL") return bad("As peças já estão na colmeia");
+  return estSalvar("COL", lc);
+}
+async function estSalvar(para, lc){
+  const E=EMV(), s=E.sku, q=E.q, de=estDeCode(E.de), tipo = de==="COL" ? "reg" : "mov";
+  if(!(q>0)) return;
+  E.busy=true; render();
+  try{ await window.psEst.mover(s, q, de, para, tipo, lc || estColDe(s) || null, null);
+    feedback(true); E.log.unshift({sku:s, q, de, para}); toast(`${s} · ${q} pç → ${estLocNome(para)}${para==="COL"?" "+lc:""}`);
+    if(E.fixo){ E.sku=""; E.q=0; E.busy=false; render(); }
+    else { estMovReset(true); render(); }
+    estLoad();
+  }catch(e){ E.busy=false; feedback(false); render(); setMsg(estErrMsg(e),"bad"); }
+}
+const estAct = {
+  recarregar(){ EST.loaded=false; estLoad(); render(); },
+  info(v){ estInfo(v); },
+  sub(v){ state.estSub=v; render(); },
+  prat(v){ state.estPrat=v; render(); },
+  ras(v){ state.estRas=v; state.estRasQ=""; state.estSaldo=null; state.etab="ras"; state.view="orders"; render(); scrollTo(0,0); },
+  mov(v){ estAbrirMov({de: v==="REC" ? {t:"REC", code:"REC"} : {t:"REP", code:v}}); },
+  movp(v){ const [l,s]=v.split("|"); estAbrirMov(l==="COL" ? {de:{t:"COL", end:estColDe(s)}, sku:s} : {de: l==="REC" ? {t:"REC",code:"REC"} : {t:"REP",code:l}, sku:s}); },
+  repor(v){ const [s,l]=v.split("|"); estAbrirMov({de:{t:"REP", code:l}, sku:s}); },
+  reg(v){ estAbrirMov({fixo:v}); },
+  etq(){ state.lblType="reposicao"; state.etab="etiquetas"; render(); },
+  etq1(v){ state.lblType="reposicao"; state.lblRepSel=v; state.etab="etiquetas"; render(); },
+  async tirarVazia(v){ try{ await window.psEst.tirarVazia(v); EST.vaz.delete(v); toast("Aviso retirado"); render(); }catch(e){ toast(estErrMsg(e)); } },
+  async excluir(v, b){ if(!b.dataset.c){ b.dataset.c="1"; b.textContent="Confirmar exclusão"; return; }
+    try{ await window.psEst.excluirLocal(v); EST.locais=EST.locais.filter(l=>l.endereco!==v); toast(`${v} excluído`); render(); }catch(e){ toast(estErrMsg(e)); } },
+  novos(){ estNovos(); },
+  async saldo(s){ state.estSaldo={sku:s, busy:true}; render();
+    try{ const r=await window.psCont.saldo(s); state.estSaldo={sku:s, ...r}; }catch(e){ state.estSaldo={sku:s, erro:estErrMsg(e)}; }
+    if(state.etab==="ras") rerender(); },
+  /* tela Movimentar */
+  deRec(){ scanEstMov("REC"); },
+  prod(v){ scanEstMov(v); },
+  modo(v){ const E=EMV(); E.modo=v; if(v==="dig" && E.sku && !E.q) E.q=1; render(); },
+  qm(){ const E=EMV(); E.q=Math.max(0,E.q-1); render(); },
+  qp(){ const E=EMV(), mx=estMax(E); if(E.q<mx) E.q++; else setMsg(`Só tem ${mx} pç em ${E.de.code}`,"bad"); render(); },
+  paraDest(){ const E=EMV(); if(!(E.q>0)) return; if(E.fixo) return estSalvar(E.fixo, null); E.step="dest"; render(); },
+  voltaProd(){ EMV().step="prod"; render(); },
+  trocaProd(){ const E=EMV(); E.sku=""; E.q=0; if(E.de?.t==="COL" && !E.fixo && !locProducts(E.de.end||"").length) E.de.end=""; render(); },
+};
+function estBind(){
+  app.querySelectorAll("[data-es]").forEach(b=>b.onclick=e=>{ e.preventDefault(); estAct[b.dataset.es]?.(b.dataset.v, b); });
+  const q=document.getElementById("estRasQ"); if(q){ q.oninput=()=>{ state.estRasQ=q.value; state.estRas=""; const pos=q.selectionStart; render(); const n=document.getElementById("estRasQ"); if(n){ n.focus(); n.setSelectionRange(pos,pos); } };
+    q.onfocus=()=>{ if(state.estRas){ q.select(); } };
+    q.onkeydown=e=>{ e.stopPropagation(); if(e.key==="Enter"){ e.preventDefault(); const s=ctProd(q.value.trim()); if(s) estAct.ras(s); } }; }
+}
+function estNovos(){
+  const pr=estPrat(), ov=document.createElement("div"); ov.className="modal"; document.body.appendChild(ov); scanbar.hidden=true;
+  ov.innerHTML=`<div class="mbox ctm" role="dialog" aria-modal="true" aria-label="Novos endereços de reposição"><h2>Novos endereços</h2>
+    <label class="ctf" for="enPr">Prateleira</label><input class="ctin" id="enPr" maxlength="3" placeholder="A" value="${esc(pr.length?"":"A")}" autocomplete="off" style="text-transform:uppercase">
+    <label class="ctf" for="enN">Posições</label><input class="ctin" id="enN" type="number" min="1" max="99" value="6">
+    <div class="ctt" id="enPrev" style="margin-top:12px"></div>
+    <div class="mact"><button class="btn" id="enNo">Cancelar</button><button class="btn primary" id="enOk">Criar</button></div></div>`;
+  const pi=ov.querySelector("#enPr"), ni=ov.querySelector("#enN"), pv=ov.querySelector("#enPrev"), ok=ov.querySelector("#enOk");
+  const calc=()=>{ const p=pi.value.trim().toUpperCase().replace(/[^A-Z0-9]/g,""), n=Math.max(0,Math.min(99,parseInt(ni.value)||0));
+    const ex=EST.locais.filter(l=>l.prateleira===p).map(l=>l.posicao), ini=ex.length?Math.max(...ex)+1:1;
+    const rows=p && n ? Array.from({length:n},(_,i)=>{ const k=ini+i; return {endereco:`REP-${p}-${String(k).padStart(2,"0")}`, prateleira:p, posicao:k}; }).filter(r=>r.posicao<=999) : [];
+    pv.textContent = rows.length ? (rows.length===1 ? rows[0].endereco : `${rows[0].endereco} a ${rows[rows.length-1].endereco}`) : "—"; ok.disabled=!rows.length; return rows; };
+  pi.oninput=calc; ni.oninput=calc; calc(); pi.focus();
+  const close=()=>{ ov.remove(); render(); };
+  ov.querySelector("#enNo").onclick=close; ov.onclick=e=>{ if(e.target===ov) close(); };
+  [pi,ni].forEach(i=>i.onkeydown=e=>{ e.stopPropagation(); if(e.key==="Enter"){ e.preventDefault(); ok.click(); } });
+  ok.onclick=async ()=>{ const rows=calc(); if(!rows.length) return; ok.disabled=true; ok.textContent="Criando…";
+    try{ await window.psEst.criarLocais(rows); toast(`${rows.length} endereço(s) criado(s)`); state.estSub="end"; state.estPrat=rows[0].prateleira; ov.remove(); await estLoad(); render(); }
+    catch(e){ ok.disabled=false; ok.textContent="Criar"; toast(estErrMsg(e)); } };
+}
+/* etiquetas de reposição (Locais → Etiquetas → Reposição), 100 × 50 mm como a de endereço e a de mesa */
+function repLabels(){
+  const f=state.lblRepPrat||"todas", one=state.lblRepSel && estLocal(state.lblRepSel) ? state.lblRepSel : "";
+  const list = one ? [estLocal(one)] : EST.locais.filter(l=>f==="todas" || l.prateleira===f);
+  const out = list.map(l=>({kind:"rep", value:l.endereco, big:l.endereco, small:estRepNome(l.endereco), sub:"", fmt:"CODE128", bcf:"CODE128"}));
+  if(!one && state.lblRepRec) out.unshift({kind:"rep", value:"REC", big:"RECEBIMENTO", small:"Área de recebimento", sub:"", fmt:"CODE128", bcf:"CODE128"});
+  return out;
+}
+function drawRepLabel(doc, x, y, l, bc){ // 100 × 50 mm
+  const fit=(t,size,maxW)=>{ let s=size; doc.setFontSize(s); while(s>6 && doc.getTextWidth(t)>maxW){ s-=.5; doc.setFontSize(s); } return s; };
+  doc.setTextColor(0,0,0); doc.setFont("helvetica","bold"); fit(l.big,40,90); doc.text(l.big, x+50, y+16, {align:"center"});
+  doc.setFont("helvetica","normal"); fit(l.small,11,90); doc.text(l.small, x+50, y+23, {align:"center"});
+  if(bc) doc.addImage(bc, "PNG", x+10, y+27, 80, 17);
+}
+/* ---- Separação: colmeia primeiro; se faltar, a reposição (com leitura da etiqueta) ---- */
+const estPode = () => can("estoque");
+const estPickRep = it => { const s=String(it.code), r=estReps(s); return r.find(x=>x.q>=it.need) || r[r.length-1] || null; };
+const estVazRep = (o,it) => EST.loaded && EST.vaz.has(String(it.code)) && !!estPickRep(it) && state.pRep?.k!==o.id+":"+it.i;
+function estPickBar(o,it){
+  if(!window.psEst) return ""; if(!EST.loaded){ if(!EST.loading) estLoad(); return ""; }
+  if(!it || state.phase==="tray") return ""; const s=String(it.code), rp=estPickRep(it); if(!rp) return "";
+  if(state.pRep?.k===o.id+":"+it.i) return `<div class="directbar repbar ok"><span>Reposição <b>${esc(state.pRep.rep)}</b> confirmada · ${estQ(state.pRep.rep,s)} pç lá</span></div>`;
+  if(EST.vaz.has(s)) return `<div class="directbar repbar w"><span>Colmeia vazia · pegue na <b>${esc(rp.l)}</b> (${rp.q} pç) e bipe a etiqueta dela</span><button class="linkbtn" id="estTem">tem na colmeia</button></div>`;
+  return `<div class="directbar repbar"><span>Na reposição: <b>${esc(rp.l)}</b> · ${rp.q} pç</span><button class="linkbtn" id="estVaz">colmeia vazia</button></div>`;
+}
+function estPickBind(o,it){
+  const s=String(it.code), v=document.getElementById("estVaz"), t=document.getElementById("estTem");
+  if(v) v.onclick=()=>{ EST.vaz.set(s,{sku:s}); window.psEst.marcarVazia(s, estColDe(s)).catch(e=>toast(estErrMsg(e))); render(); };
+  if(t) t.onclick=()=>{ EST.vaz.delete(s); window.psEst.tirarVazia(s).catch(e=>toast(estErrMsg(e))); render(); };
+}
+function pickRepScan(o,it,v){
+  const s=String(it.code);
+  if(!EST.loaded){ feedback(false); return setMsg("Carregando a reposição…","bad"); }
+  if(!estLocal(v)){ feedback(false); return setMsg(`${v} não está cadastrado`,"bad"); }
+  const q=estQ(v,s); if(!q){ feedback(false); const rp=estPickRep(it); return setMsg(rp ? `Local errado · o ${s} está na ${rp.l}` : `${v} não tem o ${s}`,"bad"); }
+  if(state.phase==="tray"){ feedback(false); return setMsg("Bipe primeiro a bandeja (ou a mesa)","bad"); }
+  state.pRep={k:o.id+":"+it.i, rep:v}; feedback(true);
+  if(state.phase==="loc"){ state.count=0; if(ecoLoc(o,it)){ state.phase="qty"; state.count=it.need; } else state.phase = hasTray(o) ? "prod" : "tray"; }
+  render(); setMsg(`Reposição ${v} confirmada · ${q} pç lá. ${state.phase==="tray"?"Agora bipe a bandeja.":state.phase==="qty"?`Pegue ${it.need} pç e confirme.`:"Bipe as peças."}`,"good");
+}
+function estPickCommit(o,it,status){
+  const p=state.pRep; state.pRep=null;
+  if(!p || p.k!==o.id+":"+it.i || status==="miss" || !(state.count>0) || !window.psEst) return;
+  const s=String(it.code), q=Math.min(state.count, estQ(p.rep,s)); if(q<=0) return;
+  const m=EST.sal.get(p.rep); if(m){ const n=(m.get(s)||0)-q; n>0 ? m.set(s,n) : m.delete(s); }
+  window.psEst.mover(s, q, p.rep, "SEP", "sep", estColDe(s)||null, "#"+o.num).catch(e=>toast("Reposição: "+estErrMsg(e)));
+  if(!EST.vaz.has(s)){ EST.vaz.set(s,{sku:s}); window.psEst.marcarVazia(s, estColDe(s)).catch(()=>{}); }
+}
+/* ---- Recebimento: o que foi conferido e não é de pré-venda entra no Recebimento ---- */
+function estReceb(doc){
+  if(!window.psEst) return;
+  (doc.lines||[]).forEach((l,k)=>{ const s=String(l.sku || (PRODUCTS[l.code] ? l.code : "")); if(!s || !PRODUCTS[s]) return;
+    const got=+doc.received.lines[k]?.qty||0, al=(l.alloc||[]).reduce((a,x)=>a+(+doc.received.alloc[x.oid+":"+x.i]||0),0), q=got-al;
+    if(q>0) window.psEst.mover(s, q, "NF", "REC", "nf", null, "NF "+(doc.num||"")).catch(e=>toast("Recebimento: "+estErrMsg(e))); });
+}
 
 /* ================== Chamados (Administrador) ==================
    Cada conversa com o Lucas vira um chamado com título. Quando a pessoa pede uma função que o sistema
@@ -10403,7 +10870,9 @@ function bindLucasCfg(){
 // redesenha o botão do Lucas depois de cada tela
 { const _render = render; render = function(){ HAG=null; HAG_LIVE=true; let v; try{ v = _render.apply(this, arguments); } finally{ HAG_LIVE=false; HAG=null; } try{ lucasSync(); }catch(e){ console.warn(e); } return v; }; }
 // a barra do leitor muda de altura (aviso do coletor, mensagens): o botão do Lucas acompanha para não cobrir os botões de leitura
-try{ new ResizeObserver(()=>{ const f=document.getElementById("lucasFab"); if(f) f.style.bottom = !scanbar.hidden ? (scanbar.offsetHeight + 12) + "px" : ""; }).observe(scanbar); }catch(e){}
+{ const _r2 = render; render = function(){ const v = _r2.apply(this, arguments); try{ syncTabbar(); }catch(e){} return v; }; }
+try{ new ResizeObserver(fabPos).observe(scanbar); }catch(e){}
+try{ matchMedia("(max-width:760px)").addEventListener("change", ()=>syncTabbar()); }catch(e){}
 render();
 (async ()=>{
   try{ db = window.claude?.use ? await window.claude.use("db") : null; }catch(e){ db=null; }

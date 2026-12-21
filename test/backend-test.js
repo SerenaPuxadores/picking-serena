@@ -289,6 +289,31 @@ document.documentElement.classList.add("ps-test"); // no teste os botões "Simul
       watch(cb){ subs.add(cb); setTimeout(()=>cb("ligado",null),0); return ()=>subs.delete(cb); }
     };
   })();
+  /* Rastreio do estoque no ambiente de teste (guardado neste navegador) */
+  (()=>{ const K="ps-test-estoque-v1", nowI=()=>new Date().toISOString(), clone=x=>JSON.parse(JSON.stringify(x));
+    let E; try{ E=JSON.parse(localStorage.getItem(K)||"null"); }catch(e){}
+    E ||= {locais:[], saldos:[], vazias:[], movs:[], seq:1};
+    const save=()=>{ try{ localStorage.setItem(K, JSON.stringify(E)); }catch(e){} }, subs=new Set(), ev=t=>subs.forEach(f=>{ try{ f(t,{}); }catch(e){} });
+    const me=()=>ls.get(UKEY)||"u-admin";
+    const sal=(l,s)=>E.saldos.find(x=>x.local===l&&x.sku===s);
+    window.psEst={
+      async load(){ return clone({locais:E.locais, saldos:E.saldos, vazias:E.vazias, movs:[...E.movs].reverse().slice(0,300)}); },
+      async movsDe(s){ return clone(E.movs.filter(m=>m.sku===String(s)).reverse()); },
+      async criarLocais(rows){ rows.forEach(r=>{ if(E.locais.some(l=>l.endereco===r.endereco)) throw new Error("Endereço já existe"); }); rows.forEach(r=>E.locais.push({...r, criado_em:nowI(), criado_por:me()})); E.locais.sort((a,b)=>a.endereco.localeCompare(b.endereco)); save(); ev("estoque_locais"); return clone(rows); },
+      async excluirLocal(e){ if(E.saldos.some(x=>x.local===e)) throw new Error("Esse endereço ainda tem peças"); E.locais=E.locais.filter(l=>l.endereco!==e); save(); ev("estoque_locais"); return null; },
+      async mover(s, q, de, para, tipo, endereco, ref){ s=String(s); q=+q;
+        if(!(q>0)) throw new Error("Quantidade inválida"); if(de===para) throw new Error("Origem e destino são o mesmo local");
+        if(/^REP-/.test(para) && !E.locais.some(l=>l.endereco===para)) throw new Error("Endereço de reposição não cadastrado");
+        if(de==="REC"||/^REP-/.test(de)){ const x=sal(de,s); if((x?.qtd||0)<q) throw new Error(`Só tem ${x?.qtd||0} pç nesse local`); x.qtd-=q; if(!x.qtd) E.saldos=E.saldos.filter(y=>y!==x); }
+        if(para==="REC"||/^REP-/.test(para)){ const x=sal(para,s); if(x) x.qtd+=q; else E.saldos.push({local:para, sku:s, qtd:q, updated_at:nowI()}); }
+        if(para==="COL") E.vazias=E.vazias.filter(v=>v.sku!==s);
+        E.movs.push({id:E.seq++, sku:s, qtd:q, de, para, tipo, endereco:endereco||null, ref:ref||null, por:me(), em:nowI()}); save(); ev("estoque_movs");
+        return Object.fromEntries(E.saldos.filter(x=>x.sku===s).map(x=>[x.local,x.qtd])); },
+      async marcarVazia(s, endereco){ E.vazias=E.vazias.filter(v=>v.sku!==String(s)); E.vazias.push({sku:String(s), endereco:endereco||null, por:me(), em:nowI()}); save(); ev("estoque_colmeia_vazia"); return null; },
+      async tirarVazia(s){ E.vazias=E.vazias.filter(v=>v.sku!==String(s)); save(); ev("estoque_colmeia_vazia"); return null; },
+      watch(cb){ subs.add(cb); setTimeout(()=>cb("ligado",null),0); return ()=>subs.delete(cb); }
+    };
+  })();
   /* Lucas no ambiente de teste: respostas simuladas (o de verdade usa a API no servidor) */
   window.psLucas = {
     async status(){ return { configured: !!DB.lucasOn || true, model: DB.lucasModel || "claude-sonnet-5-5", kbUpdated: new Date().toISOString(), models:["claude-sonnet-5-5","claude-haiku-5-5","claude-opus-5-5"] }; },
