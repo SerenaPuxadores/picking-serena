@@ -24,7 +24,7 @@ const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: 
 const igual = (a: string, b: string) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
 
 // ---------- catálogo (cache de 10 min na memória da função) ----------
-type Prod = { code: string; name: string; loc: string; ean: string; forn: string[]; t: string[]; nt: number };
+type Prod = { code: string; name: string; loc: string; ean: string; forn: string[]; t: string[]; f: string[]; nt: number };
 let CAT: Prod[] = [], CAT_EM = 0, DICA = "";
 async function catalogo(): Promise<Prod[]> {
   if (CAT.length && Date.now() - CAT_EM < 600_000) return CAT;
@@ -36,7 +36,7 @@ async function catalogo(): Promise<Prod[]> {
       const d = (r.data || {}) as Record<string, unknown>;
       const name = String(d.name || ""); if (!name) continue;
       const forn = Array.isArray(d.forn) ? (d.forn as string[]).map((x) => String(x).split("|").pop() || "") : [];
-      out.push({ code: String(d.code || r.id), name, loc: String(d.loc || ""), ean: String(d.ean || ""), forn, t: toks(name + " " + forn.join(" ")), nt: toks(name).length });
+      out.push({ code: String(d.code || r.id), name, loc: String(d.loc || ""), ean: String(d.ean || ""), forn, t: toks(name + " " + forn.join(" ")), f: toks(name + " " + forn.join(" ")).map(fon), nt: toks(name).length });
     }
     if (!data || data.length < 1000) break;
   }
@@ -77,11 +77,19 @@ function toks(s: string) {
   return norm(s).replace(/(\d+)\s*mm\b/g, "$1").replace(/([a-z])(\d)/g, "$1 $2").replace(/(\d)([a-z])/g, "$1 $2")
     .split(/\s+/).filter(Boolean).filter((t) => !/^0\d+$/.test(t)).map((t) => SIN[t] || t).filter((t) => !PARA.has(t));
 }
+// som da palavra: grafias de nomes estrangeiros batem com o que é falado (Phenix = Fênix, Tellus = Telus, Kenn = Ken)
+function fon(t: string) {
+  if (/^\d+$/.test(t)) return t;
+  return t.replace(/ph/g, "f").replace(/th/g, "t").replace(/qu/g, "c").replace(/ch/g, "x").replace(/sh/g, "x")
+    .replace(/y/g, "i").replace(/w/g, "v").replace(/k/g, "c").replace(/z/g, "s").replace(/ss/g, "s")
+    .replace(/h/g, "").replace(/(.)\1+/g, "$1");
+}
 function lev(a: string, b: string) { const m = a.length, n = b.length; if (!m || !n) return Math.max(m, n); let p = Array.from({ length: n + 1 }, (_, i) => i); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; }
 
 function buscar(cat: Prod[], texto: string) {
   const q = toks(numeros(norm(texto)));
   if (!q.length) return [];
+  const crus = norm(numeros(norm(texto))).split(/\s+/).filter((w) => w.length > 3 && !PARA.has(w)); // palavras como foram faladas
   const qd = q.filter((t) => /^\d{4,}$/.test(t));
   const exato = cat.find((p) => qd.includes(p.code) || (p.ean && qd.includes(p.ean)));
   if (exato) return [exato, ...cat.filter((p) => p !== exato && p.name.split(" - ")[1] === exato.name.split(" - ")[1]).slice(0, 3)];
@@ -89,7 +97,10 @@ function buscar(cat: Prod[], texto: string) {
     let s = 0, usados = 0;
     for (const t of q) {
       let best = 0;
-      for (const u of p.t) {
+      const ft = fon(t);
+      for (let k = 0; k < p.t.length; k++) {
+        const u = p.t[k];
+        if (ft.length >= 3 && ft === p.f[k] && t !== u) { best = Math.max(best, 1.1); continue; }
         if (t === u) { best = /^\d+$/.test(t) ? 1.4 : 1.2; break; }
         if (!/^\d/.test(t) && t.length > 3 && u.length > 3) { const r2 = 1 - lev(t, u) / Math.max(t.length, u.length); if (r2 >= 0.72) best = Math.max(best, r2); }
         else if (t.length >= 3 && u.startsWith(t)) best = Math.max(best, 0.6);
@@ -100,7 +111,9 @@ function buscar(cat: Prod[], texto: string) {
     }
     // desempate: entre os que batem igual, o nome com menos palavras sobrando (mais exato) vem antes
     const sobra = Math.max(0, p.nt - usados - 1); // a marca pode sobrar
-    return { p, s: s / q.length - sobra * 0.012 };
+    const nn = norm(p.name);
+    const literal = crus.filter((w) => nn.includes(w)).length * 0.01; // "dourado" falado prefere DOURADO a GOLD
+    return { p, s: s / q.length - sobra * 0.012 + literal };
   }).filter((x) => x.s >= 0.34).sort((a, b) => b.s - a.s);
   return r.slice(0, 4).map((x) => x.p);
 }
