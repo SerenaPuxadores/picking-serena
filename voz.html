@@ -137,6 +137,9 @@ html.retrato #nada p{font-size:clamp(18px,calc(var(--vw)*3.4),40px)}
 .lado .t{display:flex;flex-direction:column;justify-content:center}
 .topo .info{gap:clamp(8px,calc(var(--vh)*1),16px)}
 .tp b{color:var(--gold)}
+.rsv{display:block;color:var(--mut);font-size:clamp(14px,calc(var(--vw)*2.6),32px);margin-top:.3em}
+.rsv:empty{display:none}
+.rsv b{font-family:Montserrat;font-size:1.15em!important;color:var(--ink)}
 .tp s{display:block;color:var(--mut);font-size:clamp(13px,calc(var(--vw)*2),24px)}
 .tp s:empty{display:none}
 .mapa{background:var(--bg2);border-radius:calc(var(--vw)*2.6);padding:calc(var(--vh)*1.2) calc(var(--vw)*2.4);display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(var(--vh)*1);min-height:0}
@@ -183,7 +186,7 @@ html.retrato .mapa .chips span{font-size:clamp(18px,calc(var(--vw)*4.6),58px)}
     <div class="lado">
       <div class="foto" id="foto"></div>
       <div class="tiles">
-        <div class="t" id="tEst"><small>Estoque físico</small><b id="est"></b></div>
+        <div class="t" id="tEst"><small>Estoque físico</small><b id="est"></b><span class="rsv" id="rsv"></span></div>
         <div class="t tp"><small>Preço de venda</small><b id="preco"></b><s id="precoDe"></s></div>
       </div>
     </div>
@@ -405,7 +408,7 @@ async function mostrar(p, lista){
   $("cod").textContent = "Cód. " + p.code;
   $("nome").textContent = nomeBonito(p.name);
   $("loc").innerHTML = local(p.loc).map(([k,v]) => `<span><em>${esc(k)}</em>${esc(v)}</span>`).join("");
-  $("est").textContent = "consultando…"; $("est").className = "carr"; $("tEst").classList.remove("zero");
+  $("est").textContent = "consultando…"; $("est").className = "carr"; $("tEst").classList.remove("zero"); $("rsv").textContent = "";
   precoEm(p);
   if(p.preco == null && !p._pr){ p._pr = 1; voz({ preco:p.code }).then(r => { if(r.preco){ Object.assign(p, r.preco); if(meu === seq) precoEm(p); } }).catch(() => {}); }
   tela("res");
@@ -429,6 +432,8 @@ async function saldo(code, meu){
       if(r.status === "ok"){
         const f = Number(r.fisico) || 0;
         $("est").textContent = f > 0 ? f + " un" : "Sem estoque"; $("est").className = ""; $("tEst").classList.toggle("zero", f <= 0);
+        const rs = Number(r.reservado) || 0;
+        $("rsv").innerHTML = "Reservado: <b>" + rs + " un</b>";
         const pr = r.dados && (r.dados.preco ?? r.dados.preco_venda);
         if(pr != null && +pr > 0){ $("preco").textContent = brl(+pr); $("preco").className = ""; $("precoDe").textContent = ""; }
         return;
