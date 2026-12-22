@@ -385,7 +385,7 @@ async function carregarEstrutura(){ try{ const r = await voz({ estrutura:true })
 // ---------- telas ----------
 let volta = null, seq = 0;
 const GATILHO = { pronto:false };
-function titulo(){ $("titulo").textContent = estadoTela === "ouvindo" ? "Pode falar…" : estadoTela === "buscando" ? "Buscando…" : (GATILHO.pronto ? "Diga “Cadê o puxador?” ou toque" : "Toque e diga o puxador"); }
+function titulo(){ $("titulo").textContent = estadoTela === "ouvindo" ? "Pode falar…" : estadoTela === "buscando" ? "Buscando…" : (GATILHO.pronto ? "Diga “Olá, Serena” ou toque" : "Toque e diga o puxador"); }
 let estadoTela = "idle";
 function estado(e){ estadoTela = e; document.body.classList.toggle("ouvindo", e === "ouvindo"); titulo(); }
 function tela(n){
@@ -456,7 +456,7 @@ async function resolver(body, dito){
   estado("buscando");
   try{
     const r = await voz(body);
-    if(minha !== busca) return; // a pessoa disse "Cadê o puxador?" de novo no meio da busca
+    if(minha !== busca) return; // a pessoa disse "Olá, Serena" de novo no meio da busca
     $("fala").textContent = r.texto ? "“" + r.texto + "”" : "";
     if(r.itens && r.itens.length) mostrar(r.itens[0], r.itens);
     else if(r.texto){ $("nadaFala").textContent = "“" + r.texto + "”"; tela("nada"); }
@@ -472,7 +472,7 @@ window.serenaVoz = (tipo, dado) => {
   if(tipo === "ouviu"){ ouviu(dado); return; }
   if(tipo === "gatilho"){ busca++; tela("idle"); $("fala").textContent = ""; estado("ouvindo"); }
   else if(tipo === "audio"){ resolver({ audio:dado, mime:"audio/wav" }); }
-  else if(estadoTela === "buscando") return; // durante a busca, só um novo "Cadê o puxador?" interrompe
+  else if(estadoTela === "buscando") return; // durante a busca, só um novo "Olá, Serena" interrompe
   else if(tipo === "nada" || tipo === "cancelado"){ estado("idle"); $("fala").textContent = tipo === "nada" ? "Não ouvi nada" : ""; }
   else if(tipo === "modelo" || tipo === "mic"){ statusVoz(); }
   else if(tipo === "erro"){ $("fala").innerHTML = `<span class="erroBox">${esc(dado)}</span>`; estado("idle"); }
@@ -493,7 +493,7 @@ function statusVoz(){
   const m = s.modelo || "";
   const txt = /^baixando|instalando|carregando/.test(m) ? "Preparando voz · " + m
     : !s.mic ? (m === "pronto" || m.startsWith("erro") ? "Microfone desconectado" : "Ligando o microfone…")
-    : m === "pronto" ? "Cadê o puxador?" : m.startsWith("erro") ? "Voz por botão" : "";
+    : m === "pronto" ? "Olá, Serena" : m.startsWith("erro") ? "Voz por botão" : "";
   $("voz").innerHTML = txt ? `<i></i>${esc(txt)}` : "";
   $("voz").classList.toggle("on", !!GATILHO.pronto);
   titulo();
@@ -516,6 +516,22 @@ if(!K){
   $("fala").textContent = "Abra /voz#k= com a chave do painel do showroom";
 } else if(APP){
   $("tipo").style.display = "none";
+  // Gatilho (app 3.1+): ajustado daqui, sem reinstalar o app. A box só conhece estas palavras:
+  // as frases do gatilho e os "distratores" (conversa comum cai neles em vez de virar gatilho).
+  const GATILHO_CFG = {
+    frases: ["olá serena", "oi serena", "olha serena"],
+    conf: 0.5,       // confiança mínima no fim da frase (0 a 1); menor = mais fácil disparar
+    parcial: 2,      // dispara no meio da fala após N leituras seguidas; 0 = só quando a pessoa para de falar
+    silencio: 600,   // ms de silêncio que fecham a frase
+    distratores: ("oi olá bom dia boa tarde tudo bem obrigado obrigada por favor sim não agora depois hoje amanhã "
+      + "senhora senhor semana será pequena morena cena hora aqui ali esse essa este esta isso aquele aquela "
+      + "puxador puxadores dourado preto cromado branco bronze grafite níquel escovado fosco modelo código preço estoque "
+      + "quanto custa tem temos quero preciso pode ver olhar mostrar pegar levar comprar vender pedido cliente caixa "
+      + "um dois três quatro cinco seis sete oito nove dez vinte trinta cem cento "
+      + "de do da em no na com para por que como onde quando qual quem e o a os as é está são foi vai vamos "
+      + "eu você ele ela nós gente loja porta gaveta armário cozinha móvel medida tamanho cor milímetros").split(" ")
+  };
+  try{ if(APP.gatilhoCfg) APP.gatilhoCfg(JSON.stringify(GATILHO_CFG)); }catch(e){}
   try{ APP.ativar(true); }catch(e){}
   statusVoz(); setInterval(statusVoz, 3000);
 }
