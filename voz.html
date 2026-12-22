@@ -132,11 +132,11 @@ html.retrato #nada p{font-size:clamp(18px,calc(var(--vw)*3.4),40px)}
   <div class="foto" id="foto"></div>
   <div class="info">
     <div><div class="cod" id="cod"></div><h2 id="nome"></h2></div>
+    <div class="end"><small>Localização no estoque</small><div class="chips" id="loc"></div></div>
     <div class="tiles">
       <div class="t" id="tEst"><small>Estoque físico</small><b id="est"></b></div>
       <div class="t"><small>Preço de venda</small><b id="preco"></b></div>
     </div>
-    <div class="end"><small>Localização no estoque</small><div class="chips" id="loc"></div></div>
     <div id="alt"><h2>Não é esse?</h2><div id="alts"></div></div>
   </div>
 </section>
@@ -218,10 +218,10 @@ function desenho(nome){
 
 // ---------- localização ----------
 function local(l){
-  const m = String(l || "").match(/^R(\d+)-L([AB])-([A-Z]+)-(\d+)\.?([A-Z0-9]*)$/i);
-  if(!m) return l ? [["Endereço", l]] : [["Endereço", "sem endereço"]];
-  const tipo = { GAV:"Gaveta", BIN:"Bin", PRA:"Prateleira", COL:"Colmeia" }[m[3].toUpperCase()] || m[3];
-  return [["Rua", m[1]], ["Lado", m[2]], [tipo, m[4]], ["Posição", m[5]]].filter(x => x[1]);
+  // como no Picking: R4-LA-BIN-3.P -> Rua R4 · Lado LA · BIN · Nível 3 · Coluna P
+  const m = String(l || "").trim().toUpperCase().match(/^(R\d+)-(L[AB])-([A-Z]+)-(\d+)\.?([A-Z0-9]*)$/);
+  if(!m) return l ? [["Endereço", String(l).toUpperCase()]] : [["Endereço", "sem endereço"]];
+  return [["Rua", m[1]], ["Lado", m[2]], ["Tipo", m[3]], ["Nível", m[4]], ["Coluna", m[5]]].filter(x => x[1]);
 }
 
 // ---------- telas ----------
