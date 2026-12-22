@@ -3,14 +3,21 @@
 //  POST {key, texto}         -> só a busca (digitação / teste no PC)
 //  Resposta: {texto, itens:[{code,name,loc,ean}]}  (até 4, o primeiro é o mais provável)
 //  A chave é a mesma do link do painel do showroom (app_secrets.showroom_key).
-//  Segredo necessário: OPENAI_API_KEY (Edge Functions > Secrets). Publicar com verify_jwt = false.
+//  Chave da OpenAI: app_secrets.openai_api_key (a mesma do WhatsApp de Compras). Publicar com verify_jwt = false.
 import { createClient } from "npm:@supabase/supabase-js@2.117.3";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 let KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 if (!KEY) { try { KEY = Object.values(JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"))[0] as string; } catch { /* */ } }
 const sb = createClient(URL_, KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-const OPENAI = Deno.env.get("OPENAI_API_KEY") || "";
+// chave da OpenAI: a mesma do WhatsApp de Compras (app_secrets.openai_api_key); o segredo OPENAI_API_KEY, se existir, tem prioridade
+let OPENAI = Deno.env.get("OPENAI_API_KEY") || "";
+async function chaveOpenai() {
+  if (OPENAI) return OPENAI;
+  const { data } = await sb.from("app_secrets").select("value").eq("name", "openai_api_key").maybeSingle();
+  OPENAI = String(data?.value || "");
+  return OPENAI;
+}
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -91,7 +98,8 @@ function buscar(cat: Prod[], texto: string) {
 }
 
 async function transcrever(b64: string, mime: string) {
-  if (!OPENAI) throw new Error("Falta a chave OPENAI_API_KEY nos segredos das Edge Functions.");
+  const chave = await chaveOpenai();
+  if (!chave) throw new Error("Falta a chave da OpenAI no Picking.");
   const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
   if (bytes.length > 3_000_000) throw new Error("Áudio grande demais.");
   const ext = /webm/.test(mime) ? "webm" : /ogg/.test(mime) ? "ogg" : /mp4|m4a/.test(mime) ? "m4a" : "wav";
@@ -100,7 +108,7 @@ async function transcrever(b64: string, mime: string) {
   fd.append("model", "gpt-4o-mini-transcribe");
   fd.append("language", "pt");
   fd.append("prompt", DICA);
-  const r = await fetch("https://api.openai.com/v1/audio/transcriptions", { method: "POST", headers: { Authorization: "Bearer " + OPENAI }, body: fd });
+  const r = await fetch("https://api.openai.com/v1/audio/transcriptions", { method: "POST", headers: { Authorization: "Bearer " + chave }, body: fd });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error("Transcrição falhou: " + (j?.error?.message || r.status));
   return String(j.text || "").trim();
