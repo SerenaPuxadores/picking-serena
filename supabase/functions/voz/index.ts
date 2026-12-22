@@ -1,0 +1,125 @@
+// Picking Serena · Busca de puxador por voz (painel da TV Box do showroom)
+//  POST {key, audio, mime?}  -> transcreve a fala (OpenAI) e busca nos produtos do Picking
+//  POST {key, texto}         -> só a busca (digitação / teste no PC)
+//  Resposta: {texto, itens:[{code,name,loc,ean}]}  (até 4, o primeiro é o mais provável)
+//  A chave é a mesma do link do painel do showroom (app_secrets.showroom_key).
+//  Segredo necessário: OPENAI_API_KEY (Edge Functions > Secrets). Publicar com verify_jwt = false.
+import { createClient } from "npm:@supabase/supabase-js@2.117.3";
+
+const URL_ = Deno.env.get("SUPABASE_URL")!;
+let KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+if (!KEY) { try { KEY = Object.values(JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"))[0] as string; } catch { /* */ } }
+const sb = createClient(URL_, KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+const OPENAI = Deno.env.get("OPENAI_API_KEY") || "";
+
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
+const igual = (a: string, b: string) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
+
+// ---------- catálogo (cache de 10 min na memória da função) ----------
+type Prod = { code: string; name: string; loc: string; ean: string; forn: string[]; t: string[] };
+let CAT: Prod[] = [], CAT_EM = 0, DICA = "";
+async function catalogo(): Promise<Prod[]> {
+  if (CAT.length && Date.now() - CAT_EM < 600_000) return CAT;
+  const out: Prod[] = [];
+  for (let de = 0; ; de += 1000) {
+    const { data, error } = await sb.from("products").select("id,data").range(de, de + 999);
+    if (error) throw error;
+    for (const r of data || []) {
+      const d = (r.data || {}) as Record<string, unknown>;
+      const name = String(d.name || ""); if (!name) continue;
+      const forn = Array.isArray(d.forn) ? (d.forn as string[]).map((x) => String(x).split("|").pop() || "") : [];
+      out.push({ code: String(d.code || r.id), name, loc: String(d.loc || ""), ean: String(d.ean || ""), forn, t: toks(name + " " + forn.join(" ")) });
+    }
+    if (!data || data.length < 1000) break;
+  }
+  CAT = out; CAT_EM = Date.now();
+  // dica de vocabulário para a transcrição: marcas e nomes de modelos mais comuns
+  const cont = new Map<string, number>();
+  for (const p of out) {
+    const m = p.name.replace(/^[A-Z ]+?-\s*/, "").replace(/PUX\.?\s*/g, "").split(/[\s\-]+/);
+    for (const w of m) if (/^[A-ZÀ-Ú]{4,}$/.test(w) && !/DOURADO|ESCOVADO|CROMADO|PRETO|BRANCO|FOSCO|BRONZE|NIQUEL|GRAFITE|MATTE|COBRE|MARROM|COURO|PONTO|CONCHA|EMBUTIR|BASE|LISO|TOTAL/.test(w)) cont.set(w, (cont.get(w) || 0) + 1);
+  }
+  const top = [...cont.entries()].sort((a, b) => b[1] - a[1]).slice(0, 120).map(([w]) => w[0] + w.slice(1).toLowerCase());
+  DICA = "Busca de puxadores de móveis. Marcas: Zen, Torralba, Italyline, Jador. Modelos: " + top.join(", ") +
+    ". Acabamentos: dourado, escovado, cromado, preto fosco, níquel, bronze, rosé, grafite. Medidas em milímetros (96 mm, 128 mm, 160 mm). Códigos de 5 dígitos.";
+  return out;
+}
+
+// ---------- texto → tokens ----------
+const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ");
+const UN: Record<string, number> = { zero: 0, um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, treze: 13, quatorze: 14, catorze: 14, quinze: 15, dezesseis: 16, dezessete: 17, dezoito: 18, dezenove: 19, vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, sessenta: 60, setenta: 70, oitenta: 80, noventa: 90, cem: 100, cento: 100, duzentos: 200, trezentos: 300, quatrocentos: 400, quinhentos: 500, seiscentos: 600, setecentos: 700, oitocentos: 800, novecentos: 900, mil: 1000 };
+const DIG = ["zero", "um", "dois", "tres", "quatro", "cinco", "seis", "sete", "oito", "nove"];
+function numeros(t: string) {
+  t = t.replace(/\b(?:(?:zero|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove)\s+){2,}(?:zero|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove)\b/g,
+    (m) => m.split(/\s+/).map((x) => DIG.indexOf(x === "uma" ? "um" : x === "duas" ? "dois" : x)).join(""));
+  const out: string[] = []; let acc: number | null = null;
+  const flush = () => { if (acc !== null) { out.push(String(acc)); acc = null; } };
+  for (const x of t.split(/\s+/)) {
+    if (x in UN) { const v = UN[x]; acc = v === 1000 ? (acc || 1) * 1000 : (acc || 0) + v; }
+    else if (x === "e" && acc !== null) { /* "cento e vinte" */ }
+    else { flush(); out.push(x); }
+  }
+  flush();
+  return out.join(" ").replace(/(\d)\s+(?=\d)/g, "$1");
+}
+const SIN: Record<string, string> = { ouro: "dourado", dourada: "dourado", gold: "dourado", niquelado: "niquel", niq: "niquel", escovada: "escovado", esc: "escovado", cromada: "cromado", cromo: "cromado", preta: "preto", branca: "branco", milimetros: "mm", milimetro: "mm", italyline: "italy", line: "italy", matte: "fosco", fosca: "fosco", rose: "rose" };
+const PARA = new Set(["pux", "puxador", "puxadores", "de", "do", "da", "o", "a", "e", "com", "s", "us", "modelo", "tamanho", "codigo", "quero", "preciso", "tem", "ver", "me", "mostra", "um", "uma", "ola", "oi", "serena", "por", "favor", "o", "esse", "este", "qual"]);
+function toks(s: string) { return norm(s).replace(/(\d+)\s*mm/g, "$1").split(/\s+/).filter(Boolean).map((t) => SIN[t] || t).filter((t) => !PARA.has(t)); }
+function lev(a: string, b: string) { const m = a.length, n = b.length; if (!m || !n) return Math.max(m, n); let p = Array.from({ length: n + 1 }, (_, i) => i); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; }
+
+function buscar(cat: Prod[], texto: string) {
+  const q = toks(numeros(norm(texto)));
+  if (!q.length) return [];
+  const qd = q.filter((t) => /^\d{4,}$/.test(t));
+  const exato = cat.find((p) => qd.includes(p.code) || (p.ean && qd.includes(p.ean)));
+  if (exato) return [exato, ...cat.filter((p) => p !== exato && p.name.split(" - ")[1] === exato.name.split(" - ")[1]).slice(0, 3)];
+  const r = cat.map((p) => {
+    let s = 0;
+    for (const t of q) {
+      let best = 0;
+      for (const u of p.t) {
+        if (t === u) { best = /^\d+$/.test(t) ? 1.4 : 1.2; break; }
+        if (!/^\d/.test(t) && t.length > 3 && u.length > 3) { const r2 = 1 - lev(t, u) / Math.max(t.length, u.length); if (r2 >= 0.72) best = Math.max(best, r2); }
+        else if (t.length >= 3 && u.startsWith(t)) best = Math.max(best, 0.6);
+      }
+      s += best;
+    }
+    return { p, s: s / q.length };
+  }).filter((x) => x.s >= 0.34).sort((a, b) => b.s - a.s);
+  return r.slice(0, 4).map((x) => x.p);
+}
+
+async function transcrever(b64: string, mime: string) {
+  if (!OPENAI) throw new Error("Falta a chave OPENAI_API_KEY nos segredos das Edge Functions.");
+  const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  if (bytes.length > 3_000_000) throw new Error("Áudio grande demais.");
+  const ext = /webm/.test(mime) ? "webm" : /ogg/.test(mime) ? "ogg" : /mp4|m4a/.test(mime) ? "m4a" : "wav";
+  const fd = new FormData();
+  fd.append("file", new Blob([bytes], { type: mime || "audio/wav" }), "fala." + ext);
+  fd.append("model", "gpt-4o-mini-transcribe");
+  fd.append("language", "pt");
+  fd.append("prompt", DICA);
+  const r = await fetch("https://api.openai.com/v1/audio/transcriptions", { method: "POST", headers: { Authorization: "Bearer " + OPENAI }, body: fd });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error("Transcrição falhou: " + (j?.error?.message || r.status));
+  return String(j.text || "").trim();
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  try {
+    const b = await req.json().catch(() => ({}));
+    const { data: s } = await sb.from("app_secrets").select("value").eq("name", "showroom_key").maybeSingle();
+    const k = String(b?.key || "");
+    if (!s?.value || !k || !igual(k, String(s.value))) return json({ error: "Link do painel inválido." }, 401);
+    const cat = await catalogo();
+    let texto = String(b?.texto || "").trim();
+    if (!texto && b?.audio) texto = await transcrever(String(b.audio), String(b.mime || "audio/wav"));
+    if (!texto) return json({ texto: "", itens: [] });
+    const itens = buscar(cat, texto).map(({ code, name, loc, ean }) => ({ code, name, loc, ean }));
+    return json({ texto, itens });
+  } catch (e) {
+    return json({ error: e instanceof Error ? e.message : String(e) }, 500);
+  }
+});

@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Busca por voz · Serena</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b2e3a;--bg2:#0f3a48;--ink:#f3f6f7;--mut:#9fbac3;--gold:#c9a24a;--card:#f5f2ec;--cardink:#102830;--line:rgba(255,255,255,.12)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+h1,h2,.big{font-family:Montserrat,Inter,sans-serif}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{height:100%;display:grid;grid-template-rows:auto 1fr auto}
+header{display:flex;font-size:clamp(16px,1.6vw,22px);align-items:center;justify-content:space-between;gap:16px;padding:18px max(4vw,16px)}
+.logo{font-family:Montserrat;font-weight:700;font-size:clamp(22px,2.6vw,44px);letter-spacing:.5px;display:flex;align-items:center;gap:10px}
+.logo i{width:4px;height:28px;background:var(--gold);border-radius:2px}
+#mini{width:52px;height:52px;border-radius:50%;border:2px solid var(--gold);background:transparent;display:none;place-items:center;cursor:pointer}
+#mini svg{width:24px;height:24px}
+main{position:relative;padding:0 max(4vw,16px)}
+footer{padding:10px max(4vw,16px) 16px;color:var(--mut);font-size:clamp(13px,1.6vw,22px);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+</style>
+<div id="app">
+<header><div class="logo"><i></i>Serena Puxadores</div><button id="mini" aria-label="Nova busca"><svg viewBox="0 0 24 24" fill="none" stroke="#c9a24a" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></header>
+<main>
+
+<style>
+#idle{position:absolute;inset:0 max(4vw,16px);display:grid;place-items:center;text-align:center}
+.mic{position:relative;margin:0 auto;width:min(34vh,260px);aspect-ratio:1;border-radius:50%;border:0;cursor:pointer;background:radial-gradient(circle at 35% 30%,#e3c372,#b08a33 60%,#8a6a22);box-shadow:0 20px 60px rgba(0,0,0,.45),inset 0 -8px 20px rgba(0,0,0,.25);display:grid;place-items:center}
+.mic svg{width:38%;height:38%}
+.mic::before,.mic::after{content:"";position:absolute;inset:-18px;border-radius:50%;border:2px solid rgba(201,162,74,.45);animation:ring 2.4s ease-out infinite}
+.mic::after{animation-delay:1.2s}
+@keyframes ring{from{transform:scale(.9);opacity:1}to{transform:scale(1.35);opacity:0}}
+body.ouvindo .mic{background:radial-gradient(circle at 35% 30%,#f0d58c,#c9a24a 60%,#9a7628)}
+body.ouvindo .mic::before,body.ouvindo .mic::after{animation-duration:1s;border-color:#f0d58c}
+#idle h1{font-size:clamp(30px,4.6vw,52px);line-height:1.05;margin:44px 0 10px;font-weight:800}
+#fala{min-height:1.5em;font-size:clamp(20px,2.6vw,30px);color:var(--gold);font-weight:600;max-width:900px}
+#tipo{margin-top:22px;display:flex;gap:8px;justify-content:center}
+#tipo input{width:min(420px,70vw);height:48px;border-radius:24px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);padding:0 20px;font-size:16px}
+#tipo button{height:48px;padding:0 20px;border-radius:24px;border:0;background:var(--bg2);cursor:pointer;font-weight:600}
+</style>
+<section id="idle">
+  <div>
+    <button class="mic" id="mic" aria-label="Falar"><svg viewBox="0 0 24 24" fill="none" stroke="#0b2e3a" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <h1 id="titulo">Toque e diga o puxador</h1>
+    <div id="fala" aria-live="polite"></div>
+    <form id="tipo"><input id="q" placeholder="Nome ou código" autocomplete="off"><button>Buscar</button></form>
+  </div>
+</section>
+
+<style>
+#res{position:absolute;inset:0 max(4vw,16px);display:none;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:stretch;padding-bottom:8px}
+.foto{background:var(--card);border-radius:22px;display:grid;place-items:center;overflow:hidden;position:relative}
+.foto svg{width:92%;height:auto;max-height:86%}
+.foto img{max-width:88%;max-height:88%;object-fit:contain}
+.t b.carr{opacity:.45;font-size:clamp(20px,2.4vw,32px)}
+#voz{display:flex;align-items:center;gap:8px}#voz i{width:10px;height:10px;border-radius:50%;background:#6b8a94}#voz.on i{background:#4cc38a}
+.erroBox{color:#ff8a7a}
+.info{display:flex;flex-direction:column;gap:clamp(10px,1.6vh,18px);overflow:hidden}
+.cod{color:var(--gold);font-family:Montserrat;font-weight:700;font-size:clamp(18px,2vw,24px)}
+#nome{font-size:clamp(26px,3.4vw,44px);line-height:1.08;margin:0;font-weight:800}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.t{background:var(--bg2);border-radius:18px;padding:14px 18px}
+.t small{display:block;color:var(--mut);font-size:14px}
+.t b{font-family:Montserrat;font-size:clamp(28px,3.6vw,48px);line-height:1.1}
+.t.zero b{color:#ff8a7a}
+.end{background:var(--gold);color:#0b2e3a;border-radius:18px;padding:14px 18px}
+.end small{display:block;font-size:14px;font-weight:600;opacity:.8}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.chips span{background:#0b2e3a;color:#f3f6f7;border-radius:10px;padding:6px 12px;font-family:Montserrat;font-weight:700;font-size:clamp(18px,2.2vw,28px)}
+.chips em{font-style:normal;display:block;font-size:12px;font-weight:600;color:var(--gold);font-family:Inter}
+#alt h2{font-size:15px;color:var(--mut);margin:4px 0 8px;font-family:Inter;font-weight:600}
+#alts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#alts button{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;padding:10px 12px;text-align:left;cursor:pointer;min-height:44px}
+#alts b{color:var(--gold);font-size:13px;display:block}
+#alts span{font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (orientation:portrait){
+#res{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:2.2vh}
+.foto{min-height:0;border-radius:3vw}
+.info{gap:1.6vh}
+.cod{font-size:clamp(18px,3.8vw,44px)}
+#nome{font-size:clamp(26px,5.6vw,68px)}
+.t,.end{padding:1.6vh 3vw;border-radius:2.6vw}
+.t small,.end small{font-size:clamp(14px,2.5vw,28px)}
+.t b{font-size:clamp(30px,7vw,88px)}
+.chips{gap:1.6vw}
+.chips span{font-size:clamp(20px,5vw,60px);padding:.6vh 2.4vw;border-radius:1.6vw}
+.chips em{font-size:clamp(12px,2vw,22px)}
+#alt h2{font-size:clamp(14px,2.4vw,26px)}
+#alts{grid-template-columns:1fr;gap:1vh}
+#alts button{display:flex;gap:2vw;align-items:baseline;padding:1vh 2.4vw;border-radius:2vw}
+#alts b,#alts span{font-size:clamp(14px,2.6vw,30px)}
+.mic{width:min(56vw,560px)}
+#idle h1{font-size:clamp(30px,7.4vw,90px);margin-top:6vh}
+#fala{font-size:clamp(20px,4.6vw,54px)}
+#tipo input{height:clamp(48px,6vw,72px);font-size:clamp(16px,2.6vw,30px);width:min(70vw,700px)}
+#tipo button{height:clamp(48px,6vw,72px);font-size:clamp(16px,2.6vw,30px)}
+header{padding-block:2vh}.logo{font-size:clamp(22px,3.6vw,48px)}.logo i{height:1.2em}#mini{width:clamp(52px,7vw,90px);height:clamp(52px,7vw,90px)}footer{font-size:clamp(13px,2vw,26px)}
+#nada h1{font-size:clamp(28px,6.4vw,76px)}#nada p{font-size:clamp(18px,3.4vw,40px)}
+}
+</style>
+<section id="res" aria-live="polite">
+  <div class="foto" id="foto"></div>
+  <div class="info">
+    <div><div class="cod" id="cod"></div><h2 id="nome"></h2></div>
+    <div class="tiles">
+      <div class="t" id="tEst"><small>Estoque físico</small><b id="est"></b></div>
+      <div class="t"><small>Preço de venda</small><b id="preco"></b></div>
+    </div>
+    <div class="end"><small>Localização no estoque</small><div class="chips" id="loc"></div></div>
+    <div id="alt"><h2>Não é esse?</h2><div id="alts"></div></div>
+  </div>
+</section>
+
+<style>
+#nada{position:absolute;inset:0 max(4vw,16px);display:none;place-items:center;text-align:center}
+#nada h1{font-size:clamp(28px,4vw,46px);margin:0 0 8px}
+#nada p{color:var(--mut);font-size:20px;margin:0}
+</style>
+<section id="nada"><div><h1>Não encontrei esse puxador</h1><p id="nadaFala"></p></div></section>
+</main>
+<footer><span id="voz"></span><span id="hora"></span></footer>
+</div>
+
+<script src="/js/config.js"></script>
+<script>
+{
+const C = window.PS_CONFIG || {};
+const K = (location.hash.match(/k=([A-Za-z0-9_-]{16,})/) || [])[1] || "";
+const APP = window.SerenaApp || null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+// ---------- servidor ----------
+const H = { apikey: C.SUPABASE_ANON_KEY, Authorization: "Bearer " + C.SUPABASE_ANON_KEY, "Content-Type": "application/json" };
+async function rpc(nome, args){
+  const r = await fetch(C.SUPABASE_URL + "/rest/v1/rpc/" + nome, { method:"POST", headers:H, body:JSON.stringify(args) });
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok) throw new Error(j.message || j.error || ("erro " + r.status));
+  return j;
+}
+async function voz(body){
+  const r = await fetch(C.SUPABASE_URL + "/functions/v1/voz", { method:"POST", headers:H, body:JSON.stringify({ key:K, ...body }) });
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok || j.error) throw new Error(j.error || ("erro " + r.status));
+  return j;
+}
+async function foto(code){
+  if(!C.PAINEL_SUPABASE_URL) return null;
+  try{
+    const r = await fetch(C.PAINEL_SUPABASE_URL + "/rest/v1/rpc/pe_imagens_produtos", { method:"POST",
+      headers:{ apikey:C.PAINEL_ANON_KEY, Authorization:"Bearer " + C.PAINEL_ANON_KEY, "Content-Type":"application/json" },
+      body:JSON.stringify({ p_codigos:[String(code)] }) });
+    const j = await r.json();
+    const u = Array.isArray(j) && j[0] && j[0].url;
+    return /^https:\/\//.test(u || "") ? u : null;
+  }catch(e){ return null; }
+}
+
+// ---------- desenho de reserva (quando não há foto) ----------
+function cor(n){
+  n = norm(n);
+  if(/dourad|gold|ouro/.test(n)) return ["#f0d58c","#b8902f","#7a5c1c"];
+  if(/rose/.test(n)) return ["#f1c7b6","#c98f7a","#8e5a48"];
+  if(/bronze|vecchio|cobre|antique/.test(n)) return ["#c9956a","#8c5a33","#5a3519"];
+  if(/grafite/.test(n)) return ["#7d8288","#4a4d52","#2a2c30"];
+  if(/preto/.test(n)) return ["#5a5d61","#222326","#0b0b0c"];
+  if(/branco/.test(n)) return ["#ffffff","#e6e6e3","#b9b9b5"];
+  if(/cromad/.test(n)) return ["#ffffff","#c6ccd2","#7d858d"];
+  return ["#eef0f2","#a9afb5","#6b7178"];
+}
+function desenho(nome){
+  const N = norm(nome), [a,b,c] = cor(nome), mm = +((N.match(/(\d{2,3})\s*mm/) || [])[1] || 0);
+  const g = `<defs><linearGradient id="m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient><radialGradient id="r" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${a}"/><stop offset=".6" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient></defs>`;
+  const sombra = (cx,cy,rx) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="14" fill="#000" opacity=".13"/>`;
+  let s;
+  if(/concha|shell|cup/.test(N)) s = sombra(300,300,170) + `<path d="M140 210 Q140 120 300 118 Q460 120 460 210 Q460 268 300 270 Q140 268 140 210Z" fill="url(#m)"/><path d="M180 205 Q182 150 300 148 Q418 150 420 205 Q420 240 300 242 Q180 240 180 205Z" fill="${c}" opacity=".55"/>`;
+  else if(/ponto|disk|botao|knob|orion|bloc|beetle|seixo/.test(N) && !mm) s = sombra(300,300,110) + `<rect x="282" y="210" width="36" height="70" rx="8" fill="${c}"/><circle cx="300" cy="185" r="98" fill="url(#r)"/><circle cx="270" cy="150" r="26" fill="#fff" opacity=".35"/>`;
+  else if(/embutir/.test(N)) s = `<rect x="130" y="110" width="340" height="170" rx="18" fill="url(#m)"/><rect x="165" y="140" width="270" height="110" rx="10" fill="${c}" opacity=".7"/>`;
+  else if(/couro|fune/.test(N)) s = sombra(300,300,190) + `<path d="M110 150 Q300 300 490 150" stroke="#6b3e22" stroke-width="46" fill="none" stroke-linecap="round"/><path d="M110 150 Q300 300 490 150" stroke="#8a5530" stroke-width="30" fill="none" stroke-linecap="round"/><rect x="86" y="118" width="48" height="64" rx="10" fill="url(#m)"/><rect x="466" y="118" width="48" height="64" rx="10" fill="url(#m)"/>`;
+  else {
+    const L = Math.max(160, Math.min(480, (mm || 128) * 1.25)), x0 = 300 - L/2, x1 = 300 + L/2;
+    s = sombra(300,300,L/2+30) + `<rect x="${x0-10}" y="200" width="34" height="78" rx="9" fill="${c}"/><rect x="${x1-24}" y="200" width="34" height="78" rx="9" fill="${c}"/><rect x="${x0-30}" y="150" width="${L+60}" height="56" rx="28" fill="url(#m)"/><rect x="${x0-14}" y="158" width="${L+28}" height="10" rx="5" fill="#fff" opacity=".35"/>` +
+      (mm ? `<path d="M${x0+7} 330 V350 M${x1-7} 330 V350 M${x0+7} 340 H${x1-7}" stroke="#102830" stroke-width="2.5"/><text x="300" y="380" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="700" font-size="26" fill="#102830">${mm} mm</text>` : "");
+  }
+  return `<svg viewBox="0 0 600 400" role="img" aria-label="Ilustração do puxador">${g}${s}</svg>`;
+}
+
+// ---------- localização ----------
+function local(l){
+  const m = String(l || "").match(/^R(\d+)-L([AB])-([A-Z]+)-(\d+)\.?([A-Z0-9]*)$/i);
+  if(!m) return l ? [["Endereço", l]] : [["Endereço", "sem endereço"]];
+  const tipo = { GAV:"Gaveta", BIN:"Bin", PRA:"Prateleira", COL:"Colmeia" }[m[3].toUpperCase()] || m[3];
+  return [["Rua", m[1]], ["Lado", m[2]], [tipo, m[4]], ["Posição", m[5]]].filter(x => x[1]);
+}
+
+// ---------- telas ----------
+let volta = null, seq = 0;
+const GATILHO = { pronto:false };
+function titulo(){ $("titulo").textContent = estadoTela === "ouvindo" ? "Pode falar…" : estadoTela === "buscando" ? "Buscando…" : (GATILHO.pronto ? "Diga “Olá, Serena” ou toque" : "Toque e diga o puxador"); }
+let estadoTela = "idle";
+function estado(e){ estadoTela = e; document.body.classList.toggle("ouvindo", e === "ouvindo"); titulo(); }
+function tela(n){
+  for(const id of ["idle","res","nada"]) $(id).style.display = id === n ? "grid" : "none";
+  $("mini").style.display = n === "idle" ? "none" : "grid";
+  clearTimeout(volta);
+  if(n !== "idle") volta = setTimeout(() => tela("idle"), 60000);
+  else { estado("idle"); $("fala").textContent = ""; $("mic").focus(); }
+}
+
+function nomeBonito(n){ return String(n).replace(/\s*-\s*/, " · ").replace(/PUX\.\s*/, ""); }
+const brl = v => "R$ " + Number(v).toLocaleString("pt-BR", { minimumFractionDigits:2, maximumFractionDigits:2 });
+
+async function mostrar(p, lista){
+  const meu = ++seq;
+  $("foto").innerHTML = desenho(p.name);
+  $("cod").textContent = "Cód. " + p.code;
+  $("nome").textContent = nomeBonito(p.name);
+  $("loc").innerHTML = local(p.loc).map(([k,v]) => `<span><em>${esc(k)}</em>${esc(v)}</span>`).join("");
+  $("est").textContent = "consultando…"; $("est").className = "carr"; $("tEst").classList.remove("zero");
+  $("preco").textContent = "—"; $("preco").className = "carr";
+  const out = lista.filter(x => x.code !== p.code).slice(0, 3);
+  $("alt").style.display = out.length ? "" : "none";
+  $("alts").innerHTML = out.map((x,i) => `<button data-i="${i}"><b>${esc(x.code)}</b><span>${esc(nomeBonito(x.name))}</span></button>`).join("");
+  $("alts").querySelectorAll("button").forEach((bt,i) => bt.onclick = () => mostrar(out[i], lista));
+  tela("res");
+  foto(p.code).then(u => { if(u && meu === seq){ const im = new Image(); im.alt = p.name; im.onload = () => { if(meu === seq){ $("foto").innerHTML = ""; $("foto").appendChild(im); } }; im.src = u; } });
+  saldo(p.code, meu);
+}
+
+async function saldo(code, meu){
+  const msg = { EXTENSAO_OFFLINE:"indisponível", ADSOMOS_FECHADO:"indisponível", MUITAS_CONSULTAS:"tente já", LINK_INVALIDO:"link inválido" };
+  try{
+    const id = await rpc("voz_estoque", { p_key:K, p_produto:String(code) });
+    for(let i = 0; i < 20 && meu === seq; i++){
+      await new Promise(z => setTimeout(z, 800));
+      const r = await rpc("voz_estoque_ler", { p_key:K, p_id:id });
+      if(meu !== seq) return;
+      if(r.status === "ok"){
+        const f = Number(r.fisico) || 0;
+        $("est").textContent = f > 0 ? f + " un" : "Sem estoque"; $("est").className = ""; $("tEst").classList.toggle("zero", f <= 0);
+        const pr = r.dados && (r.dados.preco ?? r.dados.preco_venda);
+        if(pr != null && !isNaN(+pr)){ $("preco").textContent = brl(+pr); $("preco").className = ""; }
+        return;
+      }
+      if(r.status === "erro"){ $("est").textContent = "indisponível"; return; }
+    }
+    if(meu === seq) $("est").textContent = "sem resposta";
+  }catch(e){
+    if(meu !== seq) return;
+    const k = Object.keys(msg).find(x => String(e.message).includes(x));
+    $("est").textContent = k ? msg[k] : "indisponível";
+  }
+}
+
+async function resolver(body, dito){
+  estado("buscando");
+  try{
+    const r = await voz(body);
+    $("fala").textContent = r.texto ? "“" + r.texto + "”" : "";
+    if(r.itens && r.itens.length) mostrar(r.itens[0], r.itens);
+    else if(r.texto){ $("nadaFala").textContent = "“" + r.texto + "”"; tela("nada"); }
+    else { $("fala").textContent = "Não entendi, tente de novo"; estado("idle"); }
+  }catch(e){
+    $("fala").innerHTML = `<span class="erroBox">${esc(e.message)}</span>`; estado("idle");
+  }
+}
+
+// ---------- voz: app da TV Box (gatilho + gravação) ----------
+window.serenaVoz = (tipo, dado) => {
+  if(tipo === "gatilho"){ tela("idle"); $("fala").textContent = ""; estado("ouvindo"); }
+  else if(tipo === "audio"){ resolver({ audio:dado, mime:"audio/wav" }); }
+  else if(tipo === "nada" || tipo === "cancelado"){ estado("idle"); $("fala").textContent = tipo === "nada" ? "Não ouvi nada" : ""; }
+  else if(tipo === "modelo" || tipo === "mic"){ statusVoz(); }
+  else if(tipo === "erro"){ $("fala").innerHTML = `<span class="erroBox">${esc(dado)}</span>`; estado("idle"); }
+};
+window.serenaVoltar = () => tela("idle");
+function statusVoz(){
+  if(!APP) return;
+  let s = {}; try{ s = JSON.parse(APP.estado()); }catch(e){}
+  GATILHO.pronto = s.modelo === "pronto" && s.mic;
+  const txt = !s.mic ? "Microfone desconectado" : s.modelo === "pronto" ? "Olá, Serena" : /^baixando|instalando|carregando/.test(s.modelo || "") ? "Preparando voz · " + s.modelo : s.modelo && s.modelo.startsWith("erro") ? "Voz por botão" : "";
+  $("voz").innerHTML = txt ? `<i></i>${esc(txt)}` : "";
+  $("voz").classList.toggle("on", !!GATILHO.pronto);
+  titulo();
+}
+function falar(){
+  if(estadoTela === "buscando") return;
+  if(APP){ if(estadoTela === "ouvindo") APP.cancelar(); else APP.ouvir(); }
+  else $("q").focus();
+}
+
+$("mic").onclick = falar;
+$("mini").onclick = () => tela("idle");
+$("tipo").onsubmit = e => { e.preventDefault(); const v = $("q").value.trim(); if(v){ $("q").value = ""; resolver({ texto:v }); } };
+addEventListener("keydown", e => {
+  if(e.key === "Escape"){ tela("idle"); e.preventDefault(); }
+});
+
+if(!K){
+  $("titulo").textContent = "Link do painel incompleto";
+  $("fala").textContent = "Abra /voz#k= com a chave do painel do showroom";
+} else if(APP){
+  $("tipo").style.display = "none";
+  try{ APP.ativar(true); }catch(e){}
+  statusVoz(); setInterval(statusVoz, 3000);
+}
+const relogio = () => $("hora").textContent = new Date().toLocaleString("pt-BR", { weekday:"long", hour:"2-digit", minute:"2-digit" });
+relogio(); setInterval(relogio, 30000);
+tela("idle");
+}
+</script>
+</body>
+</html>
