@@ -110,7 +110,7 @@ async function transcrever(b64: string, mime: string) {
   fd.append("prompt", DICA);
   const r = await fetch("https://api.openai.com/v1/audio/transcriptions", { method: "POST", headers: { Authorization: "Bearer " + chave }, body: fd });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error("Transcrição falhou: " + (j?.error?.message || r.status));
+  if (!r.ok) { console.error("openai", r.status, JSON.stringify(j).slice(0, 500), "bytes", bytes.length, mime); throw new Error("Transcrição falhou: " + (j?.error?.message || r.status)); }
   return String(j.text || "").trim();
 }
 
@@ -128,6 +128,7 @@ Deno.serve(async (req) => {
     const itens = buscar(cat, texto).map(({ code, name, loc, ean }) => ({ code, name, loc, ean }));
     return json({ texto, itens });
   } catch (e) {
+    console.error("voz:", e instanceof Error ? e.stack || e.message : String(e));
     return json({ error: e instanceof Error ? e.message : String(e) }, 500);
   }
 });

@@ -45,6 +45,8 @@ footer{padding:10px max(calc(var(--vw)*4),16px) 16px;color:var(--mut);font-size:
 <main>
 
 <style>
+#idle>div{max-width:100%}
+#fala{overflow-wrap:anywhere}
 #idle{position:absolute;inset:0 max(calc(var(--vw)*4),16px);display:grid;place-items:center;text-align:center}
 .mic{position:relative;margin:0 auto;width:min(calc(var(--vh)*34),260px);aspect-ratio:1;border-radius:50%;border:0;cursor:pointer;background:radial-gradient(circle at 35% 30%,#e3c372,#b08a33 60%,#8a6a22);box-shadow:0 20px 60px rgba(0,0,0,.45),inset 0 -8px 20px rgba(0,0,0,.25);display:grid;place-items:center}
 .mic svg{width:38%;height:38%}
@@ -111,7 +113,7 @@ html.retrato #alts{grid-template-columns:1fr;gap:calc(var(--vh)*1)}
 html.retrato #alts button{display:flex;gap:calc(var(--vw)*2);align-items:baseline;padding:calc(var(--vh)*1) calc(var(--vw)*2.4);border-radius:calc(var(--vw)*2)}
 html.retrato #alts b,html.retrato #alts span{font-size:clamp(14px,calc(var(--vw)*2.6),30px)}
 html.retrato .mic{width:min(calc(var(--vw)*56),560px)}
-html.retrato #idle h1{font-size:clamp(30px,calc(var(--vw)*7.4),90px);margin-top:calc(var(--vh)*6)}
+html.retrato #idle h1{font-size:clamp(26px,calc(var(--vw)*6.2),80px);margin-top:calc(var(--vh)*6)}
 html.retrato #fala{font-size:clamp(20px,calc(var(--vw)*4.6),54px)}
 html.retrato #tipo input{height:clamp(48px,calc(var(--vw)*6),72px);font-size:clamp(16px,calc(var(--vw)*2.6),30px);width:min(calc(var(--vw)*70),700px)}
 html.retrato #tipo button{height:clamp(48px,calc(var(--vw)*6),72px);font-size:clamp(16px,calc(var(--vw)*2.6),30px)}
@@ -278,6 +280,13 @@ async function saldo(code, meu){
   }
 }
 
+function amigavel(m){
+  m = String(m || "");
+  if(/credits|quota|billing/i.test(m)) return "A conta da OpenAI está sem créditos";
+  if(/Link do painel/i.test(m)) return "Link do painel inválido";
+  if(/Failed to fetch|NetworkError|network/i.test(m)) return "Sem conexão com o servidor";
+  return m.length > 90 ? m.slice(0, 90) + "…" : m;
+}
 async function resolver(body, dito){
   estado("buscando");
   try{
@@ -287,7 +296,7 @@ async function resolver(body, dito){
     else if(r.texto){ $("nadaFala").textContent = "“" + r.texto + "”"; tela("nada"); }
     else { $("fala").textContent = "Não entendi, tente de novo"; estado("idle"); }
   }catch(e){
-    $("fala").innerHTML = `<span class="erroBox">${esc(e.message)}</span>`; estado("idle");
+    $("fala").innerHTML = `<span class="erroBox">${esc(amigavel(e.message))}</span>`; estado("idle");
   }
 }
 
