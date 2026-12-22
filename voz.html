@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0b2e3a;--bg2:#0f3a48;--ink:#f3f6f7;--mut:#9fbac3;--gold:#c9a24a;--card:#f5f2ec;--cardink:#102830;--line:rgba(255,255,255,.12)}
+:root{--vw:1vw;--vh:1vh;color-scheme:dark;--bg:#0b2e3a;--bg2:#0f3a48;--ink:#f3f6f7;--mut:#9fbac3;--gold:#c9a24a;--card:#f5f2ec;--cardink:#102830;--line:rgba(255,255,255,.12)}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -17,37 +17,46 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 h1,h2,.big{font-family:Montserrat,Inter,sans-serif}
 button{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+
+/* TV em pé com a box mandando imagem deitada: #k=...&girar=90 (ou 270) gira o conteúdo */
+html.g90,html.g270{--vw:1vh;--vh:1vw}
+html.g90 body,html.g270 body{position:fixed;top:0;left:0;width:100vh;height:100vw;transform-origin:0 0}
+html.g90 body{transform:translateX(100vw) rotate(90deg)}
+html.g270 body{transform:translateY(100vh) rotate(-90deg)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>
+{const H=document.documentElement,g=(location.hash.match(/girar=(90|270)/)||[])[1];if(g)H.classList.add("g"+g);const r=()=>H.classList.toggle("retrato",!!g||matchMedia("(orientation:portrait)").matches);r();addEventListener("resize",r)}
+</script>
 </head>
 <body>
 <style>
 #app{height:100%;display:grid;grid-template-rows:auto 1fr auto}
-header{display:flex;font-size:clamp(16px,1.6vw,22px);align-items:center;justify-content:space-between;gap:16px;padding:18px max(4vw,16px)}
-.logo{font-family:Montserrat;font-weight:700;font-size:clamp(22px,2.6vw,44px);letter-spacing:.5px;display:flex;align-items:center;gap:10px}
+header{display:flex;font-size:clamp(16px,calc(var(--vw)*1.6),22px);align-items:center;justify-content:space-between;gap:16px;padding:18px max(calc(var(--vw)*4),16px)}
+.logo{font-family:Montserrat;font-weight:700;font-size:clamp(22px,calc(var(--vw)*2.6),44px);letter-spacing:.5px;display:flex;align-items:center;gap:10px}
 .logo i{width:4px;height:28px;background:var(--gold);border-radius:2px}
 #mini{width:52px;height:52px;border-radius:50%;border:2px solid var(--gold);background:transparent;display:none;place-items:center;cursor:pointer}
 #mini svg{width:24px;height:24px}
-main{position:relative;padding:0 max(4vw,16px)}
-footer{padding:10px max(4vw,16px) 16px;color:var(--mut);font-size:clamp(13px,1.6vw,22px);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+main{position:relative;padding:0 max(calc(var(--vw)*4),16px)}
+footer{padding:10px max(calc(var(--vw)*4),16px) 16px;color:var(--mut);font-size:clamp(13px,calc(var(--vw)*1.6),22px);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 </style>
 <div id="app">
 <header><div class="logo"><i></i>Serena Puxadores</div><button id="mini" aria-label="Nova busca"><svg viewBox="0 0 24 24" fill="none" stroke="#c9a24a" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></header>
 <main>
 
 <style>
-#idle{position:absolute;inset:0 max(4vw,16px);display:grid;place-items:center;text-align:center}
-.mic{position:relative;margin:0 auto;width:min(34vh,260px);aspect-ratio:1;border-radius:50%;border:0;cursor:pointer;background:radial-gradient(circle at 35% 30%,#e3c372,#b08a33 60%,#8a6a22);box-shadow:0 20px 60px rgba(0,0,0,.45),inset 0 -8px 20px rgba(0,0,0,.25);display:grid;place-items:center}
+#idle{position:absolute;inset:0 max(calc(var(--vw)*4),16px);display:grid;place-items:center;text-align:center}
+.mic{position:relative;margin:0 auto;width:min(calc(var(--vh)*34),260px);aspect-ratio:1;border-radius:50%;border:0;cursor:pointer;background:radial-gradient(circle at 35% 30%,#e3c372,#b08a33 60%,#8a6a22);box-shadow:0 20px 60px rgba(0,0,0,.45),inset 0 -8px 20px rgba(0,0,0,.25);display:grid;place-items:center}
 .mic svg{width:38%;height:38%}
 .mic::before,.mic::after{content:"";position:absolute;inset:-18px;border-radius:50%;border:2px solid rgba(201,162,74,.45);animation:ring 2.4s ease-out infinite}
 .mic::after{animation-delay:1.2s}
 @keyframes ring{from{transform:scale(.9);opacity:1}to{transform:scale(1.35);opacity:0}}
 body.ouvindo .mic{background:radial-gradient(circle at 35% 30%,#f0d58c,#c9a24a 60%,#9a7628)}
 body.ouvindo .mic::before,body.ouvindo .mic::after{animation-duration:1s;border-color:#f0d58c}
-#idle h1{font-size:clamp(30px,4.6vw,52px);line-height:1.05;margin:44px 0 10px;font-weight:800}
-#fala{min-height:1.5em;font-size:clamp(20px,2.6vw,30px);color:var(--gold);font-weight:600;max-width:900px}
+#idle h1{font-size:clamp(30px,calc(var(--vw)*4.6),52px);line-height:1.05;margin:44px 0 10px;font-weight:800}
+#fala{min-height:1.5em;font-size:clamp(20px,calc(var(--vw)*2.6),30px);color:var(--gold);font-weight:600;max-width:900px}
 #tipo{margin-top:22px;display:flex;gap:8px;justify-content:center}
-#tipo input{width:min(420px,70vw);height:48px;border-radius:24px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);padding:0 20px;font-size:16px}
+#tipo input{width:min(420px,calc(var(--vw)*70));height:48px;border-radius:24px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);padding:0 20px;font-size:16px}
 #tipo button{height:48px;padding:0 20px;border-radius:24px;border:0;background:var(--bg2);cursor:pointer;font-weight:600}
 </style>
 <section id="idle">
@@ -60,55 +69,59 @@ body.ouvindo .mic::before,body.ouvindo .mic::after{animation-duration:1s;border-
 </section>
 
 <style>
-#res{position:absolute;inset:0 max(4vw,16px);display:none;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:stretch;padding-bottom:8px}
+#res{position:absolute;inset:0 max(calc(var(--vw)*4),16px);display:none;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(16px,calc(var(--vw)*3),40px);align-items:stretch;padding-bottom:8px}
 .foto{background:var(--card);border-radius:22px;display:grid;place-items:center;overflow:hidden;position:relative}
 .foto svg{width:92%;height:auto;max-height:86%}
 .foto img{max-width:88%;max-height:88%;object-fit:contain}
-.t b.carr{opacity:.45;font-size:clamp(20px,2.4vw,32px)}
+.t b.carr{opacity:.45;font-size:clamp(20px,calc(var(--vw)*2.4),32px)}
 #voz{display:flex;align-items:center;gap:8px}#voz i{width:10px;height:10px;border-radius:50%;background:#6b8a94}#voz.on i{background:#4cc38a}
 .erroBox{color:#ff8a7a}
-.info{display:flex;flex-direction:column;gap:clamp(10px,1.6vh,18px);overflow:hidden}
-.cod{color:var(--gold);font-family:Montserrat;font-weight:700;font-size:clamp(18px,2vw,24px)}
-#nome{font-size:clamp(26px,3.4vw,44px);line-height:1.08;margin:0;font-weight:800}
+.info{display:flex;flex-direction:column;gap:clamp(10px,calc(var(--vh)*1.6),18px);overflow:hidden}
+.cod{color:var(--gold);font-family:Montserrat;font-weight:700;font-size:clamp(18px,calc(var(--vw)*2),24px)}
+#nome{font-size:clamp(26px,calc(var(--vw)*3.4),44px);line-height:1.08;margin:0;font-weight:800}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .t{background:var(--bg2);border-radius:18px;padding:14px 18px}
 .t small{display:block;color:var(--mut);font-size:14px}
-.t b{font-family:Montserrat;font-size:clamp(28px,3.6vw,48px);line-height:1.1}
+.t b{font-family:Montserrat;font-size:clamp(28px,calc(var(--vw)*3.6),48px);line-height:1.1}
 .t.zero b{color:#ff8a7a}
 .end{background:var(--gold);color:#0b2e3a;border-radius:18px;padding:14px 18px}
 .end small{display:block;font-size:14px;font-weight:600;opacity:.8}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
-.chips span{background:#0b2e3a;color:#f3f6f7;border-radius:10px;padding:6px 12px;font-family:Montserrat;font-weight:700;font-size:clamp(18px,2.2vw,28px)}
+.chips span{background:#0b2e3a;color:#f3f6f7;border-radius:10px;padding:6px 12px;font-family:Montserrat;font-weight:700;font-size:clamp(18px,calc(var(--vw)*2.2),28px)}
 .chips em{font-style:normal;display:block;font-size:12px;font-weight:600;color:var(--gold);font-family:Inter}
 #alt h2{font-size:15px;color:var(--mut);margin:4px 0 8px;font-family:Inter;font-weight:600}
 #alts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 #alts button{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;padding:10px 12px;text-align:left;cursor:pointer;min-height:44px}
 #alts b{color:var(--gold);font-size:13px;display:block}
 #alts span{font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media (orientation:portrait){
-#res{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:2.2vh}
-.foto{min-height:0;border-radius:3vw}
-.info{gap:1.6vh}
-.cod{font-size:clamp(18px,3.8vw,44px)}
-#nome{font-size:clamp(26px,5.6vw,68px)}
-.t,.end{padding:1.6vh 3vw;border-radius:2.6vw}
-.t small,.end small{font-size:clamp(14px,2.5vw,28px)}
-.t b{font-size:clamp(30px,7vw,88px)}
-.chips{gap:1.6vw}
-.chips span{font-size:clamp(20px,5vw,60px);padding:.6vh 2.4vw;border-radius:1.6vw}
-.chips em{font-size:clamp(12px,2vw,22px)}
-#alt h2{font-size:clamp(14px,2.4vw,26px)}
-#alts{grid-template-columns:1fr;gap:1vh}
-#alts button{display:flex;gap:2vw;align-items:baseline;padding:1vh 2.4vw;border-radius:2vw}
-#alts b,#alts span{font-size:clamp(14px,2.6vw,30px)}
-.mic{width:min(56vw,560px)}
-#idle h1{font-size:clamp(30px,7.4vw,90px);margin-top:6vh}
-#fala{font-size:clamp(20px,4.6vw,54px)}
-#tipo input{height:clamp(48px,6vw,72px);font-size:clamp(16px,2.6vw,30px);width:min(70vw,700px)}
-#tipo button{height:clamp(48px,6vw,72px);font-size:clamp(16px,2.6vw,30px)}
-header{padding-block:2vh}.logo{font-size:clamp(22px,3.6vw,48px)}.logo i{height:1.2em}#mini{width:clamp(52px,7vw,90px);height:clamp(52px,7vw,90px)}footer{font-size:clamp(13px,2vw,26px)}
-#nada h1{font-size:clamp(28px,6.4vw,76px)}#nada p{font-size:clamp(18px,3.4vw,40px)}
-}
+html.retrato #res{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:calc(var(--vh)*2.2)}
+html.retrato .foto{min-height:0;border-radius:calc(var(--vw)*3)}
+html.retrato .info{gap:calc(var(--vh)*1.6)}
+html.retrato .cod{font-size:clamp(18px,calc(var(--vw)*3.8),44px)}
+html.retrato #nome{font-size:clamp(26px,calc(var(--vw)*5.6),68px)}
+html.retrato .t,html.retrato .end{padding:calc(var(--vh)*1.6) calc(var(--vw)*3);border-radius:calc(var(--vw)*2.6)}
+html.retrato .t small,html.retrato .end small{font-size:clamp(14px,calc(var(--vw)*2.5),28px)}
+html.retrato .t b{font-size:clamp(30px,calc(var(--vw)*7),88px)}
+html.retrato .chips{gap:calc(var(--vw)*1.6)}
+html.retrato .chips span{font-size:clamp(20px,calc(var(--vw)*5),60px);padding:.6vh calc(var(--vw)*2.4);border-radius:calc(var(--vw)*1.6)}
+html.retrato .chips em{font-size:clamp(12px,calc(var(--vw)*2),22px)}
+html.retrato .t b.carr{font-size:calc(var(--vw)*3.8)}
+html.retrato #alt h2{font-size:clamp(14px,calc(var(--vw)*2.4),26px)}
+html.retrato #alts{grid-template-columns:1fr;gap:calc(var(--vh)*1)}
+html.retrato #alts button{display:flex;gap:calc(var(--vw)*2);align-items:baseline;padding:calc(var(--vh)*1) calc(var(--vw)*2.4);border-radius:calc(var(--vw)*2)}
+html.retrato #alts b,html.retrato #alts span{font-size:clamp(14px,calc(var(--vw)*2.6),30px)}
+html.retrato .mic{width:min(calc(var(--vw)*56),560px)}
+html.retrato #idle h1{font-size:clamp(30px,calc(var(--vw)*7.4),90px);margin-top:calc(var(--vh)*6)}
+html.retrato #fala{font-size:clamp(20px,calc(var(--vw)*4.6),54px)}
+html.retrato #tipo input{height:clamp(48px,calc(var(--vw)*6),72px);font-size:clamp(16px,calc(var(--vw)*2.6),30px);width:min(calc(var(--vw)*70),700px)}
+html.retrato #tipo button{height:clamp(48px,calc(var(--vw)*6),72px);font-size:clamp(16px,calc(var(--vw)*2.6),30px)}
+html.retrato header{padding-block:calc(var(--vh)*2)}
+html.retrato .logo{font-size:clamp(22px,calc(var(--vw)*3.6),48px)}
+html.retrato .logo i{height:1.2em}
+html.retrato #mini{width:clamp(52px,calc(var(--vw)*7),90px);height:clamp(52px,calc(var(--vw)*7),90px)}
+html.retrato footer{font-size:clamp(13px,calc(var(--vw)*2),26px)}
+html.retrato #nada h1{font-size:clamp(28px,calc(var(--vw)*6.4),76px)}
+html.retrato #nada p{font-size:clamp(18px,calc(var(--vw)*3.4),40px)}
 </style>
 <section id="res" aria-live="polite">
   <div class="foto" id="foto"></div>
@@ -124,8 +137,8 @@ header{padding-block:2vh}.logo{font-size:clamp(22px,3.6vw,48px)}.logo i{height:1
 </section>
 
 <style>
-#nada{position:absolute;inset:0 max(4vw,16px);display:none;place-items:center;text-align:center}
-#nada h1{font-size:clamp(28px,4vw,46px);margin:0 0 8px}
+#nada{position:absolute;inset:0 max(calc(var(--vw)*4),16px);display:none;place-items:center;text-align:center}
+#nada h1{font-size:clamp(28px,calc(var(--vw)*4),46px);margin:0 0 8px}
 #nada p{color:var(--mut);font-size:20px;margin:0}
 </style>
 <section id="nada"><div><h1>Não encontrei esse puxador</h1><p id="nadaFala"></p></div></section>
