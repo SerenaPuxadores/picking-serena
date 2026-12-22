@@ -204,7 +204,7 @@ html.retrato .mapa .chips span{font-size:clamp(18px,calc(var(--vw)*4.6),58px)}
 </style>
 <section id="nada"><div><h1>Não encontrei esse puxador</h1><p id="nadaFala"></p></div></section>
 </main>
-<footer><span id="voz"></span><span id="hora"></span></footer>
+<footer><span id="voz"></span><span id="ouviu" style="opacity:.7"></span><span id="hora"></span></footer>
 </div>
 
 <script src="/js/config.js"></script>
@@ -469,6 +469,7 @@ async function resolver(body, dito){
 
 // ---------- voz: app da TV Box (gatilho + gravação) ----------
 window.serenaVoz = (tipo, dado) => {
+  if(tipo === "ouviu"){ ouviu(dado); return; }
   if(tipo === "gatilho"){ busca++; tela("idle"); $("fala").textContent = ""; estado("ouvindo"); }
   else if(tipo === "audio"){ resolver({ audio:dado, mime:"audio/wav" }); }
   else if(estadoTela === "buscando") return; // durante a busca, só um novo "Olá, Serena" interrompe
@@ -477,6 +478,14 @@ window.serenaVoz = (tipo, dado) => {
   else if(tipo === "erro"){ $("fala").innerHTML = `<span class="erroBox">${esc(dado)}</span>`; estado("idle"); }
 };
 window.serenaVoltar = () => tela("idle");
+// diagnóstico do gatilho: mostra no rodapé, por 5 s, o que a box entendeu (sem enviar nada a lugar nenhum)
+let ouviuT = null;
+function ouviu(t){
+  t = String(t || "").replace(/\[unk\]/g, "").trim();
+  if(!t || /^\(\d+%\)$/.test(t)) return;
+  $("ouviu").textContent = "ouvi: " + t;
+  clearTimeout(ouviuT); ouviuT = setTimeout(() => $("ouviu").textContent = "", 5000);
+}
 function statusVoz(){
   if(!APP) return;
   let s = {}; try{ s = JSON.parse(APP.estado()); }catch(e){}
