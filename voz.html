@@ -50,11 +50,14 @@ footer{padding:10px max(calc(var(--vw)*4),16px) 16px;color:var(--mut);font-size:
 #idle{position:absolute;inset:0 max(calc(var(--vw)*4),16px);display:grid;place-items:center;text-align:center}
 .mic{position:relative;margin:0 auto;width:min(calc(var(--vh)*34),260px);aspect-ratio:1;border-radius:50%;border:0;cursor:pointer;background:radial-gradient(circle at 35% 30%,#e3c372,#b08a33 60%,#8a6a22);box-shadow:0 20px 60px rgba(0,0,0,.45),inset 0 -8px 20px rgba(0,0,0,.25);display:grid;place-items:center}
 .mic svg{width:38%;height:38%}
-.mic::before,.mic::after{content:"";position:absolute;inset:-18px;border-radius:50%;border:2px solid rgba(201,162,74,.45);animation:ring 2.4s ease-out infinite}
-.mic::after{animation-delay:1.2s}
+.mic::before,.mic::after{content:"";position:absolute;inset:-18px;border-radius:50%;border:2px solid rgba(201,162,74,.45);will-change:transform,opacity;opacity:.5}
+.mic::after{opacity:0}
+/* anéis só animam enquanto ouve (a box é fraca: nada se mexe parado) */
+body.ouvindo .mic::before,body.ouvindo .mic::after{animation:ring 1s ease-out infinite}
+body.ouvindo .mic::after{animation-delay:.5s}
 @keyframes ring{from{transform:scale(.9);opacity:1}to{transform:scale(1.35);opacity:0}}
 body.ouvindo .mic{background:radial-gradient(circle at 35% 30%,#f0d58c,#c9a24a 60%,#9a7628)}
-body.ouvindo .mic::before,body.ouvindo .mic::after{animation-duration:1s;border-color:#f0d58c}
+body.ouvindo .mic::before,body.ouvindo .mic::after{border-color:#f0d58c}
 #idle h1{font-size:clamp(30px,calc(var(--vw)*4.6),52px);line-height:1.05;margin:44px 0 10px;font-weight:800}
 #fala{min-height:1.5em;font-size:clamp(20px,calc(var(--vw)*2.6),30px);color:var(--gold);font-weight:600;max-width:900px}
 #tipo{margin-top:22px;display:flex;gap:8px;justify-content:center}
@@ -313,7 +316,10 @@ function statusVoz(){
   if(!APP) return;
   let s = {}; try{ s = JSON.parse(APP.estado()); }catch(e){}
   GATILHO.pronto = s.modelo === "pronto" && s.mic;
-  const txt = !s.mic ? "Microfone desconectado" : s.modelo === "pronto" ? "Olá, Serena" : /^baixando|instalando|carregando/.test(s.modelo || "") ? "Preparando voz · " + s.modelo : s.modelo && s.modelo.startsWith("erro") ? "Voz por botão" : "";
+  const m = s.modelo || "";
+  const txt = /^baixando|instalando|carregando/.test(m) ? "Preparando voz · " + m
+    : !s.mic ? (m === "pronto" || m.startsWith("erro") ? "Microfone desconectado" : "Ligando o microfone…")
+    : m === "pronto" ? "Olá, Serena" : m.startsWith("erro") ? "Voz por botão" : "";
   $("voz").innerHTML = txt ? `<i></i>${esc(txt)}` : "";
   $("voz").classList.toggle("on", !!GATILHO.pronto);
   titulo();
