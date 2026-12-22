@@ -25,7 +25,7 @@ const igual = (a: string, b: string) => { if (a.length !== b.length) return fals
 
 // ---------- catálogo (cache de 10 min na memória da função) ----------
 type Prod = { code: string; name: string; loc: string; ean: string; forn: string[]; t: string[]; f: string[]; nt: number };
-let CAT: Prod[] = [], CAT_EM = 0, DICA = "";
+let CAT: Prod[] = [], CAT_EM = 0, DICA = "", FAMILIAS = "";
 async function catalogo(): Promise<Prod[]> {
   if (CAT.length && Date.now() - CAT_EM < 600_000) return CAT;
   const out: Prod[] = [];
@@ -41,6 +41,20 @@ async function catalogo(): Promise<Prod[]> {
     if (!data || data.length < 1000) break;
   }
   CAT = out; CAT_EM = Date.now();
+  // lista compacta de modelos (marca: modelo [medidas]) para o intérprete entender o que foi falado
+  const fam = new Map<string, Set<string>>();
+  for (const p of out) {
+    const partes = p.name.split(/\s+-\s+/);
+    const marca = (partes[0] || "").trim();
+    let mod = (partes[1] || "").replace(/^PUX\.?\s*/i, "");
+    const med = (p.name.match(/(\d{2,3}(?:\/\d{2,3})?)\s*MM/i) || [])[1] || "";
+    mod = mod.replace(/\b\d{2,3}(\/\d{2,3})?\s*MM\b/ig, "").replace(/^\d{3,5}\s+/, "").replace(/\b[A-Z]{0,3}\d{3,}\b/g, "").replace(/\s+/g, " ").trim();
+    if (!mod) continue;
+    const k = marca + ": " + mod;
+    if (!fam.has(k)) fam.set(k, new Set());
+    if (med) fam.get(k)!.add(med);
+  }
+  FAMILIAS = [...fam.entries()].sort().map(([k, m]) => k + (m.size ? " [" + [...m].join(",") + "]" : "")).join("\n");
   // dica de vocabulário para a transcrição: marcas e nomes de modelos mais comuns
   const cont = new Map<string, number>();
   for (const p of out) {
@@ -48,8 +62,7 @@ async function catalogo(): Promise<Prod[]> {
     for (const w of m) if (/^[A-ZÀ-Ú]{4,}$/.test(w) && !/DOURADO|ESCOVADO|CROMADO|PRETO|BRANCO|FOSCO|BRONZE|NIQUEL|GRAFITE|MATTE|COBRE|MARROM|COURO|PONTO|CONCHA|EMBUTIR|BASE|LISO|TOTAL/.test(w)) cont.set(w, (cont.get(w) || 0) + 1);
   }
   const top = [...cont.entries()].sort((a, b) => b[1] - a[1]).slice(0, 120).map(([w]) => w[0] + w.slice(1).toLowerCase());
-  DICA = "Busca de puxadores de móveis. Marcas: Zen, Torralba, Italyline, Jador. Modelos: " + top.join(", ") +
-    ". Acabamentos: dourado, escovado, cromado, preto fosco, níquel, bronze, rosé, grafite. Medidas em milímetros (96 mm, 128 mm, 160 mm). Códigos de 5 dígitos.";
+  DICA = "Zen, Torralba, Italyline, Jador, " + top.slice(0, 80).join(", ") + ", dourado, gold, escovado, cromado, preto fosco, níquel, bronze, rosé, grafite, 96 mm, 128 mm, 160 mm, 192 mm.";
   return out;
 }
 
@@ -126,13 +139,47 @@ async function transcrever(b64: string, mime: string) {
   const ext = /webm/.test(mime) ? "webm" : /ogg/.test(mime) ? "ogg" : /mp4|m4a/.test(mime) ? "m4a" : "wav";
   const fd = new FormData();
   fd.append("file", new Blob([bytes], { type: mime || "audio/wav" }), "fala." + ext);
-  fd.append("model", "gpt-4o-mini-transcribe");
+  fd.append("model", "gpt-4o-transcribe");
   fd.append("language", "pt");
   fd.append("prompt", DICA);
   const r = await fetch("https://api.openai.com/v1/audio/transcriptions", { method: "POST", headers: { Authorization: "Bearer " + chave }, body: fd });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { console.error("openai", r.status, JSON.stringify(j).slice(0, 500), "bytes", bytes.length, mime); throw new Error("Transcrição falhou: " + (j?.error?.message || r.status)); }
-  return String(j.text || "").trim();
+  const txt = String(j.text || "").trim();
+  // com áudio vazio/baixo o modelo às vezes devolve a própria lista de dicas: descarta
+  if (txt.length > 140 || /torralba, italyline|italyline, jador/i.test(txt)) return "";
+  return txt;
+}
+
+// ---------- intérprete (Claude): transforma o que foi ouvido em modelo + medida + acabamento ----------
+async function interpretar(texto: string): Promise<string | null> {
+  const { data } = await sb.from("app_secrets").select("value").eq("name", "anthropic_api_key").maybeSingle();
+  const chave = String(data?.value || "");
+  if (!chave || !FAMILIAS) return null;
+  const sistema = "Você interpreta pedidos falados de puxadores de móveis numa loja. A fala vem de uma transcrição automática e pode ter erros " +
+    "de grafia ou palavras grudadas (ex.: \"K128 Gold\" = Ken 128 Gold; \"Fênix\" = Phenix; \"Telus\" = Tellus). " +
+    "Escolha na lista abaixo o MODELO mais parecido em som com o que foi falado. Medidas são em mm. Acabamentos comuns: dourado, gold, escovado, cromado, " +
+    "preto, preto fosco, níquel escovado, bronze, rosé, grafite, branco, inox. Se a pessoa disser um código de 5 dígitos, devolva em codigo.\n" +
+    "Responda SOMENTE um JSON: {\"marca\":\"\",\"modelo\":\"\",\"medida\":\"\",\"acabamento\":\"\",\"codigo\":\"\"} (vazio quando não souber).\n\nMODELOS (MARCA: modelo [medidas em mm]):\n" + FAMILIAS;
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": chave, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-haiku-5-5", max_tokens: 150,
+      system: [{ type: "text", text: sistema, cache_control: { type: "ephemeral" } }],
+      messages: [{ role: "user", content: "Fala: " + texto }],
+    }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { console.error("claude", r.status, JSON.stringify(j).slice(0, 300)); return null; }
+  const t = (j.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("");
+  const m = t.match(/\{[\s\S]*\}/);
+  if (!m) return null;
+  try {
+    const o = JSON.parse(m[0]);
+    const q = [o.codigo, o.marca, o.modelo, o.medida, o.acabamento].map((x) => String(x || "").trim()).filter(Boolean).join(" ");
+    return q || null;
+  } catch { return null; }
 }
 
 Deno.serve(async (req) => {
@@ -146,8 +193,12 @@ Deno.serve(async (req) => {
     let texto = String(b?.texto || "").trim();
     if (!texto && b?.audio) texto = await transcrever(String(b.audio), String(b.mime || "audio/wav"));
     if (!texto) return json({ texto: "", itens: [] });
-    const itens = buscar(cat, texto).map(({ code, name, loc, ean }) => ({ code, name, loc, ean }));
-    console.log("voz ouviu:", JSON.stringify(texto), "->", itens.map((i) => i.code).join(",") || "nada");
+    let entendido: string | null = null;
+    try { entendido = await interpretar(texto); } catch (e) { console.error("interpretar", String(e)); }
+    let achados = entendido ? buscar(cat, entendido) : [];
+    if (!achados.length) achados = buscar(cat, texto);
+    const itens = achados.map(({ code, name, loc, ean }) => ({ code, name, loc, ean }));
+    console.log("voz ouviu:", JSON.stringify(texto), "| entendeu:", JSON.stringify(entendido), "->", itens.map((i) => i.code).join(",") || "nada");
     return json({ texto, itens });
   } catch (e) {
     console.error("voz:", e instanceof Error ? e.stack || e.message : String(e));
