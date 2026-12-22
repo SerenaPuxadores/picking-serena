@@ -182,6 +182,60 @@ async function interpretar(texto: string): Promise<string | null> {
   } catch { return null; }
 }
 
+// ---------- estruturas do estoque (para o mapa 2D) ----------
+let BLK: unknown[] = [], BLK_EM = 0;
+async function estruturas(): Promise<unknown[]> {
+  if (BLK.length && Date.now() - BLK_EM < 600_000) return BLK;
+  const { data, error } = await sb.from("blocks").select("data");
+  if (error) throw error;
+  BLK = (data || []).map((r) => r.data); BLK_EM = Date.now();
+  return BLK;
+}
+
+// ---------- preço de venda: feed público da Magazord (Google Shopping), o mesmo XML das fotos ----------
+type Preco = { preco: number; de: number | null };
+let PRECO = new Map<string, Preco>(), PRECO_EM = 0, PRECO_TENTOU = 0, PRECO_LENDO: Promise<Map<string, Preco>> | null = null;
+const FEEDS = ["https://serenapuxadores.painel.magazord.com.br", "https://www.serenapuxadores.com.br"];
+const tagX = (b: string, t: string) => {
+  const m = b.match(new RegExp("<" + t + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + t + ">", "i"));
+  return m ? m[1].replace(/<!\[CDATA\[|\]\]>/g, "").trim() : "";
+};
+const valor = (v: string) => { const n = Number(String(v).replace(/[^\d.,]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".")); return n > 0 ? n : 0; };
+function lerFeed(xml: string): Map<string, Preco> {
+  const out = new Map<string, Preco>(), pref = new Set<string>();
+  for (const b of xml.match(/<(item|entry)[\s>][\s\S]*?<\/(item|entry)>/gi) || []) {
+    const id = tagX(b, "g:id") || tagX(b, "id"); const base = id.split("-")[0].trim();
+    if (!base) continue;
+    const cheio = valor(tagX(b, "g:price") || tagX(b, "price")), promo = valor(tagX(b, "g:sale_price") || tagX(b, "sale_price"));
+    if (!cheio && !promo) continue;
+    const p: Preco = promo && (!cheio || promo < cheio) ? { preco: promo, de: cheio || null } : { preco: cheio, de: null };
+    const eh001 = /-001-U$/i.test(id);
+    if (!out.has(base) || (eh001 && !pref.has(base))) { out.set(base, p); if (eh001) pref.add(base); }
+  }
+  return out;
+}
+function precos(): Promise<Map<string, Preco>> {
+  if (PRECO.size && Date.now() - PRECO_EM < 6 * 3600_000) return Promise.resolve(PRECO);
+  if (PRECO_LENDO) return PRECO_LENDO;
+  if (!PRECO.size && Date.now() - PRECO_TENTOU < 300_000) return Promise.resolve(PRECO);
+  PRECO_TENTOU = Date.now();
+  PRECO_LENDO = (async () => {
+    for (const base of FEEDS) {
+      try {
+        const r = await fetch(base + "/feed/?operation=googleshopping", { signal: AbortSignal.timeout(40_000) });
+        if (!r.ok) { console.warn("feed", base, r.status); continue; }
+        const m = lerFeed(await r.text());
+        console.log("feed de preços:", base, m.size, "produtos");
+        if (m.size) { PRECO = m; PRECO_EM = Date.now(); break; }
+      } catch (e) { console.warn("feed", base, String(e)); }
+    }
+    PRECO_LENDO = null;
+    return PRECO;
+  })();
+  return PRECO_LENDO;
+}
+const ate = <T,>(p: Promise<T>, ms: number, padrao: T) => Promise.race([p, new Promise<T>((z) => setTimeout(() => z(padrao), ms))]);
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
@@ -189,6 +243,8 @@ Deno.serve(async (req) => {
     const { data: s } = await sb.from("app_secrets").select("value").eq("name", "showroom_key").maybeSingle();
     const k = String(b?.key || "");
     if (!s?.value || !k || !igual(k, String(s.value))) return json({ error: "Link do painel inválido." }, 401);
+    if (b?.estrutura) { precos(); return json({ blocos: await estruturas() }); }
+    if (b?.preco) { const m = await ate(precos(), 25_000, PRECO); return json({ preco: m.get(String(b.preco).split("-")[0]) || null }); }
     const cat = await catalogo();
     let texto = String(b?.texto || "").trim();
     if (!texto && b?.audio) texto = await transcrever(String(b.audio), String(b.mime || "audio/wav"));
@@ -197,7 +253,8 @@ Deno.serve(async (req) => {
     try { entendido = await interpretar(texto); } catch (e) { console.error("interpretar", String(e)); }
     let achados = entendido ? buscar(cat, entendido) : [];
     if (!achados.length) achados = buscar(cat, texto);
-    const itens = achados.map(({ code, name, loc, ean }) => ({ code, name, loc, ean }));
+    const pm = await ate(precos(), 6_000, PRECO);
+    const itens = achados.map(({ code, name, loc, ean }) => ({ code, name, loc, ean, ...(pm.get(code.split("-")[0]) || {}) }));
     console.log("voz ouviu:", JSON.stringify(texto), "| entendeu:", JSON.stringify(entendido), "->", itens.map((i) => i.code).join(",") || "nada");
     return json({ texto, itens });
   } catch (e) {

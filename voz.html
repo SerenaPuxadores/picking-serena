@@ -127,17 +127,64 @@ html.retrato #mini{width:clamp(52px,calc(var(--vw)*7),90px);height:clamp(52px,ca
 html.retrato footer{font-size:clamp(13px,calc(var(--vw)*2),26px)}
 html.retrato #nada h1{font-size:clamp(28px,calc(var(--vw)*6.4),76px)}
 html.retrato #nada p{font-size:clamp(18px,calc(var(--vw)*3.4),40px)}
+
+/* resultado: metade de cima = foto + dados; metade de baixo = mapa 2D do estoque */
+#res{grid-template-columns:1fr!important;grid-template-rows:minmax(0,1fr) minmax(0,1fr)!important;gap:clamp(12px,calc(var(--vh)*1.6),24px)!important;align-items:stretch}
+.topo{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(12px,calc(var(--vw)*2.4),32px);min-height:0}
+.topo .foto{min-height:0}
+.topo .info{justify-content:center}
+.tp b{color:var(--gold)}
+.tp s{display:block;color:var(--mut);font-size:clamp(13px,calc(var(--vw)*2),24px)}
+.tp s:empty{display:none}
+.mapa{background:var(--bg2);border-radius:calc(var(--vw)*2.6);padding:calc(var(--vh)*1.2) calc(var(--vw)*2.4);display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(var(--vh)*1);min-height:0}
+.mapa .end{background:none;padding:0;color:var(--ink)}
+.mapa .chips{margin:0;justify-content:center}
+.mapa .chips span{background:var(--gold);color:#0b2e3a}
+.mapa .chips em{color:#0b2e3a;opacity:.7}
+.msvg{min-height:0;display:grid;place-items:center}
+.msvg svg{width:100%;height:100%;max-height:100%}
+.msvg p{color:var(--mut);margin:0;font-size:clamp(16px,calc(var(--vw)*3),34px)}
+.m-floor{fill:#0d3341}.m-rack{fill:#3c5a66}.m-cell{fill:#3c5a66}
+.m-wall{fill:none;stroke:#6f8f9a;stroke-width:2;stroke-linejoin:round;opacity:.6}
+.m-rua{fill:#9fbac3;font-family:Montserrat,sans-serif;font-weight:700;font-size:12px;letter-spacing:.06em;opacity:.8}
+.m-lane{fill:var(--gold);opacity:0}
+.m-dock{fill:#0b2e3a;stroke:#6f8f9a;stroke-width:1.5}.m-dock-t{fill:#9fbac3;font-family:Inter,sans-serif;font-weight:600;font-size:9px;letter-spacing:.1em}
+.m-route{fill:none;stroke:#6fb7ff;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.m-op{fill:#6fb7ff;stroke:#0d3341;stroke-width:2.5}
+.m-pin{fill:var(--gold);stroke:#f3f6f7;stroke-width:2}
+.m-ring{fill:none;stroke:var(--gold);stroke-width:2.5;opacity:0;transform-box:fill-box;transform-origin:center}
+.m-cell.target{fill:var(--gold)}
+.chegou .m-lane{opacity:.16}
+.chegou .m-ring{animation:mring 1.6s ease-out 3}
+.chegou .m-cell.target{animation:mblink 1.6s ease-in-out 3}
+@keyframes mring{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(2.6)}}
+@keyframes mblink{50%{opacity:.5}}
+html.retrato .topo .tiles{grid-template-columns:1fr}
+html.retrato .topo .t{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+html.retrato .topo .t b{font-size:clamp(24px,calc(var(--vw)*5.2),68px);text-align:right;margin-left:auto}
+html.retrato .topo .t b.carr{font-size:clamp(16px,calc(var(--vw)*3.2),40px)}
+html.retrato .topo .tp s{width:100%;text-align:right}
+html.retrato .topo #nome{font-size:clamp(22px,calc(var(--vw)*4.4),56px)}
+.mapa{grid-template-rows:minmax(0,1fr)!important;grid-template-columns:auto minmax(0,1fr)}
+.mapa .chips{flex-direction:column;flex-wrap:nowrap;height:100%;justify-content:center}
+.mapa .chips span{text-align:center;min-width:5.2em}
+html.retrato .mapa .chips span{font-size:clamp(18px,calc(var(--vw)*4.6),58px)}
 </style>
 <section id="res" aria-live="polite">
-  <div class="foto" id="foto"></div>
-  <div class="info">
-    <div><div class="cod" id="cod"></div><h2 id="nome"></h2></div>
-    <div class="end"><small>Localização no estoque</small><div class="chips" id="loc"></div></div>
-    <div class="tiles">
-      <div class="t" id="tEst"><small>Estoque físico</small><b id="est"></b></div>
-      <div class="t"><small>Preço de venda</small><b id="preco"></b></div>
+  <div class="topo">
+    <div class="foto" id="foto"></div>
+    <div class="info">
+      <div><div class="cod" id="cod"></div><h2 id="nome"></h2></div>
+      <div class="tiles">
+        <div class="t" id="tEst"><small>Estoque físico</small><b id="est"></b></div>
+        <div class="t tp"><small>Preço de venda</small><b id="preco"></b><s id="precoDe"></s></div>
+      </div>
+      <div id="alt"><h2>Não é esse?</h2><div id="alts"></div></div>
     </div>
-    <div id="alt"><h2>Não é esse?</h2><div id="alts"></div></div>
+  </div>
+  <div class="mapa" id="mapa">
+    <div class="end"><div class="chips" id="loc"></div></div>
+    <div class="msvg" id="msvg"></div>
   </div>
 </section>
 
@@ -224,6 +271,108 @@ function local(l){
   return [["Rua", m[1]], ["Lado", m[2]], ["Tipo", m[3]], ["Nível", m[4]], ["Coluna", m[5]]].filter(x => x[1]);
 }
 
+
+// ---------- mapa 2D do estoque (mesma planta e rota do Picking) ----------
+let BLOCKS = [];
+const colIdx = c => c.length===1 ? c.charCodeAt(0)-65 : (c.charCodeAt(0)-64)*26 + (c.charCodeAt(1)-65);
+const ruaKey = v => { const x=String(v??"").trim().toUpperCase().replace(/^R/,""); return /^\d{1,2}$/.test(x) && +x>=1 ? +x : /^[A-Z]$/.test(x) ? x : null; };
+function parseCode(v){ const m=String(v||"").trim().toUpperCase().match(/^R(\d{1,2}|[A-Z])-L([A-Z])-(GAV|COL|BIN)-(\d{1,2})\.([A-Z]{1,2})$/); return m ? {r:ruaKey(m[1]), l:m[2], t:m[3], n:+m[4], c:m[5], ci:colIdx(m[5])} : null; }
+const inBlock = (b,x) => b.r===x.r && b.l===x.l && b.t===x.t && x.n>=b.n1 && x.n<=b.n2 && x.ci>=colIdx(b.c1) && x.ci<=colIdx(b.c2);
+const MAP = (()=>{
+  const W=320, H=484, rackW=22, aisle=40, x0=14;
+  const vx = k => x0 + (k-1)*(rackW+aisle), aisleX = r => vx(r) + rackW + aisle/2;
+  const vTop=180, vBot=394, front=416, hW = vx(4) + rackW - x0;
+  const H2 = {x:x0, y:44, w:hW, h:20}, H1 = {x:x0, y:110, w:hW, h:20};
+  const ruaB = (H2.y+H2.h+H1.y)/2, ruaA = (H1.y+H1.h+vTop)/2;
+  const small = {x:aisleX(4)+aisle/2-2, y:50, w:20, h:118}, mesa = {x:52, y:436, w:216, h:28};
+  return {W,H,rackW,aisle,x0,vx,aisleX,vTop,vBot,front,H1,H2,ruaA,ruaB,small,mesa,start:{x:160,y:front}};
+})();
+const NAV_M = 0.05, PHY = {gW:.5, gH:.19, gPl:.08, cH:.2, bH:.15};
+function sideLayout(r,l){
+  const bs=BLOCKS.filter(b=>b.r===r && b.l===l), gav=bs.find(b=>b.t==="GAV");
+  if(!gav || !bs.some(b=>b.base)) return null;
+  const nG=colIdx(gav.c2)-colIdx(gav.c1)+1, gTop=PHY.gPl+(gav.n2-gav.n1+1)*PHY.gH;
+  const span=b=>{ const a=b.g1?Math.max(0,colIdx(b.g1)-colIdx(gav.c1)):0, e=b.g2?Math.min(nG,colIdx(b.g2)-colIdx(gav.c1)+1):nG; return [a*PHY.gW, Math.max(a+1,e)*PHY.gW]; };
+  const els=[{b:gav, t:"GAV", a0:0, a1:nG*PHY.gW, y0:PHY.gPl, lh:PHY.gH}];
+  bs.filter(b=>b.base==="gav").forEach(b=>{ const [a0,a1]=span(b); els.push({b, t:b.t, a0, a1, y0:gTop, lh:b.t==="COL"?PHY.cH:PHY.bH}); });
+  const col=els.find(e=>e.t==="COL");
+  bs.filter(b=>b.base==="col").forEach(b=>{ if(col) els.push({b, t:b.t, a0:col.a0, a1:col.a1, y0:col.y0+(col.b.n2-col.b.n1+1)*col.lh, lh:PHY.bH}); });
+  els.forEach(e=>{ e.nc=colIdx(e.b.c2)-colIdx(e.b.c1)+1; e.cw=(e.a1-e.a0)/e.nc; });
+  return {els};
+}
+function locPhys(l){ const L=sideLayout(l.r,l.l); if(!L) return null; const e=L.els.find(e=>inBlock(e.b,l)); if(!e) return null;
+  return {along:e.a0+(l.ci-colIdx(e.b.c1)+.5)*e.cw, w:e.cw}; }
+function mapTarget(l){
+  const M=MAP, cols=Math.max(1, l.ci+1, ...BLOCKS.filter(b=>b.r===l.r && b.l===l.l).map(b=>colIdx(b.c2)+1)), f=0;
+  if(typeof l.r==="number" && l.r>=1 && l.r<=4){
+    const ax=M.aisleX(l.r), ph=!(l.l==="B" && l.r===4) ? locPhys(l) : null;
+    if(ph){ const y=M.vBot - Math.min(M.vBot-M.vTop-2, ph.along/NAV_M), seg=ph.w/NAV_M, rx = l.l==="A" ? M.vx(l.r) : M.vx(l.r+1);
+      return {kind:"v", aisle:l.r, x:ax, y, cell:{x:rx, y:y-seg/2+.3, w:M.rackW, h:Math.max(2,seg-.6)}}; }
+    if(l.l==="B" && l.r===4){ const seg=M.small.h/cols, y=M.small.y+M.small.h-(l.ci+1)*seg; return {kind:"v", aisle:4, x:ax, y:y+seg/2, cell:{x:M.small.x, y:y+1, w:M.small.w, h:Math.max(3,seg-2)}}; }
+    const L=M.vBot-M.vTop, seg=L/cols, y=M.vBot-(l.ci+1)*seg, rx = l.l==="A" ? M.vx(l.r) : M.vx(l.r+1);
+    return {kind:"v", aisle:l.r, x:ax, y:y+seg/2, cell:{x:rx, y:y+1, w:M.rackW, h:Math.max(3,seg-2)}};
+  }
+  if(l.r==="A" || l.r==="B"){
+    const seg=M.H1.w/cols, x=M.H1.x+l.ci*seg, y = l.r==="A" ? M.ruaA : M.ruaB;
+    const face = l.r==="A" ? (l.l==="B" ? M.H1 : {y:M.vTop-6, h:6}) : (l.l==="A" ? M.H1 : M.H2);
+    return {kind:l.r, x:x+seg/2, y, cell:{x:x+1, y:face.y, w:Math.max(3,seg-2), h:face.h}};
+  }
+  return null;
+}
+function mapRoute(b){
+  const M=MAP, N={S:M.start}, E=[];
+  for(let k=1;k<=4;k++){ N["f"+k]={x:M.aisleX(k),y:M.front}; N["t"+k]={x:M.aisleX(k),y:M.ruaA}; E.push(["S","f"+k],["f"+k,"t"+k]); if(k<4) E.push(["f"+k,"f"+(k+1)],["t"+k,"t"+(k+1)]); }
+  N.b4={x:M.aisleX(4),y:M.ruaB}; E.push(["t4","b4"]);
+  const att = t => t.kind==="v" ? ["f"+t.aisle,"t"+t.aisle] : t.kind==="A" ? [1,2,3,4].map(k=>"t"+k) : ["b4"];
+  N.src = M.start; N.dst = {x:b.x,y:b.y};
+  const adj={}, add=(u,v)=>{ (adj[u]||=[]).push(v); (adj[v]||=[]).push(u); };
+  E.forEach(([u,v])=>add(u,v)); add("src","S"); att(b).forEach(n=>add("dst",n));
+  const d=(p,q)=>Math.abs(p.x-q.x)+Math.abs(p.y-q.y), dist={src:0}, prev={}, Q=new Set(Object.keys(N));
+  while(Q.size){ let u=null; for(const q of Q) if(dist[q]!=null && (u===null || dist[q]<dist[u])) u=q; if(u===null || u==="dst") break; Q.delete(u);
+    for(const v of adj[u]||[]){ const nd=dist[u]+d(N[u],N[v]); if(dist[v]==null || nd<dist[v]){ dist[v]=nd; prev[v]=u; } } }
+  const path=[]; for(let u="dst"; u; u=prev[u]) path.unshift(N[u]);
+  return path.filter((q,i)=>!i || q.x!==path[i-1].x || q.y!==path[i-1].y);
+}
+function mapSVG(l, t){
+  const M=MAP, pts=mapRoute(t), d="M"+pts.map(q=>`${q.x} ${q.y}`).join(" L"), from=pts[0];
+  const R=(r,cls)=>`<rect class="${cls}" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="2"/>`;
+  let s=`<svg viewBox="0 0 ${M.W} ${M.H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mapa do estoque: rua ${l.r}, lado ${l.l}, nível ${l.n}, coluna ${l.c}">`;
+  s+=`<rect class="m-floor" x="0" y="0" width="${M.W}" height="${M.H}" rx="12"/>`;
+  if(t.kind==="v") s+=`<rect class="m-lane" x="${M.aisleX(t.aisle)-M.aisle/2}" y="${t.aisle===4?M.H2.y:M.vTop}" width="${M.aisle}" height="${(t.aisle===4?M.vBot-M.H2.y:M.vBot-M.vTop)}"/>`;
+  if(t.kind==="A"||t.kind==="B") s+=`<rect class="m-lane" x="${M.x0}" y="${(t.kind==="A"?M.H1.y+M.H1.h:M.H2.y+M.H2.h)}" width="${M.H1.w}" height="${t.kind==="A"?M.vTop-M.H1.y-M.H1.h:M.H1.y-M.H2.y-M.H2.h}"/>`;
+  s+=`<path class="m-wall" d="M8 38 H${M.small.x+M.small.w+4} V${M.vTop+8} H${M.W-8} V${M.H-12} H8 Z"/>`;
+  for(let k=1;k<=4;k++) s+=R({x:M.vx(k),y:M.vTop,w:M.rackW,h:M.vBot-M.vTop},"m-rack");
+  s+=R(M.H1,"m-rack")+R(M.H2,"m-rack")+R(M.small,"m-rack")+R(t.cell,"m-cell target");
+  for(let k=1;k<=4;k++){ const x=M.aisleX(k)+4, y=M.vBot-6; s+=`<text class="m-rua" x="${x}" y="${y}" transform="rotate(-90 ${x} ${y})">RUA ${k}</text>`; }
+  s+=`<text class="m-rua" x="${M.x0+6}" y="${M.ruaA+4}">RUA A</text><text class="m-rua" x="${M.x0+6}" y="${M.ruaB+4}">RUA B</text>`;
+  s+=`<rect class="m-dock" x="${M.mesa.x}" y="${M.mesa.y}" width="${M.mesa.w}" height="${M.mesa.h}" rx="6"/><text class="m-dock-t" x="${M.mesa.x+M.mesa.w/2}" y="${M.mesa.y+18}" text-anchor="middle">MESA DE SEPARAÇÃO</text>`;
+  s+=`<path id="route" class="m-route" d="${d}"/><circle class="m-ring" cx="${t.x}" cy="${t.y}" r="9"/><circle class="m-pin" cx="${t.x}" cy="${t.y}" r="6.5"/><circle id="op" class="m-op" cx="${from.x}" cy="${from.y}" r="6"/>`;
+  return s+`</svg>`;
+}
+let animTok = 0;
+function desenharMapa(loc){
+  const box = $("msvg"); box.classList.remove("chegou"); const tok = ++animTok;
+  const l = parseCode(loc), bl = l && BLOCKS.find(b=>b.r===l.r);
+  if(!l){ box.innerHTML = `<p>${loc ? "Endereço fora do padrão" : "Produto sem endereço no estoque"}</p>`; return; }
+  if(bl && bl.arm){ box.innerHTML = `<p>Fica fora do estoque principal (rua ${esc(String(l.r))})</p>`; return; }
+  const t = mapTarget(l);
+  if(!t){ box.innerHTML = `<p>Rua ${esc(String(l.r))} não aparece no mapa</p>`; return; }
+  box.innerHTML = mapSVG(l, t);
+  const path = $("route"), op = $("op"), len = path.getTotalLength();
+  const fim = () => { path.style.strokeDasharray = ""; path.style.strokeDashoffset = 0; const q = path.getPointAtLength(len); op.setAttribute("cx", q.x); op.setAttribute("cy", q.y); box.classList.add("chegou"); };
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return fim();
+  path.style.strokeDasharray = len; path.style.strokeDashoffset = len;
+  const dur = Math.min(2400, Math.max(1000, len*4.2)), t0 = performance.now(), ease = x => x<.5 ? 2*x*x : 1-Math.pow(-2*x+2,2)/2;
+  (function passo(now){
+    if(tok !== animTok || !box.isConnected) return;
+    const k = Math.min(1, (now-t0)/dur), e = ease(k);
+    path.style.strokeDashoffset = len*(1-e);
+    const q = path.getPointAtLength(e*len); op.setAttribute("cx", q.x); op.setAttribute("cy", q.y);
+    k < 1 ? requestAnimationFrame(passo) : fim();
+  })(t0);
+}
+async function carregarEstrutura(){ try{ const r = await voz({ estrutura:true }); if(Array.isArray(r.blocos)) BLOCKS = r.blocos; }catch(e){} }
+
 // ---------- telas ----------
 let volta = null, seq = 0;
 const GATILHO = { pronto:false };
@@ -248,16 +397,22 @@ async function mostrar(p, lista){
   $("nome").textContent = nomeBonito(p.name);
   $("loc").innerHTML = local(p.loc).map(([k,v]) => `<span><em>${esc(k)}</em>${esc(v)}</span>`).join("");
   $("est").textContent = "consultando…"; $("est").className = "carr"; $("tEst").classList.remove("zero");
-  $("preco").textContent = "—"; $("preco").className = "carr";
+  precoEm(p);
+  if(p.preco == null && !p._pr){ p._pr = 1; voz({ preco:p.code }).then(r => { if(r.preco){ Object.assign(p, r.preco); if(meu === seq) precoEm(p); } }).catch(() => {}); }
   const out = lista.filter(x => x.code !== p.code).slice(0, 3);
   $("alt").style.display = out.length ? "" : "none";
   $("alts").innerHTML = out.map((x,i) => `<button data-i="${i}"><b>${esc(x.code)}</b><span>${esc(nomeBonito(x.name))}</span></button>`).join("");
   $("alts").querySelectorAll("button").forEach((bt,i) => bt.onclick = () => mostrar(out[i], lista));
   tela("res");
+  desenharMapa(p.loc);
   foto(p.code).then(u => { if(u && meu === seq){ const im = new Image(); im.alt = p.name; im.onload = () => { if(meu === seq){ $("foto").innerHTML = ""; $("foto").appendChild(im); } }; im.src = u; } });
   saldo(p.code, meu);
 }
 
+function precoEm(p){
+  if(p.preco > 0){ $("preco").textContent = brl(p.preco); $("preco").className = ""; $("precoDe").textContent = p.de > p.preco ? "de " + brl(p.de) : ""; }
+  else { $("preco").textContent = "—"; $("preco").className = "carr"; $("precoDe").textContent = ""; }
+}
 async function saldo(code, meu){
   const msg = { EXTENSAO_OFFLINE:"indisponível", ADSOMOS_FECHADO:"indisponível", MUITAS_CONSULTAS:"tente já", LINK_INVALIDO:"link inválido" };
   try{
@@ -270,7 +425,7 @@ async function saldo(code, meu){
         const f = Number(r.fisico) || 0;
         $("est").textContent = f > 0 ? f + " un" : "Sem estoque"; $("est").className = ""; $("tEst").classList.toggle("zero", f <= 0);
         const pr = r.dados && (r.dados.preco ?? r.dados.preco_venda);
-        if(pr != null && !isNaN(+pr)){ $("preco").textContent = brl(+pr); $("preco").className = ""; }
+        if(pr != null && +pr > 0){ $("preco").textContent = brl(+pr); $("preco").className = ""; $("precoDe").textContent = ""; }
         return;
       }
       if(r.status === "erro"){ $("est").textContent = "indisponível"; return; }
@@ -348,6 +503,7 @@ if(!K){
 const relogio = () => $("hora").textContent = new Date().toLocaleString("pt-BR", { weekday:"long", hour:"2-digit", minute:"2-digit" });
 relogio(); setInterval(relogio, 30000);
 tela("idle");
+if(K){ carregarEstrutura(); setInterval(carregarEstrutura, 600000); }
 }
 </script>
 </body>
