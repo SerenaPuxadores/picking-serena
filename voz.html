@@ -164,7 +164,7 @@ html.retrato #nada p{font-size:clamp(18px,calc(var(--vw)*3.4),40px)}
 @keyframes mblink{50%{opacity:.5}}
 html.retrato .lado .t b{font-size:clamp(28px,calc(var(--vw)*6.6),84px)}
 html.retrato .lado .t b.carr{font-size:clamp(18px,calc(var(--vw)*3.6),44px)}
-html.retrato .topo #nome{font-size:clamp(22px,calc(var(--vw)*5),62px)}
+html.retrato .topo #nome{font-size:clamp(24px,calc(var(--vw)*6.2),78px)}
 html.retrato .topo #alt{display:flex;align-items:center;gap:calc(var(--vw)*2)}
 html.retrato .topo #alt h2{margin:0;white-space:nowrap}
 html.retrato .topo #alts{display:flex;gap:calc(var(--vw)*1.6);flex:1;overflow:hidden}
@@ -189,7 +189,6 @@ html.retrato .mapa .chips span{font-size:clamp(18px,calc(var(--vw)*4.6),58px)}
     </div>
     <div class="info">
       <div><div class="cod" id="cod"></div><h2 id="nome"></h2></div>
-      <div id="alt"><h2>Não é esse?</h2><div id="alts"></div></div>
     </div>
   </div>
   <div class="mapa" id="mapa">
@@ -409,10 +408,6 @@ async function mostrar(p, lista){
   $("est").textContent = "consultando…"; $("est").className = "carr"; $("tEst").classList.remove("zero");
   precoEm(p);
   if(p.preco == null && !p._pr){ p._pr = 1; voz({ preco:p.code }).then(r => { if(r.preco){ Object.assign(p, r.preco); if(meu === seq) precoEm(p); } }).catch(() => {}); }
-  const out = lista.filter(x => x.code !== p.code).slice(0, 3);
-  $("alt").style.display = out.length ? "" : "none";
-  $("alts").innerHTML = out.map((x,i) => `<button data-i="${i}"><b>${esc(x.code)}</b><span>${esc(nomeBonito(x.name))}</span></button>`).join("");
-  $("alts").querySelectorAll("button").forEach((bt,i) => bt.onclick = () => mostrar(out[i], lista));
   tela("res");
   desenharMapa(p.loc);
   foto(p.code).then(u => { if(u && meu === seq){ const im = new Image(); im.alt = p.name; im.onload = () => { if(meu === seq){ $("foto").innerHTML = ""; $("foto").appendChild(im); } }; im.src = u; } });
@@ -455,23 +450,28 @@ function amigavel(m){
   if(/Failed to fetch|NetworkError|network/i.test(m)) return "Sem conexão com o servidor";
   return m.length > 90 ? m.slice(0, 90) + "…" : m;
 }
+let busca = 0; // cada gatilho novo invalida a busca em andamento
 async function resolver(body, dito){
+  const minha = ++busca;
   estado("buscando");
   try{
     const r = await voz(body);
+    if(minha !== busca) return; // a pessoa disse "Olá, Serena" de novo no meio da busca
     $("fala").textContent = r.texto ? "“" + r.texto + "”" : "";
     if(r.itens && r.itens.length) mostrar(r.itens[0], r.itens);
     else if(r.texto){ $("nadaFala").textContent = "“" + r.texto + "”"; tela("nada"); }
     else { $("fala").textContent = "Não entendi, tente de novo"; estado("idle"); }
   }catch(e){
+    if(minha !== busca) return;
     $("fala").innerHTML = `<span class="erroBox">${esc(amigavel(e.message))}</span>`; estado("idle");
   }
 }
 
 // ---------- voz: app da TV Box (gatilho + gravação) ----------
 window.serenaVoz = (tipo, dado) => {
-  if(tipo === "gatilho"){ tela("idle"); $("fala").textContent = ""; estado("ouvindo"); }
+  if(tipo === "gatilho"){ busca++; tela("idle"); $("fala").textContent = ""; estado("ouvindo"); }
   else if(tipo === "audio"){ resolver({ audio:dado, mime:"audio/wav" }); }
+  else if(estadoTela === "buscando") return; // durante a busca, só um novo "Olá, Serena" interrompe
   else if(tipo === "nada" || tipo === "cancelado"){ estado("idle"); $("fala").textContent = tipo === "nada" ? "Não ouvi nada" : ""; }
   else if(tipo === "modelo" || tipo === "mic"){ statusVoz(); }
   else if(tipo === "erro"){ $("fala").innerHTML = `<span class="erroBox">${esc(dado)}</span>`; estado("idle"); }
