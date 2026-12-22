@@ -110,7 +110,7 @@ function fon(t: string) {
 }
 function lev(a: string, b: string) { const m = a.length, n = b.length; if (!m || !n) return Math.max(m, n); let p = Array.from({ length: n + 1 }, (_, i) => i); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; }
 
-function buscar(cat: Prod[], texto: string) {
+function buscar(cat: Prod[], texto: string, n = 4, min = 0.34) {
   const q = toks(numeros(norm(texto)));
   if (!q.length) return [];
   const crus = norm(numeros(norm(texto))).split(/\s+/).filter((w) => w.length > 3 && !PARA.has(w)); // palavras como foram faladas
@@ -143,8 +143,8 @@ function buscar(cat: Prod[], texto: string) {
     const nn = norm(p.name);
     const literal = crus.filter((w) => nn.includes(w)).length * 0.01; // "dourado" falado prefere DOURADO a GOLD
     return { p, s: s / total - sobra * 0.012 + literal };
-  }).filter((x) => x.s >= 0.34).sort((a, b) => b.s - a.s);
-  return r.slice(0, 4).map((x) => x.p);
+  }).filter((x) => x.s >= min).sort((a, b) => b.s - a.s);
+  return r.slice(0, n).map((x) => x.p);
 }
 
 async function transcrever(b64: string, mime: string) {
@@ -167,35 +167,55 @@ async function transcrever(b64: string, mime: string) {
   return txt;
 }
 
-// ---------- intérprete (Claude): transforma o que foi ouvido em modelo + medida + acabamento ----------
-async function interpretar(texto: string): Promise<string | null> {
-  const { data } = await sb.from("app_secrets").select("value").eq("name", "anthropic_api_key").maybeSingle();
-  const chave = String(data?.value || "");
-  if (!chave || !FAMILIAS) return null;
-  const sistema = "Você interpreta pedidos falados de puxadores de móveis numa loja. A fala vem de uma transcrição automática e pode ter erros " +
-    "de grafia ou palavras grudadas (ex.: \"K128 Gold\" = Ken 128 Gold; \"Fênix\" = Phenix; \"Telus\" = Tellus). " +
-    "Escolha na lista abaixo o MODELO mais parecido em som com o que foi falado. Medidas são em mm. Acabamentos comuns: dourado, gold, escovado, cromado, " +
-    "preto, preto fosco, níquel escovado, bronze, rosé, grafite, branco, inox. Se a pessoa disser um código de 5 dígitos, devolva em codigo.\n" +
-    "Responda SOMENTE um JSON: {\"marca\":\"\",\"modelo\":\"\",\"medida\":\"\",\"acabamento\":\"\",\"codigo\":\"\"} (vazio quando não souber).\n\nMODELOS (MARCA: modelo [medidas em mm]):\n" + FAMILIAS;
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "x-api-key": chave, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({
-      model: "claude-haiku-5-5", max_tokens: 150,
-      system: [{ type: "text", text: sistema, cache_control: { type: "ephemeral" } }],
-      messages: [{ role: "user", content: "Fala: " + texto }],
-    }),
-  });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) { console.error("claude", r.status, JSON.stringify(j).slice(0, 300)); return null; }
-  const t = (j.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("");
-  const m = t.match(/\{[\s\S]*\}/);
-  if (!m) return null;
-  try {
-    const o = JSON.parse(m[0]);
-    const q = [o.codigo, o.marca, o.modelo, o.medida, o.acabamento].map((x) => String(x || "").trim()).filter(Boolean).join(" ");
-    return q || null;
-  } catch { return null; }
+// ---------- IA que escolhe o puxador (GPT) ----------
+// As regras acima só juntam os candidatos; quem decide qual produto a pessoa pediu é o modelo,
+// olhando a fala, os candidatos e a lista de modelos da loja. Se a IA falhar, vale a ordem das regras.
+const MODELO_IA = ["gpt-4.1-mini", "gpt-4o-mini"];
+async function escolherIA(cat: Prod[], texto: string): Promise<{ itens: Prod[]; nota: string } | null> {
+  const chave = await chaveOpenai();
+  if (!chave) return null;
+  const cands = buscar(cat, texto, 40, 0.12);
+  const sistema = "Você atende o balcão de uma loja de puxadores de móveis. Recebe a FALA de uma pessoa (transcrição automática, pode ter erros de " +
+    "grafia, palavras grudadas ou nomes escritos pelo som: \"K128 Gold\" = Ken 128 Gold; \"Fênix\" = Phenix; \"Telus\" = Tellus; \"Disque\" = Disk) " +
+    "e uma lista de CANDIDATOS do cadastro (código | nome). Escolha o produto que a pessoa pediu.\n" +
+    "Regras:\n" +
+    "1. O nome do MODELO é o que mais importa; depois a medida (mm, ou P/M/G); depois o acabamento.\n" +
+    "2. Dourado e gold são acabamentos diferentes: se a pessoa disse \"dourado\", prefira DOURADO; se disse \"gold\", prefira GOLD. " +
+    "NIQ = níquel; ESC = escovado; ACET = acetinado.\n" +
+    "3. Se o modelo existe nos candidatos mas não naquela medida ou acabamento exatos, escolha o mais próximo do MESMO modelo.\n" +
+    "4. Se nenhum candidato é do modelo falado, procure na lista de MODELOS abaixo o de som mais parecido e devolva em \"busca\" o texto " +
+    "\"MARCA MODELO MEDIDA ACABAMENTO\" escrito como no cadastro, deixando \"codigo\" vazio.\n" +
+    "5. Se a fala não parece pedido de puxador, devolva tudo vazio. Nunca invente código: só use código que está nos candidatos.\n" +
+    "Responda SOMENTE JSON: {\"codigo\":\"\",\"busca\":\"\"}\n\nMODELOS DA LOJA (MARCA: modelo [medidas em mm]):\n" + FAMILIAS;
+  const usuario = "FALA: " + JSON.stringify(texto) + "\n\nCANDIDATOS:\n" + (cands.map((p) => p.code + " | " + p.name).join("\n") || "(nenhum)");
+  for (const model of MODELO_IA) {
+    let r: Response;
+    try {
+      r = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST", signal: AbortSignal.timeout(9000),
+        headers: { Authorization: "Bearer " + chave, "Content-Type": "application/json" },
+        body: JSON.stringify({ model, temperature: 0, max_tokens: 80, response_format: { type: "json_object" },
+          messages: [{ role: "system", content: sistema }, { role: "user", content: usuario }] }),
+      });
+    } catch (e) { console.error("ia", model, String(e)); return null; }
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 404 || r.status === 403) { console.error("ia", model, r.status); continue; } // modelo indisponível nesta conta: tenta o próximo
+    if (!r.ok) { console.error("ia", model, r.status, JSON.stringify(j).slice(0, 300)); return null; }
+    try {
+      const o = JSON.parse(String(j.choices?.[0]?.message?.content || "{}"));
+      const cod = String(o.codigo || "").trim(), busca = String(o.busca || "").trim();
+      const achou = cod ? cands.find((p) => p.code === cod) : undefined;
+      if (achou) return { itens: [achou, ...cands.filter((p) => p !== achou).slice(0, 3)], nota: "ia escolheu " + cod };
+      if (busca) { const l = buscar(cat, busca); if (l.length) return { itens: l, nota: "ia buscou " + JSON.stringify(busca) }; }
+      return { itens: [], nota: "ia: nada" };
+    } catch { return null; }
+  }
+  return null;
+}
+// código ou EAN falado/digitado e existente: é certeza, não precisa de IA
+function codigoExato(cat: Prod[], texto: string) {
+  const qd = toks(numeros(norm(texto))).filter((t) => /^\d{4,}$/.test(t));
+  return qd.length ? cat.some((p) => qd.includes(p.code) || (!!p.ean && qd.includes(p.ean))) : false;
 }
 
 // ---------- estruturas do estoque (para o mapa 2D) ----------
@@ -265,13 +285,16 @@ Deno.serve(async (req) => {
     let texto = String(b?.texto || "").trim();
     if (!texto && b?.audio) texto = await transcrever(String(b.audio), String(b.mime || "audio/wav"));
     if (!texto) return json({ texto: "", itens: [] });
-    let entendido: string | null = null;
-    try { entendido = await interpretar(texto); } catch (e) { console.error("interpretar", String(e)); }
-    let achados = entendido ? buscar(cat, entendido) : [];
-    if (!achados.length) achados = buscar(cat, texto);
+    let achados: Prod[] = [], nota = "regras";
+    if (codigoExato(cat, texto)) { achados = buscar(cat, texto); nota = "código"; }
+    else {
+      let ia: Awaited<ReturnType<typeof escolherIA>> = null;
+      try { ia = await escolherIA(cat, texto); } catch (e) { console.error("ia", String(e)); }
+      if (ia) { achados = ia.itens; nota = ia.nota; } else achados = buscar(cat, texto);
+    }
     const pm = await ate(precos(), 6_000, PRECO);
     const itens = achados.map(({ code, name, loc, ean }) => ({ code, name, loc, ean, ...(pm.get(code.split("-")[0]) || {}) }));
-    console.log("voz ouviu:", JSON.stringify(texto), "| entendeu:", JSON.stringify(entendido), "->", itens.map((i) => i.code).join(",") || "nada");
+    console.log("voz ouviu:", JSON.stringify(texto), "|", nota, "->", itens.map((i) => i.code).join(",") || "nada");
     return json({ texto, itens });
   } catch (e) {
     console.error("voz:", e instanceof Error ? e.stack || e.message : String(e));
