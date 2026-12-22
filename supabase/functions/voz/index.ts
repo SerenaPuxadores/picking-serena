@@ -24,7 +24,7 @@ const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: 
 const igual = (a: string, b: string) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
 
 // ---------- catálogo (cache de 10 min na memória da função) ----------
-type Prod = { code: string; name: string; loc: string; ean: string; forn: string[]; t: string[] };
+type Prod = { code: string; name: string; loc: string; ean: string; forn: string[]; t: string[]; nt: number };
 let CAT: Prod[] = [], CAT_EM = 0, DICA = "";
 async function catalogo(): Promise<Prod[]> {
   if (CAT.length && Date.now() - CAT_EM < 600_000) return CAT;
@@ -36,7 +36,7 @@ async function catalogo(): Promise<Prod[]> {
       const d = (r.data || {}) as Record<string, unknown>;
       const name = String(d.name || ""); if (!name) continue;
       const forn = Array.isArray(d.forn) ? (d.forn as string[]).map((x) => String(x).split("|").pop() || "") : [];
-      out.push({ code: String(d.code || r.id), name, loc: String(d.loc || ""), ean: String(d.ean || ""), forn, t: toks(name + " " + forn.join(" ")) });
+      out.push({ code: String(d.code || r.id), name, loc: String(d.loc || ""), ean: String(d.ean || ""), forn, t: toks(name + " " + forn.join(" ")), nt: toks(name).length });
     }
     if (!data || data.length < 1000) break;
   }
@@ -70,9 +70,13 @@ function numeros(t: string) {
   flush();
   return out.join(" ").replace(/(\d)\s+(?=\d)/g, "$1");
 }
-const SIN: Record<string, string> = { ouro: "dourado", dourada: "dourado", gold: "dourado", niquelado: "niquel", niq: "niquel", escovada: "escovado", esc: "escovado", cromada: "cromado", cromo: "cromado", preta: "preto", branca: "branco", milimetros: "mm", milimetro: "mm", italyline: "italy", line: "italy", matte: "fosco", fosca: "fosco", rose: "rose" };
+const SIN: Record<string, string> = { ouro: "dourado", dourada: "dourado", gold: "dourado", niquelado: "niquel", niq: "niquel", escovada: "escovado", esc: "escovado", cromada: "cromado", cromo: "cromado", preta: "preto", branca: "branco", milimetros: "mm", milimetro: "mm", italyline: "italy", line: "italy", matte: "fosco", fosca: "fosco", rose: "rose", acetinado: "acet", acetinada: "acet", escovad: "escovado", milimetros: "mm" };
 const PARA = new Set(["pux", "puxador", "puxadores", "de", "do", "da", "o", "a", "e", "com", "s", "us", "modelo", "tamanho", "codigo", "quero", "preciso", "tem", "ver", "me", "mostra", "um", "uma", "ola", "oi", "serena", "por", "favor", "o", "esse", "este", "qual"]);
-function toks(s: string) { return norm(s).replace(/(\d+)\s*mm/g, "$1").split(/\s+/).filter(Boolean).map((t) => SIN[t] || t).filter((t) => !PARA.has(t)); }
+// separa letras de números ("dourado001" -> "dourado" "001"), tira os "001" de cadastro e aplica sinônimos
+function toks(s: string) {
+  return norm(s).replace(/(\d+)\s*mm\b/g, "$1").replace(/([a-z])(\d)/g, "$1 $2").replace(/(\d)([a-z])/g, "$1 $2")
+    .split(/\s+/).filter(Boolean).filter((t) => !/^0\d+$/.test(t)).map((t) => SIN[t] || t).filter((t) => !PARA.has(t));
+}
 function lev(a: string, b: string) { const m = a.length, n = b.length; if (!m || !n) return Math.max(m, n); let p = Array.from({ length: n + 1 }, (_, i) => i); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; }
 
 function buscar(cat: Prod[], texto: string) {
@@ -82,17 +86,21 @@ function buscar(cat: Prod[], texto: string) {
   const exato = cat.find((p) => qd.includes(p.code) || (p.ean && qd.includes(p.ean)));
   if (exato) return [exato, ...cat.filter((p) => p !== exato && p.name.split(" - ")[1] === exato.name.split(" - ")[1]).slice(0, 3)];
   const r = cat.map((p) => {
-    let s = 0;
+    let s = 0, usados = 0;
     for (const t of q) {
       let best = 0;
       for (const u of p.t) {
         if (t === u) { best = /^\d+$/.test(t) ? 1.4 : 1.2; break; }
         if (!/^\d/.test(t) && t.length > 3 && u.length > 3) { const r2 = 1 - lev(t, u) / Math.max(t.length, u.length); if (r2 >= 0.72) best = Math.max(best, r2); }
         else if (t.length >= 3 && u.startsWith(t)) best = Math.max(best, 0.6);
+        if (!/^\d/.test(t) && u.length >= 3 && t.startsWith(u)) best = Math.max(best, 0.9);
       }
       s += best;
+      if (best > 0) usados++;
     }
-    return { p, s: s / q.length };
+    // desempate: entre os que batem igual, o nome com menos palavras sobrando (mais exato) vem antes
+    const sobra = Math.max(0, p.nt - usados - 1); // a marca pode sobrar
+    return { p, s: s / q.length - sobra * 0.012 };
   }).filter((x) => x.s >= 0.34).sort((a, b) => b.s - a.s);
   return r.slice(0, 4).map((x) => x.p);
 }
@@ -126,6 +134,7 @@ Deno.serve(async (req) => {
     if (!texto && b?.audio) texto = await transcrever(String(b.audio), String(b.mime || "audio/wav"));
     if (!texto) return json({ texto: "", itens: [] });
     const itens = buscar(cat, texto).map(({ code, name, loc, ean }) => ({ code, name, loc, ean }));
+    console.log("voz ouviu:", JSON.stringify(texto), "->", itens.map((i) => i.code).join(",") || "nada");
     return json({ texto, itens });
   } catch (e) {
     console.error("voz:", e instanceof Error ? e.stack || e.message : String(e));
