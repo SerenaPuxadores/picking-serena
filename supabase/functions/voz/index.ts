@@ -26,6 +26,7 @@ const igual = (a: string, b: string) => { if (a.length !== b.length) return fals
 // ---------- catálogo (cache de 10 min na memória da função) ----------
 type Prod = { code: string; name: string; loc: string; ean: string; forn: string[]; t: string[]; f: string[]; nt: number };
 let CAT: Prod[] = [], CAT_EM = 0, DICA = "", FAMILIAS = "";
+const DF = new Map<string, number>(); // em quantos produtos cada palavra aparece
 async function catalogo(): Promise<Prod[]> {
   if (CAT.length && Date.now() - CAT_EM < 600_000) return CAT;
   const out: Prod[] = [];
@@ -41,6 +42,7 @@ async function catalogo(): Promise<Prod[]> {
     if (!data || data.length < 1000) break;
   }
   CAT = out; CAT_EM = Date.now();
+  DF.clear(); for (const p of out) for (const t of new Set(p.t)) DF.set(t, (DF.get(t) || 0) + 1);
   // lista compacta de modelos (marca: modelo [medidas]) para o intérprete entender o que foi falado
   const fam = new Map<string, Set<string>>();
   for (const p of out) {
@@ -73,10 +75,19 @@ const DIG = ["zero", "um", "dois", "tres", "quatro", "cinco", "seis", "sete", "o
 function numeros(t: string) {
   t = t.replace(/\b(?:(?:zero|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove)\s+){2,}(?:zero|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove)\b/g,
     (m) => m.split(/\s+/).map((x) => DIG.indexOf(x === "uma" ? "um" : x === "duas" ? "dois" : x)).join(""));
-  const out: string[] = []; let acc: number | null = null;
-  const flush = () => { if (acc !== null) { out.push(String(acc)); acc = null; } };
+  // Cada número segue centena > dezena > unidade; quando a ordem quebra, começou outro número.
+  // Assim código falado em pedaços junta certo: "cento e dois noventa" = 102 90 = 10290; "dez duzentos e noventa" = 10 290.
+  const classe = (v: number) => v >= 100 ? 3 : v >= 20 ? 2 : v >= 10 ? 1.5 : 1;
+  const out: string[] = []; let acc: number | null = null, ult = 9;
+  const flush = () => { if (acc !== null) { out.push(String(acc)); acc = null; } ult = 9; };
   for (const x of t.split(/\s+/)) {
-    if (x in UN) { const v = UN[x]; acc = v === 1000 ? (acc || 1) * 1000 : (acc || 0) + v; }
+    if (x in UN) {
+      const v = UN[x];
+      if (v === 1000) { acc = (acc || 1) * 1000; ult = 9; continue; }
+      const c = classe(v);
+      if (acc !== null && (c >= ult || (ult === 1.5 && c === 1) || v === 0 || ult === 0)) flush();
+      acc = (acc || 0) + v; ult = v === 0 ? 0 : c;
+    }
     else if (x === "e" && acc !== null) { /* "cento e vinte" */ }
     else { flush(); out.push(x); }
   }
@@ -106,9 +117,13 @@ function buscar(cat: Prod[], texto: string) {
   const qd = q.filter((t) => /^\d{4,}$/.test(t));
   const exato = cat.find((p) => qd.includes(p.code) || (p.ean && qd.includes(p.ean)));
   if (exato) return [exato, ...cat.filter((p) => p !== exato && p.name.split(" - ")[1] === exato.name.split(" - ")[1]).slice(0, 3)];
+  // palavra rara no catálogo (nome do modelo: "disk", "seixo") pesa o dobro de palavra comum (acabamento, medida, "p", "g")
+  const peso = q.map((t) => /^\d+$/.test(t) ? 1 : (DF.get(t) || 0) <= Math.max(8, cat.length * 0.012) ? 2 : 1);
+  const total = peso.reduce((a, b) => a + b, 0);
   const r = cat.map((p) => {
     let s = 0, usados = 0;
-    for (const t of q) {
+    for (let qi = 0; qi < q.length; qi++) {
+      const t = q[qi];
       let best = 0;
       const ft = fon(t);
       for (let k = 0; k < p.t.length; k++) {
@@ -118,15 +133,16 @@ function buscar(cat: Prod[], texto: string) {
         if (!/^\d/.test(t) && t.length > 3 && u.length > 3) { const r2 = 1 - lev(t, u) / Math.max(t.length, u.length); if (r2 >= 0.72) best = Math.max(best, r2); }
         else if (t.length >= 3 && u.startsWith(t)) best = Math.max(best, 0.6);
         if (!/^\d/.test(t) && u.length >= 3 && t.startsWith(u)) best = Math.max(best, 0.9);
+        if (!/^\d/.test(t) && p.f[k].length >= 4 && ft.startsWith(p.f[k])) best = Math.max(best, 0.9); // "disque" soa como DISK
       }
-      s += best;
+      s += best * peso[qi];
       if (best > 0) usados++;
     }
     // desempate: entre os que batem igual, o nome com menos palavras sobrando (mais exato) vem antes
     const sobra = Math.max(0, p.nt - usados - 1); // a marca pode sobrar
     const nn = norm(p.name);
     const literal = crus.filter((w) => nn.includes(w)).length * 0.01; // "dourado" falado prefere DOURADO a GOLD
-    return { p, s: s / q.length - sobra * 0.012 + literal };
+    return { p, s: s / total - sobra * 0.012 + literal };
   }).filter((x) => x.s >= 0.34).sort((a, b) => b.s - a.s);
   return r.slice(0, 4).map((x) => x.p);
 }
