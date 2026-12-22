@@ -25,7 +25,7 @@ const igual = (a: string, b: string) => { if (a.length !== b.length) return fals
 
 // ---------- catálogo (cache de 10 min na memória da função) ----------
 type Prod = { code: string; name: string; loc: string; ean: string; forn: string[]; t: string[]; f: string[]; nt: number };
-let CAT: Prod[] = [], CAT_EM = 0, DICA = "", FAMILIAS = "";
+let CAT: Prod[] = [], CAT_EM = 0, DICA = "", FAMILIAS = "", VOCAB = "";
 const DF = new Map<string, number>(); // em quantos produtos cada palavra aparece
 async function catalogo(): Promise<Prod[]> {
   if (CAT.length && Date.now() - CAT_EM < 600_000) return CAT;
@@ -43,6 +43,8 @@ async function catalogo(): Promise<Prod[]> {
   }
   CAT = out; CAT_EM = Date.now();
   DF.clear(); for (const p of out) for (const t of new Set(p.t)) DF.set(t, (DF.get(t) || 0) + 1);
+  // todas as palavras que aparecem nos nomes (pega modelos cadastrados fora do padrão "MARCA - PUX. MODELO - ...", como TRELIS)
+  VOCAB = [...DF.keys()].filter((t) => /^[a-z]{3,}$/.test(t)).sort().join(" ").toUpperCase();
   // lista compacta de modelos (marca: modelo [medidas]) para o intérprete entender o que foi falado
   const fam = new Map<string, Set<string>>();
   for (const p of out) {
@@ -170,7 +172,7 @@ async function transcrever(b64: string, mime: string) {
 // ---------- IA que escolhe o puxador (GPT) ----------
 // As regras acima só juntam os candidatos; quem decide qual produto a pessoa pediu é o modelo,
 // olhando a fala, os candidatos e a lista de modelos da loja. Se a IA falhar, vale a ordem das regras.
-const MODELO_IA = ["gpt-4.1-mini", "gpt-4o-mini"];
+const MODELO_IA = ["gpt-4.1", "gpt-4.1-mini"];
 async function escolherIA(cat: Prod[], texto: string): Promise<{ itens: Prod[]; nota: string } | null> {
   const chave = await chaveOpenai();
   if (!chave) return null;
@@ -179,22 +181,28 @@ async function escolherIA(cat: Prod[], texto: string): Promise<{ itens: Prod[]; 
     "grafia, palavras grudadas ou nomes escritos pelo som: \"K128 Gold\" = Ken 128 Gold; \"Fênix\" = Phenix; \"Telus\" = Tellus; \"Disque\" = Disk) " +
     "e uma lista de CANDIDATOS do cadastro (código | nome). Escolha o produto que a pessoa pediu.\n" +
     "Regras:\n" +
-    "1. O nome do MODELO é o que mais importa; depois a medida (mm, ou P/M/G); depois o acabamento.\n" +
-    "2. Dourado e gold são acabamentos diferentes: se a pessoa disse \"dourado\", prefira DOURADO; se disse \"gold\", prefira GOLD. " +
+    "1. Primeiro descubra qual MODELO foi falado: compare o SOM da palavra falada com os nomes dos candidatos e com as listas abaixo " +
+    "(ex.: \"Dredes\" ou \"Treres\" = TRELIS; \"Naicu\" = NAICO). O modelo é o que mais importa; depois a medida (mm, ou P/M/G); depois o acabamento.\n" +
+    "2. Só escolha um candidato se o nome do modelo dele soa como o que foi falado. Ter o mesmo acabamento ou a mesma medida NÃO basta: " +
+    "nunca escolha um produto de outro modelo só porque é dourado, preto etc.\n" +
+    "3. Dourado e gold são acabamentos diferentes: se a pessoa disse \"dourado\", prefira DOURADO; se disse \"gold\", prefira GOLD. " +
     "NIQ = níquel; ESC = escovado; ACET = acetinado.\n" +
-    "3. Se o modelo existe nos candidatos mas não naquela medida ou acabamento exatos, escolha o mais próximo do MESMO modelo.\n" +
-    "4. Se nenhum candidato é do modelo falado, procure na lista de MODELOS abaixo o de som mais parecido e devolva em \"busca\" o texto " +
-    "\"MARCA MODELO MEDIDA ACABAMENTO\" escrito como no cadastro, deixando \"codigo\" vazio.\n" +
-    "5. Se a fala não parece pedido de puxador, devolva tudo vazio. Nunca invente código: só use código que está nos candidatos.\n" +
-    "Responda SOMENTE JSON: {\"codigo\":\"\",\"busca\":\"\"}\n\nMODELOS DA LOJA (MARCA: modelo [medidas em mm]):\n" + FAMILIAS;
+    "4. Se o modelo existe nos candidatos mas não naquela medida ou acabamento exatos, escolha o mais próximo do MESMO modelo.\n" +
+    "5. Se nenhum candidato é do modelo falado, ache nas listas abaixo a palavra de som mais parecido e devolva em \"busca\" o texto " +
+    "\"MODELO MEDIDA ACABAMENTO\" com o modelo escrito exatamente como na lista, deixando \"codigo\" vazio.\n" +
+    "6. Se não der para saber o modelo, ou a fala não é pedido de puxador, devolva tudo vazio (é melhor não achar do que mostrar o produto errado). " +
+    "Descrição sem nome de modelo (\"redondinho preto pequeno\") pode escolher o candidato que mais combina.\n" +
+    "7. Nunca invente código: só use código que está nos candidatos.\n" +
+    "Responda SOMENTE JSON: {\"modelo\":\"\",\"codigo\":\"\",\"busca\":\"\"} (em \"modelo\", o modelo que você entendeu).\n\n" +
+    "MODELOS DA LOJA (MARCA: modelo [medidas em mm]):\n" + FAMILIAS + "\n\nTODAS AS PALAVRAS DOS NOMES DO CADASTRO:\n" + VOCAB;
   const usuario = "FALA: " + JSON.stringify(texto) + "\n\nCANDIDATOS:\n" + (cands.map((p) => p.code + " | " + p.name).join("\n") || "(nenhum)");
   for (const model of MODELO_IA) {
     let r: Response;
     try {
       r = await fetch("https://api.openai.com/v1/chat/completions", {
-        method: "POST", signal: AbortSignal.timeout(9000),
+        method: "POST", signal: AbortSignal.timeout(12000),
         headers: { Authorization: "Bearer " + chave, "Content-Type": "application/json" },
-        body: JSON.stringify({ model, temperature: 0, max_tokens: 80, response_format: { type: "json_object" },
+        body: JSON.stringify({ model, temperature: 0, max_tokens: 100, response_format: { type: "json_object" },
           messages: [{ role: "system", content: sistema }, { role: "user", content: usuario }] }),
       });
     } catch (e) { console.error("ia", model, String(e)); return null; }
@@ -205,9 +213,15 @@ async function escolherIA(cat: Prod[], texto: string): Promise<{ itens: Prod[]; 
       const o = JSON.parse(String(j.choices?.[0]?.message?.content || "{}"));
       const cod = String(o.codigo || "").trim(), busca = String(o.busca || "").trim();
       const achou = cod ? cands.find((p) => p.code === cod) : undefined;
-      if (achou) return { itens: [achou, ...cands.filter((p) => p !== achou).slice(0, 3)], nota: "ia escolheu " + cod };
-      if (busca) { const l = buscar(cat, busca); if (l.length) return { itens: l, nota: "ia buscou " + JSON.stringify(busca) }; }
-      return { itens: [], nota: "ia: nada" };
+      if (achou) return { itens: [achou, ...cands.filter((p) => p !== achou).slice(0, 3)], nota: "ia escolheu " + cod + " (" + String(o.modelo || "") + ")" };
+      if (busca) {
+        // só valem produtos do modelo que a IA entendeu; se esse modelo não existe no cadastro, não mostra nada
+        const mt = toks(String(o.modelo || "")).filter((t) => !/^\d+$/.test(t));
+        const doModelo = mt.length ? cat.filter((p) => mt.every((t) => p.t.includes(t))) : [];
+        if (doModelo.length) { const l = buscar(doModelo, busca, 4, 0); return { itens: l.length ? l : doModelo.slice(0, 4), nota: "ia buscou " + JSON.stringify(busca) }; }
+        return { itens: [], nota: "ia: modelo fora do cadastro " + JSON.stringify(busca) };
+      }
+      return { itens: [], nota: "ia: nada (" + String(o.modelo || "") + ")" };
     } catch { return null; }
   }
   return null;
