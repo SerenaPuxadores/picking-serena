@@ -298,7 +298,9 @@ document.documentElement.classList.add("ps-test"); // no teste os botões "Simul
     let G; try{ G=JSON.parse(ls.get(K)||"null"); }catch(e){}
     G ||= REAL ? {radar:clone(REAL.radar), config:clone(REAL.config)} : {config:{on:{"u-est":1}}, radar:{lido_em:new Date().toISOString(), desde:dia(90), movs:120, saldo:{"14410":-3,"16120":9,"17333":12}, parado:{"17333":dia(200)}, giro:{"16120":[14,40]}, devol:{"16120":[dia(4),"D","1001",2]}, canc:{"12045":[dia(2),"PV-90001",2]}, div:{},
       ind:[{id:"t1",n:3,sku:"13088",t:"Saldo baixado duas vezes",s:"Mostra 9, deveriam ser 16",d:[["Ajuste","-7"]],f:"Devolver +7 no Gerentec"}]}};
-    window.psGd={ async load(){ return clone(G); }, async salvar(id,d){ G[id]=clone(d); ls.set(K,JSON.stringify(G)); }, watch(){ return ()=>{}; } };
+    window.psGd={ async fotos(){ return clone(G.fotos||{}); }, async salvarFoto(id,f){ G.fotos={...(G.fotos||{})}; if(f) G.fotos[id]=f; else delete G.fotos[id]; ls.set(K,JSON.stringify(G)); }, async avisar(){ return {status:"enviado"}; },
+      async tv(){ const c=(await window.psCont.load()), h=new Date(), dia=h.getFullYear()+"-"+String(h.getMonth()+1).padStart(2,"0")+"-"+String(h.getDate()).padStart(2,"0"); return c.contagens.filter(o=>o.origem==="guardiao"&&o.dia===dia).map(o=>({id:o.para, nome:(DB.users[o.para]?.name||"").split(" ")[0], foto:G.fotos?.[o.para]||null, fim:o.status==="fin"})); },
+      async load(){ return clone(G); }, async salvar(id,d){ G[id]=clone(d); ls.set(K,JSON.stringify(G)); }, watch(){ return ()=>{}; } };
   })();
   /* Rastreio do estoque no ambiente de teste (guardado neste navegador) */
   (()=>{ const K="ps-test-estoque-v1", nowI=()=>new Date().toISOString(), clone=x=>JSON.parse(JSON.stringify(x));
