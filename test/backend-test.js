@@ -8,7 +8,8 @@
 document.documentElement.classList.add("ps-test"); // no teste os botões "Simular leitura (demo)" continuam visíveis
 
 (function(){
-  const KEY = "ps-test-db-v15", UKEY = "ps-test-user";
+  const REAL = window.PS_REAL || null; // teste com o cadastro de verdade (não fica no repositório)
+  const KEY = "ps-test-db-v15" + (REAL?"-real1":""), UKEY = "ps-test-user";
   const mem = {};
   const ls = {
     get(k){ try{ return localStorage.getItem(k); }catch(e){ return mem[k] ?? null; } },
@@ -115,7 +116,8 @@ document.documentElement.classList.add("ps-test"); // no teste os botões "Simul
 
   let DB;
   try{ DB = JSON.parse(ls.get(KEY) || "null"); }catch(e){ DB = null; }
-  if(!DB || !DB.orders) DB = seed();
+  if(!DB || !DB.orders){ DB = seed();
+    if(REAL){ Object.values(DB.products).forEach(p=>p.loc=""); Object.assign(DB.products, clone(REAL.products)); DB.blocks = clone(REAL.blocks); Object.assign(DB.users, clone(REAL.users)); } }
   const save = () => ls.set(KEY, JSON.stringify(DB));
   save();
 
@@ -271,9 +273,9 @@ document.documentElement.classList.add("ps-test"); // no teste os botões "Simul
   window.psStorage = { async upload(path, file){ return URL.createObjectURL(file); }, async remove(){ } };
   /* Contagem de estoque (simulação): tabelas no navegador; saldo do AdSomos com físico/reservado de exemplo */
   (function(){
-    const CK="ps-test-contagem-v1", uidOf=()=>ls.get(UKEY)||"u-admin";
-    let T; try{ T=JSON.parse(ls.get(CK)||"null"); }catch(e){} T ||= {contagens:[], itens:[], divs:[], seq:1};
-    if(!T.contagens.some(c=>c.origem==="guardiao")){ const d=new Date(), dia=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    const CK="ps-test-contagem-v1"+(REAL?"-real1":""), uidOf=()=>ls.get(UKEY)||"u-admin";
+    let T; try{ T=JSON.parse(ls.get(CK)||"null"); }catch(e){} T ||= REAL ? clone(REAL.cont) : {contagens:[], itens:[], divs:[], seq:1};
+    if(!REAL && !T.contagens.some(c=>c.origem==="guardiao")){ const d=new Date(), dia=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
       ["u-est","u-admin"].forEach(u=>T.contagens.push({id:"dia-"+u, nome:"Contagem do dia "+dia.slice(8)+"/"+dia.slice(5,7), tipo:"end", arm:"est", ruas:[], lados:[], marcas:[], escopo:"sem", status:"and", origem:"guardiao", skus:["13088","12045","15002"], para:u, dia, criado_por:null, criado_em:d.toISOString(), updated_at:d.toISOString()})); }
     const save=()=>ls.set(CK, JSON.stringify(T)), subs=new Set(), ev=(t,tipo,nw,old)=>subs.forEach(cb=>cb(t,{eventType:tipo,new:nw,old:old||nw}));
     const SAL={"13088":[24,0],"12045":[40,2],"14410":[15,0],"15002":[6,3],"16120":[9,0],"17333":[12,0]};
@@ -287,9 +289,16 @@ document.documentElement.classList.add("ps-test"); // no teste os botões "Simul
       async apagarItem(cid,e,s){ T.itens=T.itens.filter(i=>!(i.contagem_id===cid&&i.endereco===e&&i.sku===s)); save(); ev("contagem_itens","DELETE",null,{contagem_id:cid,endereco:e,sku:s}); return null; },
       async gravarDiv(r){ let x=T.divs.find(d=>d.contagem_id===r.contagem_id&&d.sku===r.sku&&["saldo","aguarda","ajuste","fora"].includes(d.status)); if(x) Object.assign(x,r,{updated_at:nowI()}); else { x={id:T.seq++, ...r, updated_at:nowI()}; T.divs.push(x); } save(); ev("contagem_divergencias","UPDATE",clone(x)); return clone(x); },
       async atualizarDiv(did,p){ const x=T.divs.find(d=>d.id===did); if(!x) return null; Object.assign(x,p,{updated_at:nowI()}); save(); ev("contagem_divergencias","UPDATE",clone(x)); return clone(x); },
-      async saldo(s){ await new Promise(z=>setTimeout(z,900)); if(s==="16120") throw new Error("O AdSomos não respondeu a tempo"); const v=SAL[s]||[10,0]; return {fisico:v[0], reservado:v[1]}; },
+      async saldo(s){ await new Promise(z=>setTimeout(z,900)); if(s==="16120") throw new Error("O AdSomos não respondeu a tempo"); const v=REAL ? [REAL.radar.saldo[s] ?? 10, 0] : SAL[s]||[10,0]; return {fisico:v[0], reservado:v[1]}; },
       watch(cb){ subs.add(cb); setTimeout(()=>cb("ligado",null),0); return ()=>subs.delete(cb); }
     };
+  })();
+  /* Guardião do Estoque (simulação) */
+  (()=>{ const K="ps-test-guardiao-v1"+(REAL?"-real1":""), dia=n=>new Date(Date.now()-n*864e5).toISOString().slice(0,10);
+    let G; try{ G=JSON.parse(ls.get(K)||"null"); }catch(e){}
+    G ||= REAL ? {radar:clone(REAL.radar), config:clone(REAL.config)} : {config:{on:{"u-est":1}}, radar:{lido_em:new Date().toISOString(), desde:dia(90), movs:120, saldo:{"14410":-3,"16120":9,"17333":12}, parado:{"17333":dia(200)}, giro:{"16120":[14,40]}, devol:{"16120":[dia(4),"D","1001",2]}, canc:{"12045":[dia(2),"PV-90001",2]}, div:{},
+      ind:[{id:"t1",n:3,sku:"13088",t:"Saldo baixado duas vezes",s:"Mostra 9, deveriam ser 16",d:[["Ajuste","-7"]],f:"Devolver +7 no Gerentec"}]}};
+    window.psGd={ async load(){ return clone(G); }, async salvar(id,d){ G[id]=clone(d); ls.set(K,JSON.stringify(G)); }, watch(){ return ()=>{}; } };
   })();
   /* Rastreio do estoque no ambiente de teste (guardado neste navegador) */
   (()=>{ const K="ps-test-estoque-v1", nowI=()=>new Date().toISOString(), clone=x=>JSON.parse(JSON.stringify(x));

@@ -463,7 +463,7 @@ Pedido **pronto na colmeia** (aguardando o cliente retirar ou o envio) há mais 
 ---
 
 ## 9a. Menu no celular
-No celular (tela estreita), os setores ficam numa **barra com ícones embaixo da tela** (como nos apps do iPhone e do Android): aparecem até 4 setores e o botão **Mais** (⋯), que abre o menu lateral com todos os setores e a conta (Sair). O setor aberto sempre aparece na barra. A barra some nas telas de tarefa (separação, movimentar, contar, vincular), que têm o botão Voltar. No celular as abas e filtros ficam numa linha só e deslizam para o lado, e os textos de explicação ficam escondidos. No computador o menu fica no topo, com ícones e em grupos: **Gestão**, **Comercial**, **Expedição** (Separação, Separados, Conferência e-commerce), **Colmeias**, **Estoque** (Locais, Contagem), **Compras** (Compras, Recebimentos) e **Configurações** (Chamados, Usuários). Clique no grupo para abrir o submenu. No menu lateral do celular os mesmos grupos aparecem como títulos.
+No celular (tela estreita), os setores ficam numa **barra com ícones embaixo da tela** (como nos apps do iPhone e do Android): aparecem até 4 setores e o botão **Mais** (⋯), que abre o menu lateral com todos os setores e a conta (Sair). O setor aberto sempre aparece na barra. A barra some nas telas de tarefa (separação, movimentar, contar, vincular), que têm o botão Voltar. No celular as abas e filtros ficam numa linha só e deslizam para o lado, e os textos de explicação ficam escondidos. No computador o menu fica no topo, com ícones e em grupos: **Gestão**, **Comercial**, **Expedição** (Separação, Separados, Conferência e-commerce), **Colmeias**, **Estoque** (Locais, Contagem, Guardião), **Compras** (Compras, Recebimentos) e **Configurações** (Chamados, Usuários). Clique no grupo para abrir o submenu. No menu lateral do celular os mesmos grupos aparecem como títulos.
 
 ---
 
@@ -525,6 +525,13 @@ Lista de todas as contagens, em cards (toque para abrir). Sempre compara com o *
 - **Atualizar saldo do AdSomos**: consulta de novo os itens em "Verificar reservado" e "Sem saldo". Se bater (ex.: o pedido foi faturado), fica **Resolvido**; se o reservado zerou e não bate, vai para **Precisa ajuste**.
 
 ---
+
+## 9f. Guardião do Estoque (Estoque → Guardião)
+Só Administrador e Supervisor. No celular: **Mais → Guardião**. Quatro abas:
+- **Hoje**: quantos produtos foram contados nos últimos 90 dias e quatro números que, ao tocar, mostram a lista de produtos: **Sugeridos** (ou **Na lista de hoje**), **Sem contar**, **Conferidos** e **Divergentes**. Ao lado aparece quem é a vez de contar (quem contou menos). **Enviar lista** manda a lista para a pessoa: ela vê o card **Sua contagem do dia** na Contagem. **Trocar pessoa** escolhe outra. **Tirar da lista** remove um produto. **Cancelar lista** (só Administrador) apaga a lista enviada.
+- **Radar**: Indícios, Negativos, Devoluções, Cancelados, Alto giro e Parados, com a data da última leitura da AdSomos. **Mandar contar** põe o produto na lista de hoje ou, se ainda não foi enviada, na próxima. **Resolvido** fecha um indício.
+- **Divergências**: a mesma lista da aba Divergentes da Contagem, com a causa encontrada na AdSomos (**Causa clara** ou **Causa provável**) e o que fazer. **Dar baixa** resolve a divergência já explicada, sem ajuste.
+- **Ajustes**: quem conta, o que o Guardião olha, produtos por dia e os limites de alto giro e de parado.
 
 ## 9e. Reposição e rastreio do estoque (Locais)
 - Onde fica: **Locais → Movimentar**, **Locais → Reposição** e **Locais → Rastreio**. Quem usa: Administrador, Supervisor e Estoque. O separador usa a reposição dentro da separação.
