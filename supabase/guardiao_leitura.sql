@@ -79,7 +79,13 @@ begin
     'parado', (select coalesce(jsonb_object_agg(sku, ult), '{}') from gd_p where fisico > 0 and ult < hoje - 28),
     'giro', (select coalesce(jsonb_object_agg(sku, jsonb_build_array(n, q)), '{}') from (select sku, count(distinct serie||'-'||nota) n, sum(qtd)::float8 q from private.gd_movs where not entra and op in ('1P','1PE','32P') and hora >= hoje - 30 and sku in (select sku from gd_p) group by sku having count(distinct serie||'-'||nota) >= 2) z),
     'devol', (select coalesce(jsonb_object_agg(sku, j), '{}') from (select distinct on (sku) sku, jsonb_build_array(hora::date, case when op='10P' then 'T' else 'D' end, nota, qtd::float8) j from private.gd_movs where entra and op in ('3P','10P') and hora >= hoje - 30 and sku in (select sku from gd_p) order by sku, hora desc) z),
-    'canc', (select coalesce(jsonb_object_agg(sku, j), '{}') from (select distinct on (sku) sku, jsonb_build_array(em, 'PV-'||pv, qtd::float8) j from private.gd_cancel where em >= hoje - 30 and sku in (select sku from gd_p) order by sku, em desc) z),
+    'canc', (select coalesce(jsonb_object_agg(sku, j), '{}') from (select distinct on (c.sku) c.sku, jsonb_build_array(c.em, c.ref, c.qtd::float8) j from (
+        select sku, em, 'PV-'||pv ref, qtd from private.gd_cancel
+        union all -- site e marketplaces: o Picking guarda o cancelamento da Magazord ("Situação mudou" não é cancelamento)
+        select z->>'code', (to_timestamp((x.data->>'deletedAt')::numeric/1000) at time zone 'America/Sao_Paulo')::date, x.id, sum((z->>'qty')::numeric)
+          from public.orders x cross join lateral jsonb_array_elements(x.data->'items') z
+         where x.data->>'status' = 'excluido' and x.data->>'deleteReason' ~* 'cancelad' and x.data->>'deletedAt' ~ '^\d+$' and jsonb_typeof(x.data->'items') = 'array' group by 1,2,3) c
+       where c.em >= hoje - 30 and c.sku in (select sku from gd_p) order by c.sku, c.em desc) z),
     'ind', v_ind, 'div', v_div);
   insert into public.guardiao (id, dados, por) values ('radar', r, null) on conflict (id) do update set dados = excluded.dados, por = null;
   drop table gd_p;
