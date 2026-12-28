@@ -132,6 +132,12 @@
       return () => sb.removeChannel(ch);
     }
   };
+  /* Guardião do Estoque: tabela guardiao (supabase/guardiao_tela.sql) */
+  window.psGd = {
+    async load(){ return Object.fromEntries((await ctq(sb.from("guardiao").select("id,dados"))).map(r => [r.id, r.dados])); },
+    salvar: (id, dados) => ctq(sb.from("guardiao").upsert({ id, dados })),
+    watch(cb){ const ch = sb.channel("guardiao-" + uid()); ch.on("postgres_changes", { event:"*", schema:"public", table:"guardiao" }, () => cb()); ch.subscribe(); return () => sb.removeChannel(ch); }
+  };
   /* Rastreio do estoque por local: tabelas estoque_locais, estoque_saldos, estoque_movs, estoque_colmeia_vazia (supabase/rastreio.sql) */
   const estErr = m => /SALDO_INSUFICIENTE:(\d+)/.test(m) ? `Só tem ${m.match(/SALDO_INSUFICIENTE:(\d+)/)[1]} pç nesse local` : /LOCAL_NAO_CADASTRADO/.test(m) ? "Endereço de reposição não cadastrado" : /LOCAL_COM_PECAS/.test(m) ? "Esse endereço ainda tem peças" : /SEM_PERMISSAO/.test(m) ? "Seu nível não permite essa movimentação" : /MESMO_LOCAL/.test(m) ? "Origem e destino são o mesmo local" : (m || "Falha de conexão");
   const estq = async q => { const { data, error } = await q; if(error) throw new Error(estErr(error.message)); return data; };

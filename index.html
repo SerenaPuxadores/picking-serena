@@ -1521,6 +1521,38 @@ button.slot{cursor:pointer;padding:0}
   .arrived .m-ring{opacity:.6;transform:scale(1.6)}
 }
 /* ================== Contagem de estoque (inventário) · identidade Serena: petróleo, areia e dourado ================== */
+/* ---- Guardião do Estoque ---- */
+@media(max-width:620px){.ctm.gd .cttabs{gap:0;justify-content:space-between}.ctm.gd .cttabs button{padding:0 7px;font-size:15px;gap:5px}}
+.gdwall{background:#0C3D45;color:#fff;border-radius:18px;padding:20px;margin-bottom:22px}
+.gdwall h1{font-family:var(--body);font-size:clamp(23px,3.4vw,34px);font-weight:700;letter-spacing:-.01em;text-wrap:balance;color:#fff}
+.gdwall p{margin:6px 0 16px;color:#B9D0D3;font-size:15px}
+.gdk{display:grid;gap:10px;grid-template-columns:repeat(4,minmax(0,1fr))}.gdk.r{grid-template-columns:repeat(6,minmax(0,1fr))}
+.gdk button{display:grid;gap:6px;text-align:left;padding:14px;border-radius:12px;border:2px solid transparent;background:#17525D;color:#DCE8E9;font:600 15px var(--body);cursor:pointer;min-width:0;transition:transform .14s cubic-bezier(.23,1,.32,1)}
+.gdk button:active{transform:scale(.98)}.gdk button[aria-pressed=true]{background:#fff;color:#0C3D45;border-color:#D6B25E}
+.gdk b{font-size:clamp(26px,3.2vw,36px);line-height:1}.gdk span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:900px){.gdk.r{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){.gdk{grid-template-columns:1fr 1fr;gap:8px}.gdk.r button{padding:12px 10px;font-size:14px}.gdwall{padding:18px 14px}}
+.gd2{display:grid;gap:26px 34px}@media(min-width:960px){.gd2{grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);align-items:start}}@media(max-width:959px){.gd2>aside{order:-1}}
+.gdh{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin-bottom:8px}.ctm .gdh h2,.ctm .gdcfg h2{font-family:var(--body);font-size:20px;font-weight:700}
+.gdli{border-top:1px solid var(--line)}
+.gdli>button{display:grid;grid-template-columns:34px minmax(0,1fr) 22px;gap:12px;align-items:center;width:100%;min-height:62px;padding:9px 2px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.gdli .a{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gdli .b{display:block;font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gdli svg{width:20px;height:20px}.gdli .ch{color:var(--muted);transition:transform .2s}.gdli>button[aria-expanded=true] .ch{transform:rotate(180deg)}
+.gdq{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:var(--cs);color:var(--cp)}.gdq.ok{background:var(--ok);color:var(--surface)}.gdq.di{background:var(--bad);color:var(--surface)}.gdq.md{background:#D6B25E;color:#0C3D45}
+.gdm{padding:2px 2px 18px 46px;display:grid;gap:12px}.gdm dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 18px;font-size:15px}.gdm dt{color:var(--muted)}.gdm dd{margin:0;font-weight:500}.gdm p{margin:0;font-size:17px;font-weight:600;line-height:1.3}
+@media(max-width:620px){.gdm{padding-left:2px}}
+.gdm .ctacts,.gdp .ctacts{margin:0}
+.gdp{background:var(--cs);border-radius:16px;padding:18px;display:grid;gap:14px;margin-bottom:12px}.gdp h3{font-family:var(--body);font-size:21px;font-weight:700}.gdp small{display:block;font-size:15px;color:var(--muted);margin-top:3px}
+.gdwho{display:flex;align-items:center;gap:14px}.gdwho img{width:54px;height:54px;border-radius:50%;flex:none;object-fit:cover}.gdwho>div{min-width:0}
+.gdbar{height:10px;border-radius:5px;background:color-mix(in srgb,var(--ink) 14%,transparent);overflow:hidden}.gdbar i{display:block;height:100%;background:var(--cg);transition:width .4s cubic-bezier(.23,1,.32,1)}
+.gdmais{width:100%;margin-top:14px}.gdn{font-size:14px;color:var(--muted);margin:14px 0 0}.gdn.w{color:var(--cw);font-weight:600}
+.gdcfg{display:grid;gap:30px 48px}@media(min-width:900px){.gdcfg{grid-template-columns:1fr 1fr}}.gdcfg h2{margin-bottom:8px!important}
+.gdr{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:60px;border-top:1px solid var(--line)}.gdr small{display:block;color:var(--muted);font-size:14px}.gdr b{font-weight:600}
+.gdsw{width:52px;height:44px;position:relative;flex:none;border:0;background:none;cursor:pointer;padding:0}.gdsw::before{content:"";position:absolute;inset:7px 0;border-radius:15px;background:color-mix(in srgb,var(--muted) 45%,transparent);transition:background .2s}.gdsw::after{content:"";position:absolute;left:3px;top:10px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s cubic-bezier(.23,1,.32,1)}.gdsw[aria-checked=true]::before{background:var(--ok)}.gdsw[aria-checked=true]::after{transform:translateX(22px)}
+.gdst{display:flex;align-items:center;gap:4px;flex:none}.gdst button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:22px;cursor:pointer}.gdst b{min-width:52px;text-align:center;font-size:19px;font-weight:700}
+.gdcz{background:var(--cs);border-radius:12px;padding:12px 14px;margin:0 0 12px;font-size:15px}.gdcz b{display:block;font-size:16px;margin:6px 0 2px}.gdcz ul{margin:6px 0 0;padding-left:18px;color:var(--muted)}
+.gdk button:focus-visible,.gdli>button:focus-visible,.gdsw:focus-visible,.gdst button:focus-visible{outline:3px solid #D6B25E;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.gdk button,.gdbar i,.gdsw::after,.gdli .ch{transition:none}}
 .ctm{--cp:#0F4C56;--cpd:#0C3D45;--cg:#A9822F;--cs:#EFE4D2;--cw:#9A6A12;--cok:var(--ok);--cbad:var(--bad);font-family:var(--body)}
 .ctm .ctseg .n{background:var(--bad);color:#fff;border-radius:99px;font-size:12px;padding:1px 7px;margin-left:4px}.ctm .ctseg .n.g{background:var(--cs);color:var(--ink)}
 .ctm .esvz{color:var(--muted);text-align:center;padding:28px 16px}
@@ -2287,7 +2319,7 @@ const hoFromHash = () => { const m=location.hash.match(/^#colmeia-(retirou|envia
 usFromHash(); hoFromHash(); window.addEventListener("hashchange", ()=>{ usFromHash(); hoFromHash(); if(state.usPending || state.hoPending) render(); });
 window.addEventListener("hashchange", ()=>{ const on=/^#showroom(=|$)/.test(location.hash); if(on===IS_SHOWROOM) return; IS_SHOWROOM=on; SR.boot=Date.now(); if(!on){ const r=document.getElementById("srRoot"); if(r){ r.querySelector("video")?.pause(); r.remove(); } } render(); });
 window.addEventListener("hashchange", ()=>{ if(location.hash==="#tv"){ state.view="tv"; render(); } else if(state.view==="tv"){ state.view="orders"; render(); } });
-function initialSector(){ const h=location.hash.slice(1); if(["gestao","comercial","expedicao","colmeias","compras","recebimento","estoque","contagem","chamados","usuarios"].includes(h)) return h; return innerWidth>=900 ? "comercial" : "expedicao"; }
+function initialSector(){ const h=location.hash.slice(1); if(["gestao","comercial","expedicao","colmeias","compras","recebimento","estoque","contagem","guardiao","chamados","usuarios"].includes(h)) return h; return innerWidth>=900 ? "comercial" : "expedicao"; }
 state.sector = initialSector();
 
 /* Encomenda guardada aos poucos: peças da encomenda já na colmeia (encStored) e o que ainda falta chegar */
@@ -2323,17 +2355,18 @@ const SEC_ICON = {
   estoque: SVGI('<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),
   contagem: SVGI('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/>'),
   usuarios: SVGI('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>'),
+  guardiao: SVGI('<path d="M12 3l8 3v6c0 4.500-3.200 7.800-8 9-4.800-1.200-8-4.500-8-9V6z"/><path d="M8 12c1.300-1.900 2.600-2.800 4-2.800s2.700.9 4 2.800c-1.300 1.900-2.600 2.800-4 2.800S9.300 13.900 8 12z"/>'),
   mais: SVGI('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>'),
 };
 const NAV_GRUPOS = [
   {g:"gestao"}, {g:"comercial"},
   {g:"expedicao", t:"Expedição", ic:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>', k:["fila","historico","conferencia"]},
   {g:"colmeias"},
-  {g:"est", t:"Estoque", ic:'<path d="M3 21V8l9-5 9 5v13"/><path d="M7 21v-8h10v8M7 17h10"/>', k:["estoque","contagem"]},
+  {g:"est", t:"Estoque", ic:'<path d="M3 21V8l9-5 9 5v13"/><path d="M7 21v-8h10v8M7 17h10"/>', k:["estoque","contagem","guardiao"]},
   {g:"cmp", t:"Compras", ic:'<path d="M6 7h12l1 13H5z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/>', k:["compras","recebimento"]},
   {g:"cfg", t:"Configurações", ic:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>', k:["chamados","usuarios"]},
 ];
-const NAV_NOME = {fila:"Separação", historico:"Separados", conferencia:"Conferência e-commerce", estoque:"Locais", contagem:"Contagem", compras:"Compras", recebimento:"Recebimentos", chamados:"Chamados", usuarios:"Usuários", gestao:"Gestão", comercial:"Comercial", colmeias:"Colmeias"};
+const NAV_NOME = {fila:"Separação", historico:"Separados", conferencia:"Conferência e-commerce", estoque:"Locais", contagem:"Contagem", guardiao:"Guardião", compras:"Compras", recebimento:"Recebimentos", chamados:"Chamados", usuarios:"Usuários", gestao:"Gestão", comercial:"Comercial", colmeias:"Colmeias"};
 function navGruposHTML(){
   const its=navItems(), by=Object.fromEntries(its.map(x=>[x.k,x]));
   const btn=(x,full)=>{ const g=x.k==="gestao", nm=g && soAlertas() ? "Alertas" : NAV_NOME[x.k];
@@ -2345,8 +2378,8 @@ function navGruposHTML(){
     return `<div class="ngrp ${open?"open":""}" data-grp="${G.g}"><button class="ngh" data-ngrp="${G.g}" aria-expanded="${open}" aria-pressed="${on}">${SVGI(G.ic)}<span>${G.t}</span><svg class="ngchev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="ngm" role="menu">${ch.map(x=>btn(x)).join("")}</div></div>`;
   }).join("");
 }
-const SEC_CURTO = {gestao:"Gestão", chamados:"Chamados", comercial:"Comercial", fila:"Separar", historico:"Separados", conferencia:"Conferir", colmeias:"Colmeias", compras:"Compras", recebimento:"Receber", estoque:"Locais", contagem:"Contagem", usuarios:"Usuários"};
-const TAB_ORD = ["fila","historico","colmeias","conferencia","recebimento","estoque","contagem","compras","comercial","gestao","chamados","usuarios"];
+const SEC_CURTO = {gestao:"Gestão", chamados:"Chamados", comercial:"Comercial", fila:"Separar", historico:"Separados", conferencia:"Conferir", colmeias:"Colmeias", compras:"Compras", recebimento:"Receber", estoque:"Locais", contagem:"Contagem", guardiao:"Guardião", usuarios:"Usuários"};
+const TAB_ORD = ["fila","historico","colmeias","conferencia","recebimento","estoque","contagem","guardiao","compras","comercial","gestao","chamados","usuarios"];
 function navItems(){ return allowedSectors().flatMap(k=> k==="expedicao"
   ? ["fila","historico"].filter(t=>t!=="fila" || !sepPcOff() || (can("mesa") && !can("coleta"))).map(t=>({k:t, sec:"expedicao", tab:t, on: state.sector==="expedicao" && (state.sepTab||"fila")===t}))
   : [{k, sec:k, on: state.sector===k}]); }
@@ -2371,7 +2404,7 @@ function barras(){
 }
 const syncTabbar = barras, fabPos = barras;
 function topnav(){
-  const names = {gestao:"Gestão", chamados:"Chamados", comercial:"Comercial", expedicao:"Separação", conferencia:"Conferência e-commerce", colmeias:"Colmeias", compras:"Compras", recebimento:"Recebimento", estoque:"Locais", contagem:"Contagem", usuarios:"Usuários"};
+  const names = {gestao:"Gestão", chamados:"Chamados", comercial:"Comercial", expedicao:"Separação", conferencia:"Conferência e-commerce", colmeias:"Colmeias", compras:"Compras", recebimento:"Recebimento", estoque:"Locais", contagem:"Contagem", guardiao:"Guardião", usuarios:"Usuários"};
   return `<nav class="topnav" aria-label="Setores">
     <button class="navburger ${state.navOpen?"x":""}" id="navBurger" aria-label="Menu" aria-expanded="${!!state.navOpen}" aria-controls="navDrawer"><i></i><i></i><i></i></button>
     <div class="brand">Picking <span>Serena</span></div>
@@ -8566,7 +8599,7 @@ const hasRole = (...l) => myRoles().some(r=>l.includes(r));
 const can = p => myRoles().some(r=>ROLES[r]?.p.includes(p));
 /* Gestão inteira: Administrador. Só a aba Alertas: quem o Administrador liberar (Usuários → "Pode ver os Alertas da Gestão") */
 const soAlertas = () => !can("usuarios") && !state.viewAs && !!(ME.id && USERS[ME.id]?.alertas && USERS[ME.id].active!==false);
-const canSector = s => (SECTOR_PERM[s]||[]).some(can) || (s==="gestao" && soAlertas());
+const canSector = s => (SECTOR_PERM[s]||[]).some(can) || (s==="gestao" && soAlertas()) || (s==="guardiao" && hasRole("admin","supervisor"));
 /* E-commerce: Administrador sempre; demais só com a opção "E-commerce" ligada em Usuários */
 function canEco(){ if(!db) return true; if(state.viewAs) return false; if(myRole()==="admin") return true; return !!(ME.id && USERS[ME.id]?.ecommerce); }
 /* Venda Consultiva: idem, com a opção "Venda Consultiva" em Usuários */
@@ -8598,7 +8631,7 @@ const ecoOk = o => isEco(o) ? canEco() : canCons();
 const sepOf = o => o.status==="separando" && o.startedBy ? o.startedBy : (o.assignTo||"");
 const notMine = o => !!o.assignTo && o.assignTo!==ME.id && !hasRole("admin","supervisor");
 // Colmeias fica ao lado de Separação; para quem não separa, vem depois do setor principal (e nunca é a tela inicial)
-function allowedSectors(){ const sep=canSector("expedicao"); return (sep ? ["gestao","comercial","expedicao","conferencia","colmeias","compras","recebimento","estoque","contagem","chamados","usuarios"] : ["gestao","comercial","conferencia","compras","recebimento","estoque","contagem","colmeias","chamados","usuarios"]).filter(k=>canSector(k) && (k!=="conferencia" || canEco())); }
+function allowedSectors(){ const sep=canSector("expedicao"); return (sep ? ["gestao","comercial","expedicao","conferencia","colmeias","compras","recebimento","estoque","contagem","guardiao","chamados","usuarios"] : ["gestao","comercial","conferencia","compras","recebimento","estoque","contagem","guardiao","colmeias","chamados","usuarios"]).filter(k=>canSector(k) && (k!=="conferencia" || canEco())); }
 
 // Nomes e fotos: guardamos só o id; o nome é resolvido na hora de mostrar
 async function fillNames(root){
@@ -9198,7 +9231,7 @@ function rerender(){
   }
   if(state.view==="pick" && state.phase==="qty") return; // não interrompe a contagem
   const ae=document.activeElement;
-  if((state.sector==="estoque"||state.sector==="usuarios"||state.sector==="compras"||state.sector==="recebimento"||state.sector==="contagem") && ae && /INPUT|SELECT/.test(ae.tagName) && app.contains(ae)){ pendingRender=true; return; } // não apaga o que está sendo digitado
+  if((state.sector==="estoque"||state.sector==="usuarios"||state.sector==="compras"||state.sector==="recebimento"||state.sector==="contagem"||state.sector==="guardiao") && ae && /INPUT|SELECT/.test(ae.tagName) && app.contains(ae)){ pendingRender=true; return; } // não apaga o que está sendo digitado
   if(ae?.id==="histQ") return redesenha();
   render();
 }
@@ -9253,6 +9286,7 @@ function render(){
   app.classList.toggle("sepwide", adminWide);
   if(state.view==="labels") return renderLabels();
   if(state.sector==="contagem") return renderContagem();
+  if(state.sector==="guardiao") return renderGuardiao();
   if(state.sector==="comercial") return renderComercial();
   if(state.sector==="estoque") return state.view==="vinc" ? renderVinc() : state.view==="estmov" ? renderEstMov() : renderEstoque();
   if(state.usPending && can("devolver")){ const o=ORDERS.find(x=>x.id===state.usPending);
@@ -9292,6 +9326,7 @@ const ctS = () => state.ct ||= { tab:"cont", filtro:"and", dfil:"aberto", dq:"",
 const ctModo = () => { try{ return localStorage.getItem("ps-ct-modo")==="manual" ? "manual" : "bip"; }catch(e){ return "bip"; } };
 const ctSetModo = m => { try{ localStorage.setItem("ps-ct-modo", m); }catch(e){} };
 const ctPode = () => can("contagem");
+const ctTela = () => state.sector==="contagem" || state.sector==="guardiao"; // telas que mostram as contagens
 const ctNome = id => id ? `<span data-uid="${esc(id)}" data-fallback="—"></span>` : "—";
 const ctNomeTxt = id => (id && PROFILE_CACHE[id]?.name) || "outra pessoa";
 const ctHora = t => { if(!t) return ""; const d=new Date(t); return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+" "+d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}); };
@@ -9308,7 +9343,7 @@ async function ctLoad(){
   catch(e){ CT.err=e.message||"Não foi possível carregar as contagens"; CT.loaded=true; }
   CT.loading=false;
   if(!CT.unwatch && window.psCont?.watch) CT.unwatch=window.psCont.watch(ctRt);
-  if(state.sector==="contagem") rerender();
+  if(ctTela()) rerender();
 }
 let ctRtT=null;
 function ctRt(t,p){
@@ -9316,7 +9351,7 @@ function ctRt(t,p){
   if(t==="contagens"){ if(p.eventType==="DELETE") CT.cs.delete(p.old.id); else CT.cs.set(p.new.id, p.new); }
   else if(t==="contagem_itens"){ if(p.eventType==="DELETE") CT.its.get(p.old.contagem_id)?.delete(p.old.endereco+"|"+p.old.sku); else ctPutItem(p.new); }
   else if(t==="contagem_divergencias"){ if(p.eventType==="DELETE") CT.divs.delete(p.old.id); else CT.divs.set(p.new.id, p.new); }
-  clearTimeout(ctRtT); ctRtT=setTimeout(()=>{ if(state.sector==="contagem") rerender(); }, 150);
+  clearTimeout(ctRtT); ctRtT=setTimeout(()=>{ if(ctTela()) rerender(); }, 150);
 }
 /* endereços cadastrados e produtos de cada um (refeito quando o cadastro muda) */
 function ctIdx(){
@@ -9414,7 +9449,7 @@ async function ctFotos(codes){
   const falta=[...new Set(codes.map(ceBase).filter(c=>c && !(c in CE_IMG)))]; if(!falta.length) return;
   falta.forEach(c=>CE_IMG[c]="");
   try{ const r=await window.psImg.get(falta); (r||[]).forEach(x=>{ if(x?.codigo && x.url) CE_IMG[ceBase(x.codigo)]=x.url; }); }catch(e){ falta.forEach(c=>delete CE_IMG[c]); return; }
-  if(state.sector==="contagem") rerender();
+  if(ctTela()) rerender();
 }
 const ctFoto = s => { const u=ceImgUrl(s); return `<div class="ctimg">${u?`<img src="${esc(u)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=&quot;vz&quot;>sem foto</span>'">`:`<span class="vz">sem foto</span>`}</div>`; };
 
@@ -9637,7 +9672,7 @@ const ctPCard = (s, sub, right, body) => `<details class="ctpc"><summary><div cl
 const ctKV = a => `<div class="ctkv">${a.map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join("")}</div>`;
 const CT_ST = {saldo:'<span class="ctt w">Sem saldo</span>', ajuste:'<span class="ctt b">Precisa ajuste no Gerentec</span>', aguarda:'<span class="ctt w">Verificar reservado</span>', fora:'<span class="ctt b">Fora do endereço</span>', ajustado:'<span class="ctt ok">Ajustado no Gerentec</span>', resolvido:'<span class="ctt ok">Resolvido</span>'};
 const CT_STT = {saldo:"Sem saldo", ajuste:"Precisa ajuste", aguarda:"Verificar reservado", fora:"Fora do endereço", ajustado:"Ajustado", resolvido:"Resolvido"};
-function ctVDiv(){
+function ctVDiv(emb){ // emb: dentro do Guardião, sem o título e as abas da Contagem
   const C=ctS(), q=C.dq.trim().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""), ws=q?q.split(/\s+/):[];
   const all=[...CT.divs.values()].filter(ctDivVis).sort((a,b)=>(b.em||"").localeCompare(a.em||""));
   const F={aberto:ctAberta, ajuste:d=>d.status==="ajuste", aguarda:d=>d.status==="aguarda"||d.status==="saldo", res:d=>!ctAberta(d), todos:()=>true};
@@ -9646,15 +9681,15 @@ function ctVDiv(){
   const falta=aj.filter(d=>+d.contado<+d.fisico).reduce((a,d)=>a+(+d.fisico)-(+d.contado),0), sobra=aj.filter(d=>+d.contado>+d.fisico).reduce((a,d)=>a+(+d.contado)-(+d.fisico),0);
   const MAX=150, vis=ls.slice(0,MAX);
   ctFotos(vis.map(d=>d.sku));
-  return `<div class="cthero"><div style="display:flex;gap:10px;align-items:center"><h1>Contagem de estoque</h1><button class="ctinfo" data-ct="info" data-v="div" aria-label="Como funciona">?</button></div><div class="ctacts" style="margin:0">${ctPode()?`<button class="ctb" data-ct="sync" ${C.sync?"disabled":""}>${C.sync?"Atualizando…":"Atualizar saldo do AdSomos"}</button><button class="ctb p" data-ct="nova">+ Nova contagem</button>`:""}</div></div>${ctTabs()}
+  return `${emb?`<div class="ctacts" style="margin:0 0 12px"><button class="ctb" data-ct="sync" ${C.sync?"disabled":""}>${C.sync?"Atualizando…":"Atualizar saldo do AdSomos"}</button><button class="ctinfo" data-ct="info" data-v="div" aria-label="Como funciona">?</button></div>`:`<div class="cthero"><div style="display:flex;gap:10px;align-items:center"><h1>Contagem de estoque</h1><button class="ctinfo" data-ct="info" data-v="div" aria-label="Como funciona">?</button></div><div class="ctacts" style="margin:0">${ctPode()?`<button class="ctb" data-ct="sync" ${C.sync?"disabled":""}>${C.sync?"Atualizando…":"Atualizar saldo do AdSomos"}</button><button class="ctb p" data-ct="nova">+ Nova contagem</button>`:""}</div></div>${ctTabs()}`}
   <div class="ctkpis"><button class="ctkpi" data-ct="dfil" data-v="ajuste"><b class="neg">${nAj}</b><span>precisam de ajuste no Gerentec</span></button><button class="ctkpi" data-ct="dfil" data-v="aguarda"><b class="pos">${nAg}</b><span>verificar reservado ou sem saldo</span></button><div class="ctkpi"><b>${nFo}</b><span>fora do endereço cadastrado</span></div><div class="ctkpi"><b><span class="neg">−${ctN(falta)}</span> <span class="pos">+${ctN(sobra)}</span></b><span>peças a ajustar</span></div></div>
   <div class="ctfilt"><div class="ctseg rol">${[["aberto","Em aberto"],["ajuste","Precisa ajuste"],["aguarda","Verificar reservado"],["res","Resolvidos"],["todos","Todos"]].map(([k,t])=>`<button class="${C.dfil===k?"on":""}" data-ct="dfil" data-v="${k}">${t}</button>`).join("")}</div></div><input class="ctin" id="ctDq" value="${esc(C.dq)}" placeholder="Buscar produto, marca, endereço ou contagem" style="margin-bottom:14px" autocomplete="off">
   <div class="ctpl">${vis.map(d=>{ const c=CT.cs.get(d.contagem_id), dif=(+d.contado||0)-(+d.fisico||0), ab=ctAberta(d), semQ=d.motivo==="fora"||d.status==="saldo";
     return ctPCard(d.sku, `${esc(ctMarca(d.sku))} · ${esc((d.enderecos||[]).join(", ")||"sem endereço")} · ${CT_STT[d.status]||""}`, semQ ? CT_ST[d.status] : `<span class="${dif<0?"neg":"pos"}">${ctSinal(dif)}</span>`,
       `${ctKV([["Físico",d.fisico==null?"—":ctN(d.fisico)],["Reservado",ctN(d.reservado)+(+d.separado?` · ${ctN(d.separado)} separada(s)`:"")],["Contado",ctN(d.contado)],["Diferença",semQ?"—":ctSinal(dif)]])}
-      <div class="sm">${CT_ST[d.status]||""} ${ab?ctExpl(d):esc(d.obs||"")}${!ab&&d.resolvido_por?` · ${ctNome(d.resolvido_por)} ${ctHora(d.resolvido_em)}`:""}</div>
-      <div class="sm mut" style="margin-top:6px">${esc(c?.nome||"")} · ${ctNome(d.por)} · ${ctHora(d.em)}</div>
-      ${ab&&ctPode()?`<div class="ctacts">${c?.status==="and"?`<button class="ctb s" data-ct="recontar" data-v="${d.id}">Recontar</button>`:""}${d.status==="ajuste"?`<button class="ctb s p" data-ct="ajustar" data-v="${d.id}">Ajustado no Gerentec</button>`:d.status==="fora"?`<button class="ctb s gh" data-ct="ajustar" data-v="${d.id}">Peça no endereço certo</button>`:""}</div>`:""}`); }).join("") || `<p class="mut">Nenhuma divergência aqui.</p>`}
+      <div class="sm">${gdExplica(d)?`<span class="ctt w">Ver a causa antes de ajustar</span>`:`${CT_ST[d.status]||""} ${ab?ctExpl(d):esc(d.obs||"")}`}${!ab&&d.resolvido_por?` · ${ctNome(d.resolvido_por)} ${ctHora(d.resolvido_em)}`:""}</div>
+      <div class="sm mut" style="margin:6px 0 12px">${esc(c?.nome||"")} · ${ctNome(d.por)} · ${ctHora(d.em)}</div>${gdCausaHTML(d)}
+      ${ab&&ctPode()?`<div class="ctacts">${c?.status==="and"?`<button class="ctb s" data-ct="recontar" data-v="${d.id}">Recontar</button>`:""}${d.status==="ajuste"?`<button class="ctb s p" data-ct="ajustar" data-v="${d.id}">Ajustado no Gerentec</button>`:d.status==="fora"?`<button class="ctb s gh" data-ct="ajustar" data-v="${d.id}">Peça no endereço certo</button>`:""}${gdExplica(d)?`<button class="ctb s" data-gd="explicada" data-v="${d.id}">Dar baixa</button>`:""}</div>`:""}`); }).join("") || `<p class="mut">Nenhuma divergência aqui.</p>`}
   ${ls.length>MAX?`<div class="ctmore">Mostrando ${MAX} de ${ls.length}. Use a busca.</div>`:""}</div>`; }
 
 function ctVNova(){
@@ -9765,6 +9800,7 @@ function ctVResumo(){
 function renderContagem(){
   const C=ctS();
   if(!CT.loaded && !CT.loading) ctLoad();
+  if(ctVe() && !GD.loaded && !GD.loading) gdLoad(); // causas das divergências
   let body;
   if(!CT.loaded) body=`<div class="ctc" style="margin-top:12px">Carregando contagens…</div>`;
   else if(CT.err) body=`<div class="ctc" style="margin-top:12px"><b>${esc(CT.err)}</b><div class="ctacts"><button class="ctb p" data-ct="recarregar">Tentar de novo</button></div></div>`;
@@ -9773,7 +9809,7 @@ function renderContagem(){
   else if(state.view==="ctres") body=ctVResumo();
   else body = C.tab==="div" ? ctVDiv() : ctVLista();
   app.innerHTML = topnav() + `<div class="ctm">${body}</div>`;
-  bindNav(); ctBind(); fillNames(app);
+  bindNav(); ctBind(); gdBind(); fillNames(app);
   const sd=document.getElementById("ctSide"); if(sd && isDesk()) sd.open=true;
 }
 function ctBind(){
@@ -9798,7 +9834,7 @@ const ctAct = {
   dfil(v){ ctS().dfil=v; render(); },
   lista(){ const C=ctS(), c=CT.cs.get(C.cid); if(state.view==="contar" && c && C.aberto && !Object.keys(C.buf).some(s=>(+C.buf[s]||0)>0)) { ctAgora(c,null); C.aberto=null; ctSaveBuf(); } state.view="orders"; render(); scrollTo(0,0); },
   nova(){ ctS().draft=null; state.view="ctnova"; render(); scrollTo(0,0); },
-  abrir(v){ const C=ctS(); C.cid=v; C.hit=null; C.lado="pend"; ctLoadBuf(); const c=CT.cs.get(v);
+  abrir(v){ state.sector="contagem"; const C=ctS(); C.cid=v; C.hit=null; C.lado="pend"; ctLoadBuf(); const c=CT.cs.get(v);
     if(c && C.aberto && (!ctAlvo(c).includes(C.aberto) || ctOcup(c,C.aberto))){ C.aberto=null; C.buf={}; }
     if(c && C.aberto) ctAgora(c, C.aberto); state.view="contar"; render(); scrollTo(0,0); setMsg(C.aberto ? `${C.aberto} aberto` : (c?.tipo==="prod" ? "Leia o produto" : "Leia a etiqueta do endereço"), "info"); },
   resumo(v){ ctS().cid=v; state.view="ctres"; render(); scrollTo(0,0); },
@@ -9841,6 +9877,183 @@ const ctAct = {
     catch(e){ toast("Não foi possível gravar: "+(e.message||e)); } },
   sync(){ ctAtualizarSaldos(); },
   csv(){ const t=ctS()._csv||""; if(navigator.clipboard?.writeText) navigator.clipboard.writeText(t).then(()=>toast("Planilha copiada · cole no Excel"),()=>toast("Não deu para copiar")); else toast("Não deu para copiar"); }
+};
+
+/* ================== Guardião do Estoque (Estoque → Guardião) ==================
+   Só Administrador e Supervisor. Lê a tabela guardiao (supabase/guardiao_tela.sql): radar = última leitura da AdSomos,
+   config = ajustes, fila = pedidos do gestor para a próxima lista, indicios = indícios resolvidos.
+   A lista do dia vira uma contagem com origem 'guardiao' (ver ctGuard); quem conta não vê motivo nem resultado. */
+const GD={loaded:false, loading:false, err:"", radar:null, cfg:null, fila:{}, fech:{}, unwatch:null, busy:false};
+const GD_CFG={on:{}, qtd:12, cr:{neg:1,ind:1,dev:1,can:1,giro:1,par:1}, mes:3, gir:8};
+const gdS = () => state.gd ||= {tab:"hoje", met:"h", rd:"ind", q:"", ab:"", pg:30, vez:0, fora:[], verFech:false};
+const gdDia = t => { const d=new Date(t); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const gdBr = d => String(d||"").slice(0,10).split("-").reverse().join("/"), gdBr2 = d => gdBr(d).slice(0,5);
+const gdDias = d => Math.round((Date.parse(ctHojeStr()+"T12:00:00")-Date.parse(String(d).slice(0,10)+"T12:00:00"))/864e5);
+const gdMeses = d => { const h=ctHojeStr().split("-").map(Number), [a,m,x]=String(d).slice(0,10).split("-").map(Number); return (h[0]-a)*12+h[1]-m-(x>h[2]?1:0); };
+const gdPc = n => ctN(n)+(Math.abs(n)===1?" peça":" peças");
+const gdNorm = t => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const GD_P={box:"M4 4h16v16H4zM4 9h16", ok:"M5 12.5l4.5 4.5L19 7.500", div:"M5 9h14M5 15h14M16 5L8 19", ch:"M6 9l6 6 6-6", ind:"M12 4l9 16H3zM12 10v4M12 17v.1", neg:"M4 6l6 6 4-4 6 8M20 11v5h-5", dev:"M9 7L4 12l5 5M4 12h11a5 5 0 015 5", can:"M12 3a9 9 0 100 18 9 9 0 000-18zM6 6l12 12", giro:"M4 17l6-6 4 4 6-8M15 7h5v5", par:"M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2"};
+const gdIc = (n,c="") => `<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${GD_P[n]}"/></svg>`;
+async function gdLoad(){
+  if(GD.loading) return; GD.loading=true;
+  try{ if(!window.psGd) throw new Error("Sem conexão com o banco de dados"); const r=await window.psGd.load();
+    GD.radar=r.radar||null; GD.cfg={...GD_CFG, ...(r.config||{}), cr:{...GD_CFG.cr, ...(r.config?.cr||{})}, on:{...(r.config?.on||{})}}; GD.fila=r.fila||{}; GD.fech=r.indicios||{}; GD.err=""; }
+  catch(e){ GD.err=e.message||"Não foi possível carregar o Guardião"; }
+  GD.loaded=true; GD.loading=false;
+  if(!GD.unwatch && !GD.err && window.psGd?.watch) GD.unwatch=window.psGd.watch(()=>{ if(!GD.busy) gdLoad(); });
+  if(ctTela()) rerender();
+}
+async function gdSalva(id, dados){ GD.busy=true; try{ await window.psGd.salvar(id, dados); return true; }catch(e){ toast("Não foi possível gravar: "+(e.message||e)); return false; } finally{ GD.busy=false; } }
+
+/* Critérios: cada um devolve o motivo, ou nada. Contagem feita depois do fato já respondeu à dúvida e tira o produto do critério. */
+const GD_CR={
+  neg:{t:"Saldo negativo", m:"Negativos", p:100, f:p=>p.sal<0 && !p.cont && `Saldo de ${ctN(p.sal)}`, x:p=>-p.sal},
+  ind:{t:"Indício aberto", m:"Indícios", p:90, f:p=>gdInd().find(i=>i.sku===p.sku)?.t, x:()=>0},
+  dev:{t:"Devolução ou troca em 30 dias", m:"Devoluções", p:60, f:p=>{ const d=GD.radar?.devol?.[p.sku]; return d && gdDias(d[0])<=30 && d[0]>p.cont && `${d[1]==="T"?"Troca":"Devolução"} de ${gdPc(d[3])} em ${gdBr2(d[0])}`; }, x:p=>30-gdDias(GD.radar.devol[p.sku][0])},
+  can:{t:"Venda cancelada em 30 dias", m:"Cancelados", p:50, f:p=>{ const c=GD.radar?.canc?.[p.sku]; return c && gdDias(c[0])<=30 && c[0]>p.cont && `Venda cancelada, ${c[1]} de ${gdBr2(c[0])}`; }, x:p=>30-gdDias(GD.radar.canc[p.sku][0])},
+  giro:{t:"Alto giro", m:"Alto giro", p:40, f:p=>{ const g=GD.radar?.giro?.[p.sku]; return g && g[0]>=GD.cfg.gir && !p.cont && `${g[0]} saídas em 30 dias`; }, x:p=>GD.radar.giro[p.sku][0]},
+  par:{t:"Parado com saldo", m:"Parados", p:20, f:p=>{ const d=GD.radar?.parado?.[p.sku]; return d && p.sal>0 && !p.cont && gdMeses(d)>=GD.cfg.mes && `Parado há ${gdMeses(d)} meses`; }, x:p=>gdMeses(GD.radar.parado[p.sku])}
+};
+const gdInd = () => (GD.radar?.ind||[]).filter(i=>!GD.fech[i.id]);
+/* fotografia do estoque para esta tela: produtos com endereço no Estoque, última contagem (90 dias) e motivos de cada um */
+function gdMonta(){
+  const ult=new Map(), por={}, ends=ctIdx().endsOf;
+  CT.its.forEach(m=>m.forEach(r=>{ if(!r.sku) return; const u=ult.get(r.sku); if(!u || r.em>u.em) ult.set(r.sku,r); if(r.por) por[r.por]=(por[r.por]||0)+1; }));
+  const L=[]; Object.entries(ends).forEach(([sku,e])=>{ if(locArm(e[0])!==ARM_EST) return; const u=ult.get(sku);
+    L.push({sku, loc:e[0], nome:PRODUCTS[sku]?.name||"", sal:GD.radar?.saldo?.[sku], ult:u, cont:u?gdDia(u.em):""}); });
+  const pos=new Map(ctIdx().locs.map((o,i)=>[o.cod,i])); L.forEach(p=>p.pos=pos.get(p.loc)??1e6); L.sort((a,b)=>a.pos-b.pos);
+  L.forEach(p=>{ p.ms=Object.keys(GD_CR).map(k=>[k,GD_CR[k].f(p)]).filter(x=>x[1]); });
+  const by=new Map(L.map(p=>[p.sku,p])), hoje=ctHojeStr();
+  const ords=[...CT.cs.values()].filter(c=>ctGuard(c) && (c.status==="and" || c.dia===hoje)).sort((a,b)=>(a.criado_em||"").localeCompare(b.criado_em||""));
+  return {L, by, por, ords, em:new Set(ords.flatMap(c=>c.skus||[]))};
+}
+const gdPeso = (p,k) => p.ms.filter(m=>GD.cfg.cr[m[0]]||m[0]===k).reduce((a,m)=>a+GD_CR[m[0]].p,0)+GD_CR[k].x(p);
+const gdDoCr = (X,k) => X.L.filter(p=>p.ms.some(m=>m[0]===k)).sort((a,b)=>gdPeso(b,k)-gdPeso(a,k));
+/* Lista sugerida: pedidos do gestor primeiro, depois alterna os critérios ligados para nenhum tomar o dia; no fim, segue o endereço. */
+function gdSugere(X){
+  const S=gdS(), n=GD.cfg.qtd, out=[], ja=new Set([...X.em, ...S.fora]);
+  const poe=(p,extra)=>{ ja.add(p.sku); const ms=p.ms.filter(m=>GD.cfg.cr[m[0]]).map(m=>m[1]); out.push({p, ms:[...new Set([...(extra?[extra]:[]), ...ms])]}); };
+  Object.entries(GD.fila).forEach(([s,mo])=>{ const p=X.by.get(s); if(p && !ja.has(s) && out.length<n) poe(p,mo); });
+  const fs=Object.keys(GD_CR).filter(k=>GD.cfg.cr[k]).map(k=>gdDoCr(X,k)); let anda=true;
+  while(out.length<n && anda){ anda=false; for(const f of fs){ if(out.length>=n) break; const p=f.find(p=>!ja.has(p.sku)); if(p){ poe(p); anda=true; } } }
+  for(const p of X.L){ if(out.length>=n) break; if(!p.cont && !ja.has(p.sku)) poe(p,"Completar o ciclo"); }
+  return out.sort((a,b)=>a.p.pos-b.p.pos);
+}
+/* quem pode contar: nível com Contagem e ligado em Ajustes; vem primeiro quem contou menos nos 90 dias */
+const gdPodem = () => Object.keys(USERS).filter(id=>USERS[id].active!==false && userRoles(USERS[id]).some(r=>ROLES[r]?.p.includes("contagem")));
+const gdOcup = id => ctAtivas().find(c=>c.agora_por===id && Date.now()-Date.parse(c.agora_em||0)<15*60e3);
+function gdVez(X){ const com=new Set(X.ords.map(c=>c.para)); return gdPodem().filter(id=>GD.cfg.on[id] && !com.has(id)).sort((a,b)=>(gdOcup(a)?1:0)-(gdOcup(b)?1:0) || (X.por[a]||0)-(X.por[b]||0)); }
+function gdSt(c,s){
+  const m=ctItens(c.id), al=new Set(ctAlvo(c)), e=ctEndsOf(s).filter(x=>al.has(x)), rows=[...m.values()].filter(r=>r.sku===s);
+  if(!e.length || !e.every(x=>m.has(x+"|"+s) || m.has(x+"|"))) return {k:"p"};
+  const q=rows.reduce((a,r)=>a+(+r.qtd||0),0), u=rows.reduce((a,r)=>!a||r.em>a.em?r:a,null);
+  if(ctCega(c)) return {k:"con", q, u}; const r=ctComparar(c,s); return {k:r.k==="bate"?"ok":r.k==="div"||r.k==="fora"?"div":"con", q, u};
+}
+
+/* ---------- linhas ---------- */
+const gdNome = s => PRODUCTS[s]?.name||"";
+const gdLi = (id, cls, ic, a, b, corpo) => { const o=gdS().ab===id; return `<div class="gdli"><button data-gd="abre" data-v="${esc(id)}" aria-expanded="${o}"><span class="gdq ${cls}">${gdIc(ic)}</span><span style="min-width:0"><span class="a">${a}</span><span class="b">${b}</span></span>${gdIc("ch","ch")}</button>${o?`<div class="gdm">${corpo()}</div>`:""}</div>`; };
+const gdDl = a => `<dl>${a.filter(Boolean).map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
+const gdUlt = p => p.ult ? `${gdBr(p.cont)}, ${ctN(p.ult.qtd)} por ${ctNome(p.ult.por)}` : "Nenhuma em 90 dias";
+const gdMandar = (X,s) => X.em.has(s) ? `<span class="ctt">Na lista de hoje</span>` : GD.fila[s] ? `<span class="ctt">Entra na próxima lista</span><button class="ctb s" data-gd="desmanda" data-v="${esc(s)}">Desfazer</button>` : `<button class="ctb s p" data-gd="manda" data-v="${esc(s)}">Mandar contar</button>`;
+const gdLSug = (X,x) => gdLi("s"+x.p.sku, "", "box", `${esc(x.p.sku)} ${esc(x.p.nome)}`, `${esc(x.p.loc)}, ${esc(x.ms[0])}${x.ms.length>1?` e mais ${x.ms.length-1}`:""}`, ()=>gdDl([["Por que contar",x.ms.map(esc).join("<br>")],["Última contagem",gdUlt(x.p)]])+`<div class="ctacts"><button class="ctb s" data-gd="tira" data-v="${esc(x.p.sku)}">Tirar da lista</button></div>`);
+const gdLOrd = (X,c,s) => { const p=X.by.get(s)||{loc:ctEndsOf(s)[0]||"",ms:[]}, t=gdSt(c,s), ms=c.motivos?.[s]||[], fim={p:"Aguardando contagem",ok:"Bateu",div:"Divergente",con:"Contado"}[t.k];
+  return gdLi("o"+c.id+s, t.k==="ok"?"ok":t.k==="div"?"di":t.k==="con"?"md":"", t.k==="div"?"div":t.k==="p"?"box":"ok", `${esc(s)} ${esc(gdNome(s))}`, `${esc(p.loc)}, ${t.k==="p"?esc(ms[0]||"na lista"):fim.toLowerCase()}`, ()=>gdDl([["Por que contar",ms.map(esc).join("<br>")||"Pedido do gestor"],["Situação",fim],t.u&&["Contado",`${ctN(t.q)} por ${ctNome(t.u.por)}, ${ctHora(t.u.em)}`]])+
+    `<div class="ctacts">${t.k==="div"?`<button class="ctb s p" data-gd="verdiv" data-v="${esc(s)}">Ver divergência</button>`:""}${t.k==="p"&&c.status==="and"&&(c.skus||[]).length>1?`<button class="ctb s" data-gd="tiraord" data-v="${esc(c.id)}|${esc(s)}">Tirar da lista</button>`:""}</div>`); };
+const gdLProd = (X,p) => gdLi("p"+p.sku, p.cont?"ok":"", p.cont?"ok":"box", `${esc(p.sku)} ${esc(p.nome)}`, `${esc(p.loc)}${p.cont?`, contado em ${gdBr2(p.cont)}`:""}`, ()=>gdDl([p.ms.length&&["Por que contar",p.ms.map(m=>esc(m[1])).join("<br>")],["Última contagem",gdUlt(p)]])+`<div class="ctacts">${gdMandar(X,p.sku)}</div>`);
+const gdLDiv = (X,d) => { const n=(+d.contado||0)-(+d.fisico||0), v=gdCausa(d), q=d.motivo==="fora"||d.status==="saldo"; return gdLi("d"+d.id, "di", "div", `${esc(d.sku)} ${esc(gdNome(d.sku))}`, `${q?CT_STT[d.status]:ctSinal(n)+", "+CT_STT[d.status].toLowerCase()}${v?.ca?", "+esc(v.ca):""}`, ()=>gdDl([["Físico",d.fisico==null?"Sem saldo":ctN(d.fisico)],["Contado",ctN(d.contado)],["Situação",ctExpl(d)]])+`<div class="ctacts"><button class="ctb s p" data-gd="verdiv" data-v="${esc(d.sku)}">Ver divergência</button>${gdMandar(X,d.sku)}</div>`); };
+const gdLRd = (X,k,p) => { const g=GD.radar?.giro?.[p.sku], d=GD.radar?.parado?.[p.sku]; return gdLi("r"+p.sku, k==="neg"?"di":"", k, `${esc(p.sku)} ${esc(p.nome)}`, `${esc(p.ms.find(m=>m[0]===k)[1])}${p.ms.length>1?` e mais ${p.ms.length-1}`:""}${X.em.has(p.sku)?", na lista de hoje":""}`, ()=>gdDl([["Por que contar",p.ms.map(m=>esc(m[1])).join("<br>")],["Saldo na AdSomos",p.sal==null?"Não consultado":ctN(p.sal)],["Endereço",esc(p.loc)],k==="dev"&&["Nota",esc(GD.radar.devol[p.sku][2])],g&&["Saídas em 30 dias",`${g[0]} notas, ${gdPc(g[1])}`],d&&["Última movimentação",gdBr(d)],["Última contagem",gdUlt(p)]])+`<div class="ctacts">${gdMandar(X,p.sku)}</div>`); };
+const gdLInd = (X,i) => { const f=GD.fech[i.id]; return gdLi("i"+i.id, f?"ok":i.n===3?"di":i.n===2?"md":"", f?"ok":"ind", `${i.sku?esc(i.sku)+" ":""}${esc(i.t)}`, esc(i.s), ()=>`${i.sku?`<div>${esc(gdNome(i.sku))}</div>`:""}<p>${esc(i.f)}</p>${gdDl(i.d.map(r=>[esc(r[0]),esc(r[1])]))}<div class="ctacts">${f?`<button class="ctb s" data-gd="reabre" data-v="${esc(i.id)}">Reabrir</button>`:`<button class="ctb s p" data-gd="fecha" data-v="${esc(i.id)}">Resolvido</button>${X.by.has(i.sku)?gdMandar(X,i.sku).replace("ctb s p","ctb s"):""}`}</div>`); };
+/* causa encontrada na AdSomos para uma divergência; só vale se a leitura foi feita depois da contagem */
+const gdCausa = d => { const v=GD.radar?.div?.[d.sku]; return v && (d.em||"")<GD.radar.lido_em ? v : null; };
+const gdExplica = d => ctVe() && ctAberta(d) && d.status==="ajuste" && !!gdCausa(d)?.ca;
+const gdCausaHTML = d => { const v=ctVe() && ctAberta(d) && gdCausa(d); if(!v) return ""; if(!v.ca) return `<div class="gdcz"><span class="ctt">Sem explicação na AdSomos</span></div>`; return `<div class="gdcz"><span class="ctt ${v.cf==="alta"?"ok":"w"}">${v.cf==="alta"?"Causa clara":"Causa provável"}</span><b>${esc(v.ca)}</b>${esc(v.ac)}${v.ev?.length?`<ul>${v.ev.map(e=>`<li>${esc(e)}</li>`).join("")}</ul>`:""}</div>`; };
+
+/* ---------- telas ---------- */
+const gdLista = (l,f) => { const n=gdS().pg; return (l.slice(0,n).map(f).join("") || `<p class="mut" style="padding:26px 0;text-align:center">Nenhum produto aqui</p>`)+(l.length>n?`<button class="ctb gdmais" data-gd="mais">Mostrar mais ${Math.min(30,l.length-n)} de ${ctN(l.length-n)}</button>`:""); };
+const gdLido = () => { const r=GD.radar; if(!r) return `<p class="gdn w">A AdSomos ainda não foi lida. Os critérios começam a valer na primeira leitura.</p>`; const v=gdDias(gdDia(r.lido_em)); return `<p class="gdn ${v>1?"w":""}">AdSomos lida em ${ctHora(r.lido_em)}${v>1?`, há ${v} dias`:""}</p>`; };
+function gdMet(X){ const ab=[...CT.divs.values()].filter(d=>ctAberta(d)&&ctDivVis(d)).sort((a,b)=>Math.abs(b.contado-b.fisico)-Math.abs(a.contado-a.fisico)), sk=new Set(ab.map(d=>d.sku));
+  return {h:X.ords.length ? X.ords.flatMap(c=>(c.skus||[]).map(s=>({c,s}))) : gdSugere(X), n:X.L.filter(p=>!p.cont), c:X.L.filter(p=>p.cont && !sk.has(p.sku)), d:ab}; }
+function gdListaMet(X, M=gdMet(X)){ const S=gdS(), w=gdNorm(S.q).split(/\s+/).filter(Boolean), k=S.met, sk=o=>o.s||o.p?.sku||o.sku;
+  const l=M[k].filter(o=>{ const t=gdNorm(sk(o)+" "+gdNome(sk(o))+" "+(X.by.get(sk(o))?.loc||"")); return w.every(z=>t.includes(z)); });
+  return gdLista(l, k==="h" ? (X.ords.length ? o=>gdLOrd(X,o.c,o.s) : o=>gdLSug(X,o)) : k==="d" ? d=>gdLDiv(X,d) : p=>gdLProd(X,p)); }
+const gdFoto = id => { const p=PROFILE_CACHE[id]; return `<img data-uid="${esc(id)}" alt="" ${p?.avatarUrl?`src="${esc(p.avatarUrl)}"`:""}>`; };
+function gdVHoje(X){
+  const S=gdS(), M=gdMet(X), ks=[["h",X.ords.length?"Na lista de hoje":"Sugeridos"],["n","Sem contar"],["c","Conferidos"],["d","Divergentes"]], vez=gdVez(X), quem=vez.length?vez[S.vez%vez.length]:null, oc=quem&&gdOcup(quem);
+  const card=c=>{ const t=(c.skus||[]).length, f=(c.skus||[]).filter(s=>gdSt(c,s).k!=="p").length, fin=c.status==="fin"; return `<div class="gdp"><div class="gdwho">${gdFoto(c.para)}<div><h3>${ctNome(c.para)}</h3><small>${fin?"Lista concluída":f?"Contando":"Ainda não começou"}${c.dia&&c.dia!==ctHojeStr()?`, lista de ${gdBr2(c.dia)}`:""}</small></div></div><div><div style="display:flex;justify-content:space-between;margin-bottom:8px"><b>${f} de ${t} contados</b></div><div class="gdbar"><i style="width:${t?f/t*100:0}%"></i></div></div><div class="ctacts">${ctMinha(c)&&!fin?`<button class="ctb p" data-ct="abrir" data-v="${esc(c.id)}">Contar</button>`:""}${hasRole("admin")&&!fin?`<button class="ctb" data-ct="excluir" data-v="${esc(c.id)}">Cancelar lista</button>`:""}</div></div>`; };
+  const sug = quem ? `<div class="gdp"><div class="gdwho">${gdFoto(quem)}<div><h3>${ctNome(quem)}</h3><small>${oc?`Contando ${esc(oc.nome)} agora`:X.por[quem]?`${ctN(X.por[quem])} contagens em 90 dias`:"Nenhuma contagem em 90 dias"}</small></div></div><div class="ctacts"><button class="ctb p" data-gd="envia" data-v="${esc(quem)}" ${GD.env||!M.h.length?"disabled":""}>${GD.env?"Enviando…":"Enviar lista"}</button>${vez.length>1?`<button class="ctb" data-gd="troca">Trocar pessoa</button>`:""}</div></div>`
+    : `<div class="gdp"><h3>Escolha quem conta</h3><div class="ctacts"><button class="ctb p" data-gd="tab" data-v="aj">Abrir Ajustes</button></div></div>`;
+  return `<section class="gdwall"><h1>${ctN(X.L.filter(p=>p.cont).length)} de ${ctN(X.L.length)} produtos contados</h1><p>Últimos 90 dias</p><div class="gdk">${ks.map(([k,t])=>`<button data-gd="met" data-v="${k}" aria-pressed="${S.met===k}"><b>${ctN(M[k].length)}</b><span>${t}</span></button>`).join("")}</div></section>
+  <div class="gd2"><section><div class="gdh"><h2>${S.met==="h"&&!X.ords.length?"Sugeridos para hoje":ks.find(k=>k[0]===S.met)[1]}</h2>${S.met==="h"?`<button class="ctinfo" data-gd="info" data-v="lista" aria-label="Como a lista é montada">?</button>`:""}</div>${M[S.met].length>12?`<input class="ctin" id="gdQ" type="search" value="${esc(S.q)}" placeholder="Código, nome ou endereço" aria-label="Buscar" autocomplete="off" style="margin-bottom:10px">`:""}<div id="gdL">${gdListaMet(X,M)}</div></section>
+  <aside>${X.ords.length ? X.ords.map(card).join("") : sug}${gdLido()}</aside></div>`;
+}
+function gdVRadar(X){
+  const S=gdS(), ks=["ind","neg","dev","can","giro","par"], I=gdInd(), l={}; ks.slice(1).forEach(k=>l[k]=gdDoCr(X,k)); const tot=new Set([...ks.slice(1).flatMap(k=>l[k].map(p=>p.sku)), ...I.map(i=>i.sku).filter(Boolean)]).size, nf=(GD.radar?.ind||[]).length-I.length;
+  const k=S.rd;
+  return `<section class="gdwall"><h1>${ctN(tot)} produtos no radar</h1><p>${GD.radar?`${ctN(GD.radar.movs)} movimentações lidas desde ${gdBr2(GD.radar.desde)}`:"Aguardando a primeira leitura da AdSomos"}</p><div class="gdk r">${ks.map(x=>`<button data-gd="rd" data-v="${x}" aria-pressed="${k===x}"><b>${ctN(x==="ind"?I.length:l[x].length)}</b><span>${GD_CR[x].m}</span></button>`).join("")}</div></section>
+  <div class="gdh"><h2>${GD_CR[k].m}</h2><button class="ctinfo" data-gd="info" data-v="${k}" aria-label="O que é">?</button></div>${k==="ind" ? gdLista(S.verFech?GD.radar.ind:I, i=>gdLInd(X,i))+(nf?`<button class="ctb gdmais" data-gd="verfech">${S.verFech?"Esconder resolvidos":`Mostrar ${nf} resolvido${nf>1?"s":""}`}</button>`:"") : gdLista(l[k], p=>gdLRd(X,k,p))}${gdLido()}`;
+}
+function gdVAj(X){
+  const C=GD.cfg, falta=X.L.filter(p=>!p.cont).length, du=Math.max(1,Math.ceil(falta/C.qtd)), d=new Date(); for(let i=0;i<du;){ d.setDate(d.getDate()+1); if(d.getDay()%6) i++; }
+  const sw=(g,k,on,t)=>`<button class="gdsw" role="switch" aria-checked="${!!on}" data-gd="sw" data-v="${g}.${esc(k)}" aria-label="${esc(t)}"></button>`, st=(k,v,t)=>`<div class="gdst"><button data-gd="st" data-v="${k}.-1" aria-label="Diminuir ${t}">−</button><b>${v}</b><button data-gd="st" data-v="${k}.1" aria-label="Aumentar ${t}">+</button></div>`, pd=gdPodem();
+  return `<section class="gdwall" style="margin-bottom:28px"><h1>${ctN(du)} dias úteis para contar tudo</h1><p style="margin-bottom:0">Faltam ${ctN(falta)} produtos, com ${C.qtd} por dia. Fim em ${d.toLocaleDateString("pt-BR",{day:"numeric",month:"long",year:"numeric"})}.</p></section>
+  <div class="gdcfg"><section><h2>Quem conta</h2>${pd.map(id=>`<div class="gdr"><div><b>${ctNome(id)}</b><small>${X.por[id]?`${ctN(X.por[id])} contagens em 90 dias`:"Nenhuma contagem em 90 dias"}</small></div>${sw("on",id,C.on[id],USERS[id].name||"Pessoa")}</div>`).join("")||`<p class="mut">Ninguém tem o nível Estoque, Supervisor ou Administrador.</p>`}</section>
+  <section><h2>O que o Guardião olha</h2>${Object.keys(GD_CR).map(k=>`<div class="gdr"><div><b>${GD_CR[k].t}</b><small>${k==="ind"?`${gdInd().length} em aberto`:`${gdDoCr(X,k).length} produtos`}</small></div>${sw("cr",k,C.cr[k],GD_CR[k].t)}</div>`).join("")}</section>
+  <section><h2>Lista do dia</h2><div class="gdr"><b>Produtos por dia</b>${st("qtd",C.qtd,"produtos por dia")}</div></section>
+  <section><h2>Limites</h2><div class="gdr"><b>Alto giro: saídas em 30 dias</b>${st("gir",C.gir,"saídas")}</div><div class="gdr"><b>Parado: meses sem mexer</b>${st("mes",C.mes,"meses")}</div></section></div>`;
+}
+const GD_INFO={
+  lista:["Como a lista é montada",["Alterna os critérios ligados em Ajustes, começando pelos casos mais fortes. O que você mandou contar entra primeiro.","Depois segue a ordem dos endereços, para andar menos.","A vez é de quem contou menos nos últimos 90 dias.","Quem conta não vê o motivo, o saldo nem o resultado."]],
+  ind:["Indícios",["Sinais encontrados sem ninguém contar: entrega sem nota, ajuste repetido, venda maior que o saldo.","Vermelho pede ação hoje. Dourado pode esperar. Os demais são de cadastro."]],
+  neg:["Negativos",["Saldo físico abaixo de zero na AdSomos: falta lançar uma entrada ou saiu peça a mais."]],
+  dev:["Devoluções",["Devoluções e trocas dos últimos 30 dias. A peça pode não ter voltado para o endereço.","Sai daqui quando o produto é contado depois da devolução."]],
+  can:["Cancelados",["Vendas canceladas nos últimos 30 dias. A peça pode ter sido separada antes do cancelamento."]],
+  giro:["Alto giro",["Produtos com mais saídas em 30 dias. O limite fica em Ajustes."]],
+  par:["Parados",["Têm saldo e nenhuma movimentação há meses. O limite fica em Ajustes."]] };
+function renderGuardiao(){
+  const S=gdS(); if(state.view!=="orders") state.view="orders";
+  if(!CT.loaded && !CT.loading) ctLoad(); if(!GD.loaded && !GD.loading) gdLoad();
+  const nd=[...CT.divs.values()].filter(d=>ctAberta(d)&&ctDivVis(d)).length, err=GD.err||CT.err; let body;
+  if(!CT.loaded || !GD.loaded) body=`<div class="ctc">Carregando…</div>`;
+  else if(err) body=`<div class="ctc"><b>${esc(err)}</b><div class="ctacts"><button class="ctb p" data-gd="recarrega">Tentar de novo</button></div></div>`;
+  else if(S.tab==="div") body=ctVDiv(true);
+  else { const X=gdMonta(); body = S.tab==="radar" ? gdVRadar(X) : S.tab==="aj" ? gdVAj(X) : gdVHoje(X); }
+  app.innerHTML = topnav()+`<div class="ctm gd"><div class="cttabs" style="margin-top:4px;overflow-x:auto;scrollbar-width:none">${[["hoje","Hoje"],["radar","Radar"],["div","Divergências"],["aj","Ajustes"]].map(([k,t])=>`<button class="${S.tab===k?"on":""}" style="flex:none" data-gd="tab" data-v="${k}">${t}${k==="div"&&nd?`<span class="n">${nd}</span>`:""}</button>`).join("")}</div>${body}</div>`;
+  bindNav(); ctBind(); gdBind(); fillNames(app);
+}
+function gdBind(r=app){
+  r.querySelectorAll("[data-gd]").forEach(b=>b.onclick=async()=>{ const {gd,v}=b.dataset; if(await gdAct[gd](v)===false) return; render(); [...app.querySelectorAll(`[data-gd="${gd}"]`)].find(x=>x.dataset.v===v)?.focus({preventScroll:true}); });
+  const q=document.getElementById("gdQ"); if(q && r===app) q.oninput=()=>{ const S=gdS(); S.q=q.value; S.pg=30; S.ab=""; const L=document.getElementById("gdL"); L.innerHTML=gdListaMet(gdMonta()); gdBind(L); fillNames(L); };
+}
+const gdZera = () => Object.assign(gdS(), {ab:"", pg:30, q:""});
+const gdAct = {
+  recarrega(){ GD.loaded=false; GD.err=""; if(CT.err){ CT.loaded=false; CT.err=""; } },
+  tab(v){ gdZera(); gdS().tab=v; scrollTo(0,0); }, met(v){ gdZera(); gdS().met=v; }, rd(v){ gdZera(); gdS().rd=v; },
+  abre(v){ const S=gdS(); S.ab=S.ab===v?"":v; }, mais(){ gdS().pg+=30; }, verfech(){ gdS().verFech=!gdS().verFech; }, troca(){ gdS().vez++; },
+  tira(v){ gdS().fora.push(v); if(GD.fila[v]) gdAct.desmanda(v); },
+  async tiraord(v){ const [cid,s]=v.split("|"), c=CT.cs.get(cid); if(!c) return; const skus=c.skus.filter(x=>x!==s); try{ await window.psCont.atualizar(cid,{skus}); c.skus=skus; await ctFimDia(c); toast(`${s} saiu da lista`); }catch(e){ toast("Não foi possível gravar: "+(e.message||e)); } },
+  verdiv(v){ const S=gdS(), C=ctS(); gdZera(); S.tab="div"; C.dfil="aberto"; C.dq=v; scrollTo(0,0); },
+  async manda(s){
+    const X=gdMonta(), mo=X.by.get(s)?.ms.map(m=>m[1])||[], c=X.ords.find(c=>c.status==="and");
+    if(!c){ GD.fila={...GD.fila,[s]:"Pedido do gestor"}; gdS().fora=gdS().fora.filter(x=>x!==s); if(await gdSalva("fila",GD.fila)) toast(`${s} entra na próxima lista`); return; }
+    const p={skus:[...c.skus,s], motivos:{...(c.motivos||{}),[s]:["Pedido do gestor",...mo]}};
+    try{ await window.psCont.atualizar(c.id,p); Object.assign(c,p); toast(`${s} entrou na lista de hoje`); }catch(e){ toast("Não foi possível gravar: "+(e.message||e)); } },
+  async desmanda(s){ const f={...GD.fila}; delete f[s]; GD.fila=f; await gdSalva("fila",f); },
+  async envia(para){
+    if(GD.env) return false; const X=gdMonta(), l=gdSugere(X); if(!l.length) return; GD.env=true; render(); const dia=ctHojeStr();
+    try{ const row=await window.psCont.criar({nome:"Contagem do dia "+gdBr2(dia), tipo:"end", arm:ARM_EST, escopo:"sem", origem:"guardiao", skus:l.map(x=>x.p.sku), motivos:Object.fromEntries(l.map(x=>[x.p.sku,x.ms])), para, dia, criado_por:ME.id||null});
+      CT.cs.set(row.id,row); const S=gdS(); S.fora=[]; S.vez=0; S.ab="";
+      const f=Object.fromEntries(Object.entries(GD.fila).filter(([s])=>!row.skus.includes(s))); if(Object.keys(f).length!==Object.keys(GD.fila).length){ GD.fila=f; await gdSalva("fila",f); }
+      toast("Lista enviada"); }
+    catch(e){ toast(/contagens_guardiao_dia|duplicate/.test(e.message||"") ? "Essa pessoa já tem a lista de hoje" : "Não foi possível enviar: "+(e.message||e)); }
+    GD.env=false; },
+  async fecha(v){ GD.fech={...GD.fech,[v]:new Date().toISOString()}; gdS().ab=""; if(await gdSalva("indicios",GD.fech)) toast("Indício resolvido"); },
+  async reabre(v){ const f={...GD.fech}; delete f[v]; GD.fech=f; await gdSalva("indicios",f); },
+  async sw(v){ const i=v.indexOf("."), g=v.slice(0,i), k=v.slice(i+1); GD.cfg[g][k]=GD.cfg[g][k]?0:1; gdS().vez=0; await gdSalva("config",GD.cfg); },
+  async st(v){ const [k,d]=v.split("."), lim={qtd:[2,60,2],gir:[2,40,1],mes:[1,24,1]}[k]; GD.cfg[k]=Math.min(lim[1],Math.max(lim[0],GD.cfg[k]+ +d*lim[2])); await gdSalva("config",GD.cfg); },
+  async explicada(v){ const d=CT.divs.get(+v), c=d&&gdCausa(d); if(!c) return; try{ const x=await window.psCont.atualizarDiv(d.id,{status:"resolvido", resolvido_por:ME.id||null, resolvido_em:new Date().toISOString(), obs:c.ca}); if(x) CT.divs.set(x.id,x); toast("Divergência resolvida"); }catch(e){ toast("Não foi possível gravar: "+(e.message||e)); } },
+  info(v){ const [t,l]=GD_INFO[v], ov=document.createElement("div"); ov.className="modal"; ov.innerHTML=`<div class="mbox" role="dialog" aria-modal="true" aria-label="${t}"><h2>${t}</h2>${l.map(x=>`<p>${x}</p>`).join("")}<div class="mact"><button class="btn primary">Entendi</button></div></div>`; document.body.appendChild(ov);
+    const fim=()=>{ ov.remove(); render(); }, b=ov.querySelector("button"); b.onclick=fim; ov.onclick=e=>{ if(e.target===ov) fim(); }; ov.onkeydown=e=>{ if(e.key==="Escape") fim(); }; b.focus(); return false; }
 };
 
 /* ================== Rastreio do estoque por local (Locais → Movimentar, Reposição, Rastreio) ==================
@@ -10859,7 +11072,7 @@ function lucasLoad(){ if(LUCAS.loaded===lucasKey()) return; LUCAS.loaded=lucasKe
   try{ const v=JSON.parse(localStorage.getItem(lucasKey())||"null"); if(v && Array.isArray(v.msgs) && Date.now()-(v.at||0) < 12*3600e3){ LUCAS.msgs=v.msgs; LUCAS.thread=v.thread||null; } }catch(e){} }
 function lucasSave(){ try{ localStorage.setItem(lucasKey(), JSON.stringify({at:Date.now(), thread:LUCAS.thread, msgs:LUCAS.msgs.slice(-30).map(m=>({role:m.role, text:m.text, nimg:(m.images||[]).length||m.nimg||0, err:m.err||false}))})); }catch(e){} }
 const lucasVisible = () => !!window.psLucas && authReady && !!myRole() && !hasRole("painel") && state.view!=="tv" && location.hash!=="#tv" && !IS_SHOWROOM && !document.documentElement.classList.contains("tvmode") && !HV_TK && !RC_TK; // nunca no Painel TV
-const SECTOR_T = {comercial:"Comercial", expedicao:"Separação", colmeias:"Colmeias", compras:"Compras", recebimento:"Recebimento", estoque:"Locais", contagem:"Contagem", usuarios:"Usuários"};
+const SECTOR_T = {guardiao:"Guardião", comercial:"Comercial", expedicao:"Separação", colmeias:"Colmeias", compras:"Compras", recebimento:"Recebimento", estoque:"Locais", contagem:"Contagem", usuarios:"Usuários"};
 const VIEW_T = {orders:"", pick:"separando um pedido", tray:"bipar bandeja", mesa:"mesa de expedição", store:"guardar na colmeia", done:"pedido separado", tomesa:"levar à mesa", trays:"bandejas", unstore:"devolver peças da colmeia ao estoque", hvout:"saída da colmeia", labels:"etiquetas"};
 function lucasScreen(){ const sec = SECTOR_T[state.sector]||state.sector||""; const sub = state.sector==="expedicao" && state.view==="orders" ? ({fila:"fila de separação", historico:"Separados"})[state.sepTab||"fila"] : (VIEW_T[state.view] ?? state.view);
   return [sec, sub, state.sector==="compras"&&state.cTab?("aba "+state.cTab):"", state.rc?("conferindo NF "+(NFS[state.rc.id]?.num||"")):""].filter(Boolean).join(" · "); }
