@@ -1750,6 +1750,31 @@ button.slot{cursor:pointer;padding:0}
   .navdrawer .ngh .ico,.navdrawer .ngchev{display:none}
   .navdrawer .ngm{display:flex;flex-direction:column;gap:4px}
 }
+
+/* Espaço do rodapé: --rod é a altura real das barras fixas (leitura + menu) e --fab a do botão do Lucas, medidas em barras().
+   Assim o fim de qualquer tela rola até aparecer inteiro, em qualquer aparelho. */
+html{scroll-padding-bottom:calc(var(--rod,0px) + 16px)}
+body #app:not(.tv):not(.sr){padding-bottom:calc(var(--rod,0px) + var(--fab,0px) + 24px)}
+body .toast{bottom:calc(var(--rod,0px) + 16px + env(safe-area-inset-bottom,0px))}
+body .nbtoast{bottom:calc(var(--rod,0px) + var(--fab,0px) + 16px)}
+body .nadirty{bottom:calc(var(--rod,0px) + 8px)}
+.modal{padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));overflow:auto}
+.mbox.wide,.mbox.xwide{max-height:92vh;max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+.nbsbody{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+@media (min-width:761px) and (max-width:1000px){.topnav .mainnav .ico{display:none}.topnav .mainnav button{padding-inline:8px;font-size:13px}.topnav .sync{font-size:0;gap:0}}
+
+/* Contagem: cards alinhados às margens da tela e a contagem do dia do Guardião */
+.ctm .ctlist{margin:0;padding:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.ctm .ctlist>.mut{padding:28px 0;text-align:center;margin:0}
+.ctm .cttags{display:flex;flex-wrap:wrap;gap:6px}
+.ctm .ctcc{display:flex;flex-direction:column}.ctm .ctcc .ctacts{margin-top:auto;padding-top:14px}
+.ctdia{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 18px;align-items:center;width:100%;text-align:left;border:0;border-radius:18px;padding:20px;margin:0 0 16px;background:#103F50;color:#fff;font:inherit;cursor:pointer;transition:transform .14s cubic-bezier(.23,1,.32,1)}
+.ctdia:active{transform:scale(.985)}.ctdia:focus-visible{outline:3px solid #D7A958;outline-offset:2px}
+.ctdia h2{font-family:var(--body);font-size:clamp(21px,4.6vw,27px);font-weight:700;letter-spacing:-.01em}
+.ctdia .s{color:#C3D5DB;font-size:15px}.ctdia .go{grid-row:1/3;grid-column:2;width:54px;height:54px;border-radius:50%;background:#D7A958;color:#0B2F3D;display:grid;place-items:center}.ctdia .go svg{width:26px;height:26px}
+.ctdia .ctbar{grid-column:1/-1;background:#0B2F3D;margin:14px 0 0}.ctdia .ctbar b{background:#D7A958}
+.ctdia.ok{cursor:default}.ctdia.ok .go{background:#2F7A57;color:#fff}
+@media (max-width:760px){.ctm .cthero{flex-wrap:nowrap;align-items:center}.ctm .cthero h1{font-size:26px}.ctm .cthero .lg{display:none}.ctm .cthead.cthc{flex-wrap:wrap}.ctm .cthc .ctseg{flex-wrap:nowrap}.ctm .ctcc .ctacts{flex-wrap:nowrap}.ctm .ctcc .ctacts .ctb{flex:1 1 auto;padding:0 10px}}
 </style>
 
 </head>
@@ -2334,15 +2359,17 @@ function tabbarHTML(){
   const nm = x => x.k==="gestao" && soAlertas() ? "Alertas" : SEC_CURTO[x.k];
   return `<nav class="tabbar" id="tabbar" aria-label="Setores">${show.map(x=>`<button data-sec="${x.sec}"${x.tab?` data-tab="${x.tab}"`:""} aria-current="${x.on?"page":"false"}">${SEC_ICON[x.k]}${badge(x)}<span>${nm(x)}</span></button>`).join("")}${all.length>5?`<button id="tbMore" aria-label="Mais setores" aria-current="${state.navOpen?"page":"false"}">${SEC_ICON.mais}<span>Mais</span></button>`:""}</nav>`;
 }
-function syncTabbar(){
-  const tb=document.getElementById("tabbar"), on=!!tb && matchMedia("(max-width:760px)").matches;
+/* Mede as barras fixas de baixo e reserva esse espaço no fim da tela (veja --rod no CSS) */
+function barras(){
+  const tb=document.getElementById("tabbar"), on=!!tb && matchMedia("(max-width:760px)").matches, th=on?tb.offsetHeight:0, sb=!scanbar.hidden?scanbar.offsetHeight:0;
+  const f=document.getElementById("lucasFab"), st=document.documentElement.style;
   document.body.classList.toggle("tabbar-on", on);
-  if(on) document.documentElement.style.setProperty("--tbh", tb.offsetHeight+"px");
-  fabPos();
+  if(on) st.setProperty("--tbh", th+"px");
+  st.setProperty("--rod", (th+sb)+"px");
+  st.setProperty("--fab", (f && !f.hidden && f.offsetHeight ? f.offsetHeight+12 : 0)+"px");
+  if(f) f.style.bottom = (th||sb) ? (th+sb+12)+"px" : "";
 }
-function fabPos(){ const f=document.getElementById("lucasFab"); if(!f) return;
-  const tb=document.body.classList.contains("tabbar-on") ? (document.getElementById("tabbar")?.offsetHeight||0) : 0, sb=!scanbar.hidden ? scanbar.offsetHeight : 0;
-  f.style.bottom = (tb||sb) ? (tb+sb+12)+"px" : ""; }
+const syncTabbar = barras, fabPos = barras;
 function topnav(){
   const names = {gestao:"Gestão", chamados:"Chamados", comercial:"Comercial", expedicao:"Separação", conferencia:"Conferência e-commerce", colmeias:"Colmeias", compras:"Compras", recebimento:"Recebimento", estoque:"Locais", contagem:"Contagem", usuarios:"Usuários"};
   return `<nav class="topnav" aria-label="Setores">
@@ -9302,11 +9329,21 @@ function ctIdx(){
   CT._p=PRODUCTS; CT._b=BLOCKS; return CT._ix={at, ean, locs, semEnd, endsOf};
 }
 const ctProd = v => { const s=String(v||"").trim(); if(PRODUCTS[s]) return s; const ix=ctIdx(); return ix.ean[s] || (PRODUCTS[s.replace(/^0+/,"")] ? s.replace(/^0+/,"") : null); };
-const ctOkM = (c,s) => !c.marcas?.length || c.marcas.includes(ctMarca(s));
+/* Ordem do Guardião do Estoque (supabase/guardiao.sql): lista fechada de produtos para uma pessoa contar no dia, às cegas.
+   Não se mistura com as outras contagens: um produto já contado antes pode ser pedido de novo. */
+const ctGuard = c => c?.origem==="guardiao";
+const ctVe = () => hasRole("admin") || hasRole("supervisor"); // quem vê o resultado da contagem às cegas
+const ctMinha = c => ctGuard(c) && !!ME.id && c.para===ME.id;
+const ctCega = c => ctGuard(c) && (!ctVe() || (ctMinha(c) && c.status==="and")); // quem está contando nunca vê, nem o Administrador
+const ctHojeStr = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const ctVis = c => !ctGuard(c) || ctMinha(c) || ctVe();
+const ctDivVis = d => { const c=CT.cs.get(d.contagem_id); return !ctCega(c); };
+const ctOkM = (c,s) => ctGuard(c) ? (c.skus||[]).includes(String(s)) : !c.marcas?.length || c.marcas.includes(ctMarca(s));
 const ctRel = (c,cod) => (ctIdx().at[cod]||[]).filter(s=>ctOkM(c,s));
 const ctEndsOf = s => ctIdx().endsOf[s] || [];
 function ctAlvo(c){ const ix=ctIdx(); if(CT._axIx!==ix){ CT._ax=new Map(); CT._axIx=ix; }
-  const k=[c.arm||ARM_EST,(c.ruas||[]).join(","),(c.lados||[]).join(","),(c.marcas||[]).join(",")].join("|"); let r=CT._ax.get(k); if(r) return r;
+  const k=[c.arm||ARM_EST,(c.ruas||[]).join(","),(c.lados||[]).join(","),(c.marcas||[]).join(","),(c.skus||[]).join(",")].join("|"); let r=CT._ax.get(k); if(r) return r;
+  if(ctGuard(c)){ const q=new Set((c.skus||[]).flatMap(s=>ctEndsOf(String(s)))); r=ctIdx().locs.map(o=>o.cod).filter(x=>q.has(x)); CT._ax.set(k,r); return r; }
   r=ctIdx().locs.filter(o=>o.arm===(c.arm||ARM_EST) && (!c.ruas?.length || c.ruas.includes(o.rua)) && (!c.lados?.length || c.lados.includes(o.lado)) && (!c.marcas?.length || ctRel(c,o.cod).length)).map(o=>o.cod);
   CT._ax.set(k,r); return r; }
 const ctAlvoP = c => c.escopo==="sem" ? ctIdx().semEnd.filter(s=>ctOkM(c,s)) : [];
@@ -9314,7 +9351,7 @@ const ctItens = cid => CT.its.get(cid) || new Map();
 const ctItem = (cid,cod,s) => ctItens(cid).get(cod+"|"+s);
 const ctAtivas = () => [...CT.cs.values()].filter(c=>c.status==="and");
 const ctInter = (a,b) => !a?.length || !b?.length || a.some(x=>b.includes(x));
-const ctSobre = (c,o) => c.tipo===o.tipo && ctInter(c.marcas,o.marcas) && (c.tipo==="prod" || ((c.arm||ARM_EST)===(o.arm||ARM_EST) && ctInter(c.ruas,o.ruas) && ctInter(c.lados,o.lados)));
+const ctSobre = (c,o) => !ctGuard(c) && !ctGuard(o) && c.tipo===o.tipo && ctInter(c.marcas,o.marcas) && (c.tipo==="prod" || ((c.arm||ARM_EST)===(o.arm||ARM_EST) && ctInter(c.ruas,o.ruas) && ctInter(c.lados,o.lados)));
 const ctOutras = c => ctAtivas().filter(o=>o.id!==c.id && ctSobre(c,o));
 function ctQuem(c,cod,s){ for(const o of ctOutras(c)) if(ctItem(o.id, o.tipo==="prod"?"":cod, s)) return o; return null; }
 const ctOcup = (c,cod) => ctAtivas().find(o=>o.agora===cod && o.agora_por && o.agora_por!==ME.id && Date.now()-Date.parse(o.agora_em||0) < 15*60e3 && (o.id===c.id || ctSobre(c,o)));
@@ -9389,8 +9426,10 @@ function ctLoadBuf(){ const C=ctS(); try{ const v=JSON.parse(localStorage.getIte
 /* ---------- animação ---------- */
 let ctAnimT=null;
 function ctAnimEl(){ let el=document.getElementById("ctAnim"); if(!el){ el=document.createElement("div"); el.id="ctAnim"; el.onclick=()=>{ if(!ctS().busy) el.classList.remove("on"); }; document.body.appendChild(el); } return el; }
-function ctAnimWait(n){ const el=ctAnimEl(); clearTimeout(ctAnimT); el.innerHTML=`<div class="ab"><div class="spin"></div><h2 style="font-size:22px">Consultando o saldo</h2><p class="mut" style="margin:6px 0 0">${n>1?n+" itens · ":""}AdSomos</p></div>`; el.classList.add("on"); }
+function ctAnimWait(n, cega){ const el=ctAnimEl(); clearTimeout(ctAnimT); el.innerHTML=`<div class="ab"><div class="spin"></div><h2 style="font-size:22px">${cega?"Registrando":"Consultando o saldo"}</h2>${cega?"":`<p class="mut" style="margin:6px 0 0">${n>1?n+" itens · ":""}AdSomos</p>`}</div>`; el.classList.add("on"); }
 function ctAnimClose(){ ctAnimEl().classList.remove("on"); }
+/* contagem às cegas: confirma o registro sem dizer se bateu */
+function ctAnimReg(){ const el=ctAnimEl(); el.innerHTML=`<div class="ab okk"><svg viewBox="0 0 112 112" class="ring" aria-hidden="true"><circle cx="56" cy="56" r="50"/><path d="M36 58 L50 72 L78 42"/></svg><h2>Registrado</h2></div>`; el.classList.add("on"); feedback(true); clearTimeout(ctAnimT); ctAnimT=setTimeout(ctAnimClose, 900); }
 function ctAnim(rs){
   const el=ctAnimEl(), div=rs.filter(r=>r.k==="div"||r.k==="fora"), sal=rs.filter(r=>r.k==="saldo"), parc=rs.filter(r=>r.k==="parcial");
   let cls, tit, body="", path, tom;
@@ -9425,7 +9464,7 @@ function ctAbrirEnd(c, cod){
 async function ctConcluir(skus, opts={}){
   const C=ctS(), c=CT.cs.get(C.cid); if(!c || C.busy || !skus.length) return;
   const cod = c.tipo==="prod" ? "" : C.aberto; if(c.tipo==="end" && !cod) return;
-  C.busy=true; if(!opts.quieto) ctAnimWait(skus.length);
+  C.busy=true; if(!opts.quieto) ctAnimWait(skus.length, ctCega(c));
   const rs=[];
   try{
     const sal = await Promise.all(skus.map(s=>window.psCont.saldo(s).catch(e=>({erro:e.message||"Falha na consulta"}))));
@@ -9441,9 +9480,16 @@ async function ctConcluir(skus, opts={}){
   C.busy=false;
   if(c.tipo==="end" && ctEndSt(c,cod).fechado){ if(C.aberto===cod){ C.aberto=null; C.buf={}; ctAgora(c,null); } setMsg(`${cod} concluído`,"good"); }
   ctSaveBuf();
-  if(opts.quieto){ const d=rs.filter(r=>r.k==="div"||r.k==="fora").length; toast(`${cod||"Itens"} concluído${d?` · ${d} divergente(s)`:""}`); }
-  else ctAnim(rs);
+  if(opts.quieto){ const d=rs.filter(r=>r.k==="div"||r.k==="fora").length; toast(`${cod||"Itens"} concluído${d&&!ctCega(c)?` · ${d} divergente(s)`:""}`); }
+  else if(ctCega(c)) ctAnimReg(); else ctAnim(rs);
+  await ctFimDia(c);
   render();
+}
+/* contou o último endereço da ordem do dia: finaliza sozinha */
+async function ctFimDia(c){
+  if(!ctGuard(c) || c.status!=="and") return; const p=ctProg(c); if(!p.tt || p.n<p.tt) return;
+  const patch={status:"fin", fim_por:ME.id||null, fim_em:new Date().toISOString(), agora:null, agora_por:null, agora_em:null};
+  try{ await window.psCont.atualizar(c.id, patch); Object.assign(c,patch); const C=ctS(); C.aberto=null; C.buf={}; ctSaveBuf(); state.view="orders"; C.tab="cont"; }catch(e){ toast("Não foi possível finalizar: "+(e.message||e)); }
 }
 async function ctVazio(){
   const C=ctS(), c=CT.cs.get(C.cid), cod=C.aberto; if(!c || !cod || C.busy) return;
@@ -9451,7 +9497,7 @@ async function ctVazio(){
   if(pend.length){ pend.forEach(s=>C.buf[s]=0); return ctConcluir(pend); }
   try{ const sv=await window.psCont.gravarItem({contagem_id:c.id, endereco:cod, sku:"", qtd:0, modo:ctModo(), por:ME.id||null, em:new Date().toISOString(), resultado:"vazio"}); ctPutItem(sv); }
   catch(e){ return toast("Não foi possível gravar: "+(e.message||e)); }
-  C.aberto=null; C.buf={}; ctSaveBuf(); ctAgora(c,null); setMsg(`${cod} concluído vazio`,"good"); render();
+  C.aberto=null; C.buf={}; ctSaveBuf(); ctAgora(c,null); setMsg(`${cod} concluído vazio`,"good"); await ctFimDia(c); render();
 }
 async function ctRecontar(s){
   const C=ctS(), c=CT.cs.get(C.cid); if(!c || C.busy) return; const cod=c.tipo==="prod"?"":C.aberto; const r=ctItem(c.id,cod,s); if(!r) return;
@@ -9475,7 +9521,7 @@ function scanContagem(v){
     return ctTentarAbrir(c, v, false);
   }
   if(!s){ feedback(false); return setMsg(`Código ${v} não cadastrado`,"bad"); }
-  if(!ctOkM(c,s)){ feedback(false); return setMsg(`${ctMarca(s)} não faz parte desta contagem`,"bad"); }
+  if(!ctOkM(c,s)){ feedback(false); return setMsg(ctGuard(c) ? `${s} não está na contagem do dia` : `${ctMarca(s)} não faz parte desta contagem`,"bad"); }
   /* etiqueta do endereço com produto (Locais → Etiquetas → Endereços): o código de barras é o EAN do produto,
      então a 1ª leitura sem endereço aberto abre o endereço do produto (não conta peça) */
   const alvo=ctAlvo(c), ends=ctEndsOf(s).filter(x=>alvo.includes(x));
@@ -9529,7 +9575,7 @@ function ctEscolherEnd(c, s, ends){
 }
 function ctLerProd(c, s){
   const C=ctS();
-  if(!ctOkM(c,s)){ feedback(false); return setMsg(`${ctMarca(s)} não faz parte desta contagem`,"bad"); }
+  if(!ctOkM(c,s)){ feedback(false); return setMsg(ctGuard(c) ? `${s} não está na contagem do dia` : `${ctMarca(s)} não faz parte desta contagem`,"bad"); }
   if(ctItem(c.id,"",s)){ feedback(false); return setMsg("Item já concluído · toque em Recontar","bad"); }
   const o=ctQuem(c,"",s); if(o){ feedback(false); return setMsg(`${PRODUCTS[s]?.name||s} já foi contado por ${ctNomeTxt(o.criado_por)}`,"bad"); }
   if(!(s in C.buf)){ C.buf[s]=0; ctFotos([s]); }
@@ -9559,21 +9605,29 @@ function ctInfo(kind){
 }
 
 /* ---------- telas ---------- */
-function ctTabs(){ const n=[...CT.divs.values()].filter(ctAberta).length, C=ctS();
+function ctTabs(){ const n=[...CT.divs.values()].filter(d=>ctAberta(d)&&ctDivVis(d)).length, C=ctS();
   return `<div class="cttabs"><button class="${C.tab==="cont"?"on":""}" data-ct="tab" data-v="cont">Contagens</button><button class="${C.tab==="div"?"on":""}" data-ct="tab" data-v="div">Divergentes${n?`<span class="n">${n}</span>`:""}</button></div>`; }
-const ctFiltros = c => { const f=[]; if(c.tipo==="prod") f.push(c.escopo==="sem"?"Só sem endereço":"Qualquer produto"); else { f.push(armName(c.arm)); f.push(c.ruas?.length ? c.ruas.map(r=>"Rua "+r).join(", ") : "Todas as ruas"); f.push(c.lados?.length===1 ? "Lado "+c.lados[0] : "Lados A e B"); } f.push(c.marcas?.length ? c.marcas.join(", ") : "Todas as marcas"); return f.join(" · "); };
-const ctMeta = c => `${esc(ctFiltros(c))} · ${ctHora(c.criado_em)} · ${ctNome(c.criado_por)}`;
+const ctFiltros = c => { if(ctGuard(c)) return `${(c.skus||[]).length} produtos`; const f=[]; if(c.tipo==="prod") f.push(c.escopo==="sem"?"Só sem endereço":"Qualquer produto"); else { f.push(armName(c.arm)); f.push(c.ruas?.length ? c.ruas.map(r=>"Rua "+r).join(", ") : "Todas as ruas"); f.push(c.lados?.length===1 ? "Lado "+c.lados[0] : "Lados A e B"); } f.push(c.marcas?.length ? c.marcas.join(", ") : "Todas as marcas"); return f.join(" · "); };
+const ctMeta = c => ctGuard(c) ? `${esc(ctFiltros(c))} · para ${ctNome(c.para)}` : `${esc(ctFiltros(c))} · ${ctHora(c.criado_em)} · ${ctNome(c.criado_por)}`;
 function ctProg(c){ if(c.tipo==="prod"){ const a=ctAlvoP(c), m=ctItens(c.id); const n=[...m.values()].filter(r=>!r.endereco && r.sku).length; const nO=a.filter(s=>!m.has("|"+s) && ctQuem(c,"",s)).length; return {n:n+nO, tt:a.length, nO, lbl:"produtos"}; }
   const a=ctAlvo(c); let n=0, nO=0; a.forEach(cod=>{ const st=ctEndSt(c,cod); if(st.fechado){ n++; if(st.por) nO++; } }); return {n, tt:a.length, nO, lbl:"endereços"}; }
 const ctPecas = c => [...ctItens(c.id).values()].reduce((a,r)=>a+(+r.qtd||0),0);
 
+/* card de destaque: a ordem do Guardião para quem está usando o aparelho */
+function ctDiaHTML(){
+  const c=[...CT.cs.values()].filter(c=>ctMinha(c) && (c.status==="and" || c.dia===ctHojeStr())).sort((a,b)=>(a.status==="and"?0:1)-(b.status==="and"?0:1) || (b.criado_em||"").localeCompare(a.criado_em||""))[0];
+  if(!c) return ""; const p=ctProg(c), fin=c.status==="fin", pct=p.tt?Math.round(p.n/p.tt*100):0;
+  const sv=d=>`<span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg></span>`;
+  if(fin) return `<div class="ctdia ok"><h2>Contagem do dia concluída</h2><div class="s">${p.tt} endereços</div>${sv("M5 12.5l4.5 4.5L19 7.5")}</div>`;
+  return `<button class="ctdia" data-ct="abrir" data-v="${c.id}"><h2>Sua contagem do dia</h2><div class="s">${p.n?`${p.n} de ${p.tt} endereços`:`${p.tt} endereços`}</div>${sv("M9 5l7 7-7 7")}<div class="ctbar"><b style="width:${pct}%"></b></div></button>`; }
+
 function ctVLista(){
-  const C=ctS(), f=C.filtro, cs=[...CT.cs.values()].filter(c=>f==="todas"||c.status===f).sort((a,b)=>(b.criado_em||"").localeCompare(a.criado_em||""));
-  const cnt=k=>[...CT.cs.values()].filter(c=>k==="todas"||c.status===k).length;
-  return `<div class="cthero"><h1>Contagem de estoque</h1>${ctPode()?`<button class="ctb p" data-ct="nova">+ Nova contagem</button>`:""}</div>${ctTabs()}
+  const C=ctS(), f=C.filtro, base=[...CT.cs.values()].filter(c=>ctVis(c)&&!(ctMinha(c)&&(!ctVe()||c.status==="and"))), cs=base.filter(c=>f==="todas"||c.status===f).sort((a,b)=>(b.criado_em||"").localeCompare(a.criado_em||""));
+  const cnt=k=>base.filter(c=>k==="todas"||c.status===k).length;
+  return `<div class="cthero"><h1>Contagem<span class="lg"> de estoque</span></h1>${ctPode()?`<button class="ctb p" data-ct="nova"><span>+ Nova<span class="lg"> contagem</span></span></button>`:""}</div>${ctTabs()}${ctDiaHTML()}
   <div class="ctfilt">${[["and","Em andamento"],["fin","Finalizadas"],["todas","Todas"]].map(([k,t])=>`<button class="ctch ${f===k?"on":""}" data-ct="filtro" data-v="${k}">${t} · ${cnt(k)}</button>`).join("")}</div>
   <div class="ctlist">${cs.map(c=>{ const p=ctProg(c), pct=p.tt?Math.min(100,Math.round(p.n/p.tt*100)):(p.n?100:0), dv=[...CT.divs.values()].filter(d=>d.contagem_id===c.id&&ctAberta(d)).length, ov=c.status==="and"?ctOutras(c):[];
-    return `<div class="ctc ctcc"><span class="ctt ${c.status==="and"?"w":"ok"}">${c.status==="and"?"Em andamento":"Finalizada"}</span> <span class="ctt">${c.tipo==="prod"?"Por produto":"Por endereço"}</span> ${dv?`<span class="ctt b">${dv} divergente${dv>1?"s":""}</span>`:""} ${ov.length?`<span class="ctt w">dividindo com ${ov.map(o=>ctNome(o.criado_por)).join(", ")}</span>`:""}
+    return `<div class="ctc ctcc"><div class="cttags"><span class="ctt ${c.status==="and"?"w":"ok"}">${c.status==="and"?"Em andamento":"Finalizada"}</span> <span class="ctt">${ctGuard(c)?"Guardião":c.tipo==="prod"?"Por produto":"Por endereço"}</span> ${dv?`<span class="ctt b">${dv} divergente${dv>1?"s":""}</span>`:""} ${ov.length?`<span class="ctt w">dividindo com ${ov.map(o=>ctNome(o.criado_por)).join(", ")}</span>`:""}</div>
     <h3>${esc(c.nome)}</h3><div class="sm mut">${ctMeta(c)}</div>
     <div class="ctbar ${c.status==="fin"?"g":""}"><b style="width:${pct}%"></b></div>
     <div class="sm"><b>${p.n}${p.tt?" de "+p.tt:""}</b> ${p.lbl} · <b>${ctN(ctPecas(c))}</b> pç</div>
@@ -9585,7 +9639,7 @@ const CT_ST = {saldo:'<span class="ctt w">Sem saldo</span>', ajuste:'<span class
 const CT_STT = {saldo:"Sem saldo", ajuste:"Precisa ajuste", aguarda:"Verificar reservado", fora:"Fora do endereço", ajustado:"Ajustado", resolvido:"Resolvido"};
 function ctVDiv(){
   const C=ctS(), q=C.dq.trim().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""), ws=q?q.split(/\s+/):[];
-  const all=[...CT.divs.values()].sort((a,b)=>(b.em||"").localeCompare(a.em||""));
+  const all=[...CT.divs.values()].filter(ctDivVis).sort((a,b)=>(b.em||"").localeCompare(a.em||""));
   const F={aberto:ctAberta, ajuste:d=>d.status==="ajuste", aguarda:d=>d.status==="aguarda"||d.status==="saldo", res:d=>!ctAberta(d), todos:()=>true};
   const ls=all.filter(F[C.dfil]||ctAberta).filter(d=>{ const c=CT.cs.get(d.contagem_id); return ws.every(w=>(d.sku+" "+(PRODUCTS[d.sku]?.name||"")+" "+ctMarca(d.sku)+" "+(c?.nome||"")+" "+(d.enderecos||[]).join(" ")).toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").includes(w)); });
   const nAj=all.filter(d=>d.status==="ajuste").length, nAg=all.filter(d=>d.status==="aguarda"||d.status==="saldo").length, nFo=all.filter(d=>d.status==="fora").length, aj=all.filter(d=>d.status==="ajuste");
@@ -9626,7 +9680,7 @@ function ctVNova(){
 
 function ctItemRow(c, s, q, row, extra){
   const C=ctS(), done=!!row, r=done?ctComparar(c,s):null, nm=PRODUCTS[s]?.name||"Produto fora do cadastro";
-  const tag = !r ? "" : r.k==="bate" ? `<span class="ctt ok">✓ Estoque bateu</span>` : r.k==="div" ? `<span class="ctt ${ctStDiv(r)==="aguarda"?"w":"b"}">Divergente ${ctSinal(r.cont-r.sis)}${ctStDiv(r)==="aguarda"?" · verificar reservado":" · ajustar no Gerentec"}</span>` : r.k==="fora" ? `<span class="ctt b">Fora do endereço</span>` : r.k==="saldo" ? `<span class="ctt w">Sem saldo do AdSomos</span>` : `<span class="ctt w">Parcial · falta ${esc((r.faltam||[]).join(", "))}</span>`;
+  const tag = !r ? "" : ctCega(c) ? `<span class="ctt ok">✓ Registrado</span>` : r.k==="bate" ? `<span class="ctt ok">✓ Estoque bateu</span>` : r.k==="div" ? `<span class="ctt ${ctStDiv(r)==="aguarda"?"w":"b"}">Divergente ${ctSinal(r.cont-r.sis)}${ctStDiv(r)==="aguarda"?" · verificar reservado":" · ajustar no Gerentec"}</span>` : r.k==="fora" ? `<span class="ctt b">Fora do endereço</span>` : r.k==="saldo" ? `<span class="ctt w">Sem saldo do AdSomos</span>` : `<span class="ctt w">Parcial · falta ${esc((r.faltam||[]).join(", "))}</span>`;
   return `<div class="ctrow ${done?"done":""} ${C.hit===s&&!done?"hit":""}">${ctFoto(s)}<div class="ctnm"><b>${esc(nm)}</b><span>Cód. ${esc(s)} · ${esc(ctMarca(s))}${PRODUCTS[s]?.ean?` · EAN ${esc(PRODUCTS[s].ean)}`:""}</span>${extra||""}${done?`<div style="margin-top:4px">${tag}</div>`:""}</div>
   <div class="ctctl">${done ? `<div class="ctqv">${ctN(row.qtd)}</div>${c.status==="and"&&ctPode()?`<button class="ctb s gh" data-ct="recItem" data-v="${esc(s)}">Recontar</button>`:""}`
     : `<div class="ctqty"><button data-ct="menos" data-v="${esc(s)}" aria-label="Menos">−</button><input type="number" inputmode="numeric" min="0" id="ctq-${esc(s)}" data-ctq="${esc(s)}" value="${+q||0}" aria-label="Quantidade"><button data-ct="mais" data-v="${esc(s)}" aria-label="Mais">+</button></div><button class="ctb s p" data-ct="concluir" data-v="${esc(s)}" ${C.busy?"disabled":""}>Concluir</button>`}</div></div>`; }
@@ -9634,8 +9688,8 @@ function ctItemRow(c, s, q, row, extra){
 function ctHead(c, prog){
   const ov=ctOutras(c);
   return `<button class="ctback" data-ct="lista">‹ Contagens</button>
-  <div class="cthead"><div><span class="ctt">${c.tipo==="prod"?"Por produto":"Por endereço"}</span> ${ov.length?`<span class="ctt w">Dividindo com ${ov.map(o=>ctNome(o.criado_por)).join(", ")}</span>`:""}<h1 style="margin-top:6px">${esc(c.nome)}</h1><div class="sm mut">${ctMeta(c)}</div></div>
-  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="ctinfo" data-ct="info" data-v="cont" aria-label="Como funciona">?</button><div class="ctseg" role="group" aria-label="Como contar"><button class="${ctModo()==="bip"?"on":""}" data-ct="modo" data-v="bip">Bipando</button><button class="${ctModo()!=="bip"?"on":""}" data-ct="modo" data-v="manual">Digitando</button></div></div></div>
+  <div class="cthead cthc"><div><span class="ctt">${ctGuard(c)?"Guardião":c.tipo==="prod"?"Por produto":"Por endereço"}</span> ${ov.length?`<span class="ctt w">Dividindo com ${ov.map(o=>ctNome(o.criado_por)).join(", ")}</span>`:""}<h1 style="margin-top:6px">${esc(c.nome)}</h1><div class="sm mut">${ctMeta(c)}</div></div>
+  <div style="display:flex;gap:8px;align-items:center"><button class="ctinfo" data-ct="info" data-v="cont" aria-label="Como funciona">?</button><div class="ctseg" role="group" aria-label="Como contar"><button class="${ctModo()==="bip"?"on":""}" data-ct="modo" data-v="bip">Bipando</button><button class="${ctModo()!=="bip"?"on":""}" data-ct="modo" data-v="manual">Digitando</button></div></div></div>
   <div class="ctc ctprog">${prog}<button class="ctb g" data-ct="finalizar">Finalizar</button>${hasRole("admin")?`<button class="ctb dg" data-ct="excluir" data-v="${c.id}">Excluir</button>`:""}</div>`; }
 const ctAdd = ph => `<input class="ctin" id="ctAdd" style="margin-top:12px" placeholder="${ph}" autocomplete="off" data-scan><div class="ctsug" id="ctSug"></div>`;
 function ctSugHTML(q){ const C=ctS(), c=CT.cs.get(C.cid); q=String(q||"").trim().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""); if(q.length<2 || !c) return "";
@@ -9681,7 +9735,7 @@ function ctVContar(){
   const pend=[], feitos=[]; a.forEach(cod=>{ const st=ctEndSt(c,cod); (st.fechado?feitos:pend).push([cod,st]); });
   const lst=C.lado==="pend"?pend:feitos, MAX=200;
   const side=`<details class="ctc ctside" id="ctSide"><summary><h2 style="font-size:20px">Endereços · faltam ${pend.length}</h2></summary><div class="ctseg" style="margin-top:8px"><button class="${C.lado==="pend"?"on":""}" data-ct="lado" data-v="pend">Faltam ${pend.length}</button><button class="${C.lado==="feito"?"on":""}" data-ct="lado" data-v="feito">Contados ${feitos.length}</button></div>
-    <div class="ctel">${lst.slice(0,MAX).map(([cod,st])=>{ const m=ctItens(c.id), its=[...m.values()].filter(r=>r.endereco===cod), oc=ctOcup(c,cod), dv=its.filter(r=>ctDivAb(c.id,r.sku)).length;
+    <div class="ctel">${lst.slice(0,MAX).map(([cod,st])=>{ const m=ctItens(c.id), its=[...m.values()].filter(r=>r.endereco===cod), oc=ctOcup(c,cod), dv=ctCega(c)?0:its.filter(r=>ctDivAb(c.id,r.sku)).length;
       const sub = st.fechado ? (st.por ? `Contado por ${ctNome(st.por.criado_por)}` : st.vazio ? `Vazio · ${ctNome(st.row?.por)}` : `${ctNome(its[0]?.por)} · ${ctHora(its.reduce((x,r)=>r.em>x?r.em:x,""))}`) : oc ? `${ctNome(oc.agora_por)} está contando agora` : st.parcial ? "Começado" : `${ctRel(c,cod).length} produto(s) no cadastro`;
       const tg = st.fechado ? (st.por ? `<span class="ctt">outra contagem</span>` : dv ? `<span class="ctt b">${dv} diverg.</span>` : `<span class="ctt ok">${ctN(its.reduce((t,r)=>t+(+r.qtd||0),0))} pç ✓</span>`) : oc ? `<span class="ctt w">ocupado</span>` : st.parcial ? `<span class="ctt w">em aberto</span>` : `<span class="ctt">contar</span>`;
       return `<div class="cter ${C.aberto===cod?"open":""}"><div><b>${esc(cod)}</b><span>${sub}</span></div>${tg}</div>`; }).join("") || `<p class="mut sm">Nada aqui.</p>`}
@@ -9689,7 +9743,7 @@ function ctVContar(){
   return ctHead(c,prog)+`<div class="ctcols"><div>${work}</div>${side}</div>`; }
 
 function ctVResumo(){
-  const C=ctS(), c=CT.cs.get(C.cid); if(!c) return ctVLista();
+  const C=ctS(), c=CT.cs.get(C.cid); if(!c || ctCega(c)) return ctVLista();
   const m=ctItens(c.id), skus=[...new Set([...m.values()].map(r=>r.sku).filter(Boolean))];
   const linhas=skus.map(s=>[s,ctComparar(c,s)]).sort((x,y)=>Math.abs((y[1].cont||0)-(y[1].sis||0))-Math.abs((x[1].cont||0)-(x[1].sis||0)));
   const nb=linhas.filter(([,r])=>r.k==="bate").length, nd=linhas.filter(([,r])=>r.k==="div"||r.k==="fora").length, p=ctProg(c), falta=Math.max(0,p.tt-p.n);
@@ -9768,10 +9822,10 @@ const ctAct = {
     if(!(v in C.buf)) C.buf[v] = ctModo()==="bip" ? 1 : 0; C.hit=v; ctSaveBuf(); ctFotos([v]); render();
     setTimeout(()=>{ const i=document.getElementById("ctq-"+v); if(i){ i.focus(); i.select(); } }, 30); },
   async finalizar(){ const C=ctS(), c=CT.cs.get(C.cid); if(!c) return; const p=ctProg(c), f=Math.max(0,p.tt-p.n), ab=[...CT.divs.values()].filter(d=>d.contagem_id===c.id&&ctAberta(d)).length;
-    const ok=await askModal({title:"Finalizar contagem?", text:`${f?`<b>${f} ${p.lbl} sem contar.</b> `:""}${ab?`${ab} divergência(s) continuam em Divergentes.`:""}`, okText:"Finalizar"}); if(!ok) return;
+    const ok=await askModal({title:"Finalizar contagem?", text:`${f?`<b>${f} ${p.lbl} sem contar.</b> `:""}${ab&&!ctCega(c)?`${ab} divergência(s) continuam em Divergentes.`:""}`, okText:"Finalizar"}); if(!ok) return; const cega=ctCega(c);
     try{ await window.psCont.atualizar(c.id, {status:"fin", fim_por:ME.id||null, fim_em:new Date().toISOString(), agora:null, agora_por:null, agora_em:null}); Object.assign(c,{status:"fin", fim_em:new Date().toISOString()}); }
     catch(e){ return toast("Não foi possível finalizar: "+(e.message||e)); }
-    C.aberto=null; C.buf={}; ctSaveBuf(); state.view="ctres"; render(); toast("Contagem finalizada"); },
+    C.aberto=null; C.buf={}; ctSaveBuf(); state.view=cega?"orders":"ctres"; render(); toast("Contagem finalizada"); },
   async reabrir(){ const C=ctS(), c=CT.cs.get(C.cid); if(!c) return; try{ await window.psCont.atualizar(c.id, {status:"and", fim_por:null, fim_em:null}); c.status="and"; render(); }catch(e){ toast("Não foi possível reabrir: "+(e.message||e)); } },
   async excluir(v){ if(!hasRole("admin")) return; const C=ctS(), c=CT.cs.get(v||C.cid); if(!c) return;
     const n=ctItens(c.id).size, dv=[...CT.divs.values()].filter(d=>d.contagem_id===c.id).length;
@@ -10965,7 +11019,7 @@ function bindLucasCfg(){
 document.addEventListener("click", e=>{ if(state.navGrp && !e.target.closest(".ngrp")){ state.navGrp=null; document.querySelectorAll(".ngrp.open").forEach(x=>{ x.classList.remove("open"); x.querySelector(".ngh")?.setAttribute("aria-expanded","false"); }); } });
 document.addEventListener("keydown", e=>{ if(e.key==="Escape" && state.navGrp){ state.navGrp=null; document.querySelectorAll(".ngrp.open").forEach(x=>x.classList.remove("open")); } });
 { const _r2 = render; render = function(){ const v = _r2.apply(this, arguments); try{ syncTabbar(); }catch(e){} return v; }; }
-try{ new ResizeObserver(fabPos).observe(scanbar); }catch(e){}
+try{ new ResizeObserver(barras).observe(scanbar); new MutationObserver(barras).observe(app,{childList:true}); new MutationObserver(barras).observe(scanbar,{attributes:true,attributeFilter:["hidden"]}); addEventListener("resize",barras); }catch(e){}
 try{ matchMedia("(max-width:760px)").addEventListener("change", ()=>syncTabbar()); }catch(e){}
 render();
 (async ()=>{
