@@ -136,6 +136,10 @@
   window.psGd = {
     async load(){ return Object.fromEntries((await ctq(sb.from("guardiao").select("id,dados"))).map(r => [r.id, r.dados])); },
     salvar: (id, dados) => ctq(sb.from("guardiao").upsert({ id, dados })),
+    async fotos(){ return Object.fromEntries((await ctq(sb.from("pessoa_fotos").select("id,foto"))).map(r => [r.id, r.foto])); },
+    salvarFoto: (id, foto) => foto ? ctq(sb.from("pessoa_fotos").upsert({ id, foto, updated_at:new Date().toISOString() })) : ctq(sb.from("pessoa_fotos").delete().eq("id", id)),
+    tv: () => ctq(sb.rpc("guardiao_tv")),
+    async avisar(id){ const { data, error } = await sb.functions.invoke("guardiao", { body:{ action:"avisar", id } }); if(error) throw new Error(error.message); return data; },
     watch(cb){ const ch = sb.channel("guardiao-" + uid()); ch.on("postgres_changes", { event:"*", schema:"public", table:"guardiao" }, () => cb()); ch.subscribe(); return () => sb.removeChannel(ch); }
   };
   /* Rastreio do estoque por local: tabelas estoque_locais, estoque_saldos, estoque_movs, estoque_colmeia_vazia (supabase/rastreio.sql) */
