@@ -2,7 +2,7 @@
 
 Base de conhecimento do assistente **Lucas**. Descreve como o sistema funciona hoje, tela por tela e passo a passo. Sempre que uma atualização for publicada, este manual é atualizado junto.
 
-Última atualização: 21/12/2026 (nova aba **Contagem**: contagem de estoque por endereço ou por produto, com comparação com o saldo do AdSomos e aba Divergentes; no fim da Conferência e-commerce o sistema tenta imprimir a etiqueta antes de avisar que ela não foi liberada; alteração feita sem conexão fica guardada no aparelho e é enviada sozinha; Alertas da Gestão podem ser liberados por pessoa; item liberado com senha na Separação não pede a senha de novo na Conferência e-commerce; Administrador vê a Separação também no computador; Conferência e-commerce com gravação de vídeo e backup às 19h no Google Drive; para os demais níveis, Separação só no celular ou coletor; conferência digitando o código só com a senha do gestor e o motivo; Painel TV só na TV Box; o sistema abre com os pedidos em operação e os dos últimos 7 dias).
+Última atualização: 28/12/2026 (**Sua contagem do dia**: ordem do Guardião do Estoque dentro da Contagem, às cegas; o fim de todas as telas aparece inteiro acima das barras de baixo; nova aba **Contagem**: contagem de estoque por endereço ou por produto, com comparação com o saldo do AdSomos e aba Divergentes; no fim da Conferência e-commerce o sistema tenta imprimir a etiqueta antes de avisar que ela não foi liberada; alteração feita sem conexão fica guardada no aparelho e é enviada sozinha; Alertas da Gestão podem ser liberados por pessoa; item liberado com senha na Separação não pede a senha de novo na Conferência e-commerce; Administrador vê a Separação também no computador; Conferência e-commerce com gravação de vídeo e backup às 19h no Google Drive; para os demais níveis, Separação só no celular ou coletor; conferência digitando o código só com a senha do gestor e o motivo; Painel TV só na TV Box; o sistema abre com os pedidos em operação e os dos últimos 7 dias).
 
 ---
 
@@ -506,6 +506,15 @@ A leitura é pela barra de leitura de baixo, igual à Separação (leitor USB/Bl
 - Produto em mais de um endereço: a comparação só sai quando todos os endereços dele forem contados (antes disso aparece "Contagem parcial · falta contar em …").
 - Se a extensão do AdSomos estiver desligada, a contagem é gravada como **Sem saldo** e a comparação é feita depois, em Divergentes → **Atualizar saldo do AdSomos**.
 - O saldo do sistema não aparece enquanto a pessoa conta: só depois de concluir o item.
+
+### 9d.2a Sua contagem do dia (Guardião do Estoque)
+- O Guardião do Estoque pode criar uma ordem com uma lista fechada de produtos para uma pessoa contar no dia. Ela aparece como o card **Sua contagem do dia**, no topo da aba Contagens, só para quem foi escolhido. Toque no card para começar.
+- A contagem é igual à por endereço (ler a etiqueta, contar, **Concluir**), mas **às cegas**: depois de cada item aparece só **Registrado**, sem dizer se bateu. Nem o Administrador vê o resultado enquanto está contando a própria ordem.
+- Só entram os produtos da lista. Outro produto é recusado ("não está na contagem do dia").
+- Ao concluir o último endereço, a contagem finaliza sozinha e o card mostra **Contagem do dia concluída**.
+- As divergências vão para **Divergentes**, visíveis para Administrador e Supervisor. Quem é só do Estoque não vê as divergências dessas ordens.
+- Não se mistura com as outras contagens: um produto já contado em outra contagem pode ser pedido de novo.
+- Administrador e Supervisor veem as ordens de todos na lista, com a etiqueta **Guardião**.
 
 ### 9d.3 Divergentes
 Lista de todas as contagens, em cards (toque para abrir). Sempre compara com o **saldo físico** do AdSomos:
