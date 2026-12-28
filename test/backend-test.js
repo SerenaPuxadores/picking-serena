@@ -273,6 +273,8 @@ document.documentElement.classList.add("ps-test"); // no teste os botões "Simul
   (function(){
     const CK="ps-test-contagem-v1", uidOf=()=>ls.get(UKEY)||"u-admin";
     let T; try{ T=JSON.parse(ls.get(CK)||"null"); }catch(e){} T ||= {contagens:[], itens:[], divs:[], seq:1};
+    if(!T.contagens.some(c=>c.origem==="guardiao")){ const d=new Date(), dia=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+      ["u-est","u-admin"].forEach(u=>T.contagens.push({id:"dia-"+u, nome:"Contagem do dia "+dia.slice(8)+"/"+dia.slice(5,7), tipo:"end", arm:"est", ruas:[], lados:[], marcas:[], escopo:"sem", status:"and", origem:"guardiao", skus:["13088","12045","15002"], para:u, dia, criado_por:null, criado_em:d.toISOString(), updated_at:d.toISOString()})); }
     const save=()=>ls.set(CK, JSON.stringify(T)), subs=new Set(), ev=(t,tipo,nw,old)=>subs.forEach(cb=>cb(t,{eventType:tipo,new:nw,old:old||nw}));
     const SAL={"13088":[24,0],"12045":[40,2],"14410":[15,0],"15002":[6,3],"16120":[9,0],"17333":[12,0]};
     const nowI=()=>new Date().toISOString(), id=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
