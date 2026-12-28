@@ -9884,7 +9884,7 @@ const ctAct = {
    config = ajustes, fila = pedidos do gestor para a próxima lista, indicios = indícios resolvidos.
    A lista do dia vira uma contagem com origem 'guardiao' (ver ctGuard); quem conta não vê motivo nem resultado. */
 const GD={loaded:false, loading:false, err:"", radar:null, cfg:null, fila:{}, fech:{}, unwatch:null, busy:false};
-const GD_CFG={on:{}, qtd:12, cr:{neg:1,ind:1,dev:1,can:1,giro:1,par:1}, mes:3, gir:8};
+const GD_CFG={on:{}, qtd:12, pes:1, cr:{neg:1,ind:1,dev:1,can:1,giro:1,par:1}, mes:3, gir:8};
 const gdS = () => state.gd ||= {tab:"hoje", met:"h", rd:"ind", q:"", ab:"", pg:30, vez:0, fora:[], verFech:false};
 const gdDia = t => { const d=new Date(t); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
 const gdBr = d => String(d||"").slice(0,10).split("-").reverse().join("/"), gdBr2 = d => gdBr(d).slice(0,5);
@@ -9931,7 +9931,7 @@ const gdPeso = (p,k) => p.ms.filter(m=>GD.cfg.cr[m[0]]||m[0]===k).reduce((a,m)=>
 const gdDoCr = (X,k) => X.L.filter(p=>p.ms.some(m=>m[0]===k)).sort((a,b)=>gdPeso(b,k)-gdPeso(a,k));
 /* Lista sugerida: pedidos do gestor primeiro, depois alterna os critérios ligados para nenhum tomar o dia; no fim, segue o endereço. */
 function gdSugere(X){
-  const S=gdS(), n=GD.cfg.qtd, out=[], ja=new Set([...X.em, ...S.fora]);
+  const S=gdS(), n=GD.cfg.qtd*Math.max(1,Math.min(gdFaltam(X),gdVez(X).length)), out=[], ja=new Set([...X.em, ...S.fora]);
   const poe=(p,extra)=>{ ja.add(p.sku); const ms=p.ms.filter(m=>GD.cfg.cr[m[0]]).map(m=>m[1]); out.push({p, ms:[...new Set([...(extra?[extra]:[]), ...ms])]}); };
   Object.entries(GD.fila).forEach(([s,mo])=>{ const p=X.by.get(s); if(p && !ja.has(s) && out.length<n) poe(p,mo); });
   const fs=Object.keys(GD_CR).filter(k=>GD.cfg.cr[k]).map(k=>gdDoCr(X,k)); let anda=true;
@@ -9943,6 +9943,13 @@ function gdSugere(X){
 const gdPodem = () => Object.keys(USERS).filter(id=>USERS[id].active!==false && userRoles(USERS[id]).some(r=>ROLES[r]?.p.includes("contagem")));
 const gdOcup = id => ctAtivas().find(c=>c.agora_por===id && Date.now()-Date.parse(c.agora_em||0)<15*60e3);
 function gdVez(X){ const com=new Set(X.ords.map(c=>c.para)); return gdPodem().filter(id=>GD.cfg.on[id] && !com.has(id)).sort((a,b)=>(gdOcup(a)?1:0)-(gdOcup(b)?1:0) || (X.por[a]||0)-(X.por[b]||0)); }
+/* pessoas que ainda recebem lista hoje, e a divisão da sugestão entre elas em trechos seguidos de endereço, para ninguém cruzar o caminho do outro */
+const gdFaltam = X => Math.max(0, GD.cfg.pes - X.ords.filter(c=>c.dia===ctHojeStr()).length);
+function gdDivide(X, l){
+  const vez=gdVez(X), n=Math.min(gdFaltam(X), vez.length, l.length), S=gdS(), out=[]; let i=0;
+  for(let k=0;k<n;k++){ const t=Math.min(GD.cfg.qtd, Math.ceil((l.length-i)/(n-k))); out.push({id:vez[(S.vez+k)%vez.length], l:l.slice(i,i+t)}); i+=t; }
+  return out;
+}
 function gdSt(c,s){
   const m=ctItens(c.id), al=new Set(ctAlvo(c)), e=ctEndsOf(s).filter(x=>al.has(x)), rows=[...m.values()].filter(r=>r.sku===s);
   if(!e.length || !e.every(x=>m.has(x+"|"+s) || m.has(x+"|"))) return {k:"p"};
@@ -9956,7 +9963,7 @@ const gdLi = (id, cls, ic, a, b, corpo) => { const o=gdS().ab===id; return `<div
 const gdDl = a => `<dl>${a.filter(Boolean).map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
 const gdUlt = p => p.ult ? `${gdBr(p.cont)}, ${ctN(p.ult.qtd)} por ${ctNome(p.ult.por)}` : "Nenhuma em 90 dias";
 const gdMandar = (X,s) => X.em.has(s) ? `<span class="ctt">Na lista de hoje</span>` : GD.fila[s] ? `<span class="ctt">Entra na próxima lista</span><button class="ctb s" data-gd="desmanda" data-v="${esc(s)}">Desfazer</button>` : `<button class="ctb s p" data-gd="manda" data-v="${esc(s)}">Mandar contar</button>`;
-const gdLSug = (X,x) => gdLi("s"+x.p.sku, "", "box", `${esc(x.p.sku)} ${esc(x.p.nome)}`, `${esc(x.p.loc)}, ${esc(x.ms[0])}${x.ms.length>1?` e mais ${x.ms.length-1}`:""}`, ()=>gdDl([["Por que contar",x.ms.map(esc).join("<br>")],["Última contagem",gdUlt(x.p)]])+`<div class="ctacts"><button class="ctb s" data-gd="tira" data-v="${esc(x.p.sku)}">Tirar da lista</button></div>`);
+const gdLSug = (X,x) => gdLi("s"+x.p.sku, "", "box", `${esc(x.p.sku)} ${esc(x.p.nome)}`, `${x.id&&(GD.cfg.pes>1||X.ords.length)?ctNome(x.id)+", ":""}${esc(x.p.loc)}, ${esc(x.ms[0])}${x.ms.length>1?` e mais ${x.ms.length-1}`:""}`, ()=>gdDl([["Por que contar",x.ms.map(esc).join("<br>")],["Última contagem",gdUlt(x.p)]])+`<div class="ctacts"><button class="ctb s" data-gd="tira" data-v="${esc(x.p.sku)}">Tirar da lista</button></div>`);
 const gdLOrd = (X,c,s) => { const p=X.by.get(s)||{loc:ctEndsOf(s)[0]||"",ms:[]}, t=gdSt(c,s), ms=c.motivos?.[s]||[], fim={p:"Aguardando contagem",ok:"Bateu",div:"Divergente",con:"Contado"}[t.k];
   return gdLi("o"+c.id+s, t.k==="ok"?"ok":t.k==="div"?"di":t.k==="con"?"md":"", t.k==="div"?"div":t.k==="p"?"box":"ok", `${esc(s)} ${esc(gdNome(s))}`, `${esc(p.loc)}, ${t.k==="p"?esc(ms[0]||"na lista"):fim.toLowerCase()}`, ()=>gdDl([["Por que contar",ms.map(esc).join("<br>")||"Pedido do gestor"],["Situação",fim],t.u&&["Contado",`${ctN(t.q)} por ${ctNome(t.u.por)}, ${ctHora(t.u.em)}`]])+
     `<div class="ctacts">${t.k==="div"?`<button class="ctb s p" data-gd="verdiv" data-v="${esc(s)}">Ver divergência</button>`:""}${t.k==="p"&&c.status==="and"&&(c.skus||[]).length>1?`<button class="ctb s" data-gd="tiraord" data-v="${esc(c.id)}|${esc(s)}">Tirar da lista</button>`:""}</div>`); };
@@ -9974,19 +9981,20 @@ const gdLista = (l,f) => { const n=gdS().pg; return (l.slice(0,n).map(f).join(""
 const gdLido = () => { const r=GD.radar; if(!r) return `<p class="gdn w">A AdSomos ainda não foi lida. Os critérios começam a valer na primeira leitura.</p>`;
   const h=Math.floor((Date.now()-Date.parse(r.lido_em))/36e5); return `<p class="gdn ${h>=3?"w":""}">AdSomos lida em ${ctHora(r.lido_em)}${h>=3?`, há ${h<48?h+" horas":Math.floor(h/24)+" dias"}. Confira o Monitor AdSomos`:""}</p>`; };
 function gdMet(X){ const ab=[...CT.divs.values()].filter(d=>ctAberta(d)&&ctDivVis(d)).sort((a,b)=>Math.abs(b.contado-b.fisico)-Math.abs(a.contado-a.fisico)), sk=new Set(ab.map(d=>d.sku));
-  return {h:X.ords.length ? X.ords.flatMap(c=>(c.skus||[]).map(s=>({c,s}))) : gdSugere(X), n:X.L.filter(p=>!p.cont), c:X.L.filter(p=>p.cont && !sk.has(p.sku)), d:ab}; }
+  const sug=!X.ords.length || gdFaltam(X) ? gdSugere(X) : [], gr=gdDivide(X,sug); gr.forEach(g=>g.l.forEach(x=>x.id=g.id));
+  return {gr, h:[...X.ords.flatMap(c=>(c.skus||[]).map(s=>({c,s}))), ...(gr.length?gr.flatMap(g=>g.l):X.ords.length?[]:sug)], n:X.L.filter(p=>!p.cont), c:X.L.filter(p=>p.cont && !sk.has(p.sku)), d:ab}; }
 function gdListaMet(X, M=gdMet(X)){ const S=gdS(), w=gdNorm(S.q).split(/\s+/).filter(Boolean), k=S.met, sk=o=>o.s||o.p?.sku||o.sku;
   const l=M[k].filter(o=>{ const t=gdNorm(sk(o)+" "+gdNome(sk(o))+" "+(X.by.get(sk(o))?.loc||"")); return w.every(z=>t.includes(z)); });
-  return gdLista(l, k==="h" ? (X.ords.length ? o=>gdLOrd(X,o.c,o.s) : o=>gdLSug(X,o)) : k==="d" ? d=>gdLDiv(X,d) : p=>gdLProd(X,p)); }
+  return gdLista(l, k==="h" ? o=>o.c ? gdLOrd(X,o.c,o.s) : gdLSug(X,o) : k==="d" ? d=>gdLDiv(X,d) : p=>gdLProd(X,p)); }
 const gdFoto = id => { const p=PROFILE_CACHE[id]; return `<img data-uid="${esc(id)}" alt="" ${p?.avatarUrl?`src="${esc(p.avatarUrl)}"`:""}>`; };
 function gdVHoje(X){
-  const S=gdS(), M=gdMet(X), ks=[["h",X.ords.length?"Na lista de hoje":"Sugeridos"],["n","Sem contar"],["c","Conferidos"],["d","Divergentes"]], vez=gdVez(X), quem=vez.length?vez[S.vez%vez.length]:null, oc=quem&&gdOcup(quem);
+  const S=gdS(), M=gdMet(X), ks=[["h",X.ords.length?"Na lista de hoje":"Sugeridos"],["n","Sem contar"],["c","Conferidos"],["d","Divergentes"]], vez=gdVez(X);
   const card=c=>{ const t=(c.skus||[]).length, f=(c.skus||[]).filter(s=>gdSt(c,s).k!=="p").length, fin=c.status==="fin"; return `<div class="gdp"><div class="gdwho">${gdFoto(c.para)}<div><h3>${ctNome(c.para)}</h3><small>${fin?"Lista concluída":f?"Contando":"Ainda não começou"}${c.dia&&c.dia!==ctHojeStr()?`, lista de ${gdBr2(c.dia)}`:""}</small></div></div><div><div style="display:flex;justify-content:space-between;margin-bottom:8px"><b>${f} de ${t} contados</b></div><div class="gdbar"><i style="width:${t?f/t*100:0}%"></i></div></div><div class="ctacts">${ctMinha(c)&&!fin?`<button class="ctb p" data-ct="abrir" data-v="${esc(c.id)}">Contar</button>`:""}${hasRole("admin")&&!fin?`<button class="ctb" data-ct="excluir" data-v="${esc(c.id)}">Cancelar lista</button>`:""}</div></div>`; };
-  const sug = quem ? `<div class="gdp"><div class="gdwho">${gdFoto(quem)}<div><h3>${ctNome(quem)}</h3><small>${oc?`Contando ${esc(oc.nome)} agora`:X.por[quem]?`${ctN(X.por[quem])} contagens em 90 dias`:"Nenhuma contagem em 90 dias"}</small></div></div><div class="ctacts"><button class="ctb p" data-gd="envia" data-v="${esc(quem)}" ${GD.env||!M.h.length?"disabled":""}>${GD.env?"Enviando…":"Enviar lista"}</button>${vez.length>1?`<button class="ctb" data-gd="troca">Trocar pessoa</button>`:""}</div></div>`
-    : `<div class="gdp"><h3>Escolha quem conta</h3><div class="ctacts"><button class="ctb p" data-gd="tab" data-v="aj">Abrir Ajustes</button></div></div>`;
+  const gr=M.gr, falta=gdFaltam(X), curto=falta-gr.length, sug = gr.length ? `<div class="gdp">${gr.map(g=>{ const oc=gdOcup(g.id); return `<div class="gdwho">${gdFoto(g.id)}<div><h3>${ctNome(g.id)}</h3><small>${g.l.length} produtos, ${oc?`contando ${esc(oc.nome)} agora`:X.por[g.id]?`${ctN(X.por[g.id])} contagens em 90 dias`:"nenhuma contagem em 90 dias"}</small></div></div>`; }).join("")}${curto>0?`<small>Só ${gr.length+X.ords.filter(c=>c.dia===ctHojeStr()).length} de ${GD.cfg.pes} pessoas disponíveis. Ligue mais em Ajustes.</small>`:""}<div class="ctacts"><button class="ctb p" data-gd="envia" ${GD.env?"disabled":""}>${GD.env?"Enviando…":gr.length>1?`Enviar ${gr.length} listas`:"Enviar lista"}</button>${vez.length>gr.length?`<button class="ctb" data-gd="troca">Trocar ${gr.length>1?"pessoas":"pessoa"}</button>`:""}</div></div>`
+    : !falta ? "" : vez.length ? `<div class="gdp"><h3>Nada para contar</h3></div>` : X.ords.length ? `<div class="gdp"><small>Só ${X.ords.filter(c=>c.dia===ctHojeStr()).length} de ${GD.cfg.pes} pessoas disponíveis. Ligue mais em Ajustes.</small></div>` : `<div class="gdp"><h3>Escolha quem conta</h3><div class="ctacts"><button class="ctb p" data-gd="tab" data-v="aj">Abrir Ajustes</button></div></div>`;
   return `<section class="gdwall"><h1>${ctN(X.L.filter(p=>p.cont).length)} de ${ctN(X.L.length)} produtos contados</h1><p>Últimos 90 dias</p><div class="gdk">${ks.map(([k,t])=>`<button data-gd="met" data-v="${k}" aria-pressed="${S.met===k}"><b>${ctN(M[k].length)}</b><span>${t}</span></button>`).join("")}</div></section>
   <div class="gd2"><section><div class="gdh"><h2>${S.met==="h"&&!X.ords.length?"Sugeridos para hoje":ks.find(k=>k[0]===S.met)[1]}</h2>${S.met==="h"?`<button class="ctinfo" data-gd="info" data-v="lista" aria-label="Como a lista é montada">?</button>`:""}</div>${M[S.met].length>12?`<input class="ctin" id="gdQ" type="search" value="${esc(S.q)}" placeholder="Código, nome ou endereço" aria-label="Buscar" autocomplete="off" style="margin-bottom:10px">`:""}<div id="gdL">${gdListaMet(X,M)}</div></section>
-  <aside>${X.ords.length ? X.ords.map(card).join("") : sug}${gdLido()}</aside></div>`;
+  <aside>${X.ords.map(card).join("")}${sug}${gdLido()}</aside></div>`;
 }
 function gdVRadar(X){
   const S=gdS(), ks=["ind","neg","dev","can","giro","par"], I=gdInd(), l={}; ks.slice(1).forEach(k=>l[k]=gdDoCr(X,k)); const tot=new Set([...ks.slice(1).flatMap(k=>l[k].map(p=>p.sku)), ...I.map(i=>i.sku).filter(Boolean)]).size, nf=(GD.radar?.ind||[]).length-I.length;
@@ -9995,16 +10003,16 @@ function gdVRadar(X){
   <div class="gdh"><h2>${GD_CR[k].m}</h2><button class="ctinfo" data-gd="info" data-v="${k}" aria-label="O que é">?</button></div>${k==="ind" ? gdLista(S.verFech?GD.radar.ind:I, i=>gdLInd(X,i))+(nf?`<button class="ctb gdmais" data-gd="verfech">${S.verFech?"Esconder resolvidos":`Mostrar ${nf} resolvido${nf>1?"s":""}`}</button>`:"") : gdLista(l[k], p=>gdLRd(X,k,p))}${gdLido()}`;
 }
 function gdVAj(X){
-  const C=GD.cfg, falta=X.L.filter(p=>!p.cont).length, du=Math.max(1,Math.ceil(falta/C.qtd)), d=new Date(); for(let i=0;i<du;){ d.setDate(d.getDate()+1); if(d.getDay()%6) i++; }
+  const C=GD.cfg, falta=X.L.filter(p=>!p.cont).length, dia=C.qtd*Math.min(C.pes,Math.max(1,gdPodem().filter(id=>C.on[id]).length)), du=Math.max(1,Math.ceil(falta/dia)), d=new Date(); for(let i=0;i<du;){ d.setDate(d.getDate()+1); if(d.getDay()%6) i++; }
   const sw=(g,k,on,t)=>`<button class="gdsw" role="switch" aria-checked="${!!on}" data-gd="sw" data-v="${g}.${esc(k)}" aria-label="${esc(t)}"></button>`, st=(k,v,t)=>`<div class="gdst"><button data-gd="st" data-v="${k}.-1" aria-label="Diminuir ${t}">−</button><b>${v}</b><button data-gd="st" data-v="${k}.1" aria-label="Aumentar ${t}">+</button></div>`, pd=gdPodem();
-  return `<section class="gdwall" style="margin-bottom:28px"><h1>${ctN(du)} dias úteis para contar tudo</h1><p style="margin-bottom:0">Faltam ${ctN(falta)} produtos, com ${C.qtd} por dia. Fim em ${d.toLocaleDateString("pt-BR",{day:"numeric",month:"long",year:"numeric"})}.</p></section>
+  return `<section class="gdwall" style="margin-bottom:28px"><h1>${ctN(du)} dias úteis para contar tudo</h1><p style="margin-bottom:0">Faltam ${ctN(falta)} produtos, com ${dia} por dia. Fim em ${d.toLocaleDateString("pt-BR",{day:"numeric",month:"long",year:"numeric"})}.</p></section>
   <div class="gdcfg"><section><h2>Quem conta</h2>${pd.map(id=>`<div class="gdr"><div><b>${ctNome(id)}</b><small>${X.por[id]?`${ctN(X.por[id])} contagens em 90 dias`:"Nenhuma contagem em 90 dias"}</small></div>${sw("on",id,C.on[id],USERS[id].name||"Pessoa")}</div>`).join("")||`<p class="mut">Ninguém tem o nível Estoque, Supervisor ou Administrador.</p>`}</section>
   <section><h2>O que o Guardião olha</h2>${Object.keys(GD_CR).map(k=>`<div class="gdr"><div><b>${GD_CR[k].t}</b><small>${k==="ind"?`${gdInd().length} em aberto`:`${gdDoCr(X,k).length} produtos`}</small></div>${sw("cr",k,C.cr[k],GD_CR[k].t)}</div>`).join("")}</section>
-  <section><h2>Lista do dia</h2><div class="gdr"><b>Produtos por dia</b>${st("qtd",C.qtd,"produtos por dia")}</div></section>
+  <section><h2>Lista do dia</h2><div class="gdr"><div><b>Pessoas que contam</b><small>${(n=>n<C.pes?`Só ${n} ${n===1?"ligada":"ligadas"} em Quem conta`:"Por dia")(pd.filter(id=>C.on[id]).length)}</small></div>${st("pes",C.pes,"pessoas")}</div><div class="gdr"><div><b>Produtos por pessoa</b><small>${C.pes>1?`${dia} por dia no total`:"Por dia"}</small></div>${st("qtd",C.qtd,"produtos por pessoa")}</div></section>
   <section><h2>Limites</h2><div class="gdr"><b>Alto giro: saídas em 30 dias</b>${st("gir",C.gir,"saídas")}</div><div class="gdr"><b>Parado: meses sem mexer</b>${st("mes",C.mes,"meses")}</div></section></div>`;
 }
 const GD_INFO={
-  lista:["Como a lista é montada",["Alterna os critérios ligados em Ajustes, começando pelos casos mais fortes. O que você mandou contar entra primeiro.","Depois segue a ordem dos endereços, para andar menos.","A vez é de quem contou menos nos últimos 90 dias.","Quem conta não vê o motivo, o saldo nem o resultado."]],
+  lista:["Como a lista é montada",["Alterna os critérios ligados em Ajustes, começando pelos casos mais fortes. O que você mandou contar entra primeiro.","Depois segue a ordem dos endereços, para andar menos.","A vez é de quem contou menos nos últimos 90 dias. Com mais de uma pessoa, cada uma recebe um trecho de endereços.","Quem conta não vê o motivo, o saldo nem o resultado."]],
   ind:["Indícios",["Sinais encontrados sem ninguém contar: entrega sem nota, ajuste repetido, venda maior que o saldo.","Vermelho pede ação hoje. Dourado pode esperar. Os demais são de cadastro."]],
   neg:["Negativos",["Saldo físico abaixo de zero na AdSomos: falta lançar uma entrada ou saiu peça a mais."]],
   dev:["Devoluções",["Devoluções e trocas dos últimos 30 dias. A peça pode não ter voltado para o endereço.","Sai daqui quando o produto é contado depois da devolução."]],
@@ -10035,23 +10043,23 @@ const gdAct = {
   async tiraord(v){ const [cid,s]=v.split("|"), c=CT.cs.get(cid); if(!c) return; const skus=c.skus.filter(x=>x!==s); try{ await window.psCont.atualizar(cid,{skus}); c.skus=skus; await ctFimDia(c); toast(`${s} saiu da lista`); }catch(e){ toast("Não foi possível gravar: "+(e.message||e)); } },
   verdiv(v){ const S=gdS(), C=ctS(); gdZera(); S.tab="div"; C.dfil="aberto"; C.dq=v; scrollTo(0,0); },
   async manda(s){
-    const X=gdMonta(), mo=X.by.get(s)?.ms.map(m=>m[1])||[], c=X.ords.find(c=>c.status==="and");
+    const X=gdMonta(), mo=X.by.get(s)?.ms.map(m=>m[1])||[], c=X.ords.filter(c=>c.status==="and").sort((a,b)=>(b.dia||"").localeCompare(a.dia||"") || a.skus.length-b.skus.length)[0]; // hoje, na lista mais curta
     if(!c){ GD.fila={...GD.fila,[s]:"Pedido do gestor"}; gdS().fora=gdS().fora.filter(x=>x!==s); if(await gdSalva("fila",GD.fila)) toast(`${s} entra na próxima lista`); return; }
     const p={skus:[...c.skus,s], motivos:{...(c.motivos||{}),[s]:["Pedido do gestor",...mo]}};
     try{ await window.psCont.atualizar(c.id,p); Object.assign(c,p); toast(`${s} entrou na lista de hoje`); }catch(e){ toast("Não foi possível gravar: "+(e.message||e)); } },
   async desmanda(s){ const f={...GD.fila}; delete f[s]; GD.fila=f; await gdSalva("fila",f); },
-  async envia(para){
-    if(GD.env) return false; const X=gdMonta(), l=gdSugere(X); if(!l.length) return; GD.env=true; render(); const dia=ctHojeStr();
-    try{ const row=await window.psCont.criar({nome:"Contagem do dia "+gdBr2(dia), tipo:"end", arm:ARM_EST, escopo:"sem", origem:"guardiao", skus:l.map(x=>x.p.sku), motivos:Object.fromEntries(l.map(x=>[x.p.sku,x.ms])), para, dia, criado_por:ME.id||null});
-      CT.cs.set(row.id,row); const S=gdS(); S.fora=[]; S.vez=0; S.ab="";
-      const f=Object.fromEntries(Object.entries(GD.fila).filter(([s])=>!row.skus.includes(s))); if(Object.keys(f).length!==Object.keys(GD.fila).length){ GD.fila=f; await gdSalva("fila",f); }
-      toast("Lista enviada"); }
-    catch(e){ toast(/contagens_guardiao_dia|duplicate/.test(e.message||"") ? "Essa pessoa já tem a lista de hoje" : "Não foi possível enviar: "+(e.message||e)); }
-    GD.env=false; },
+  async envia(){
+    if(GD.env) return false; const X=gdMonta(), gr=gdDivide(X,gdSugere(X)); if(!gr.length) return; GD.env=true; render(); const dia=ctHojeStr(), foi=new Set(); let ok=0, erro="";
+    for(const g of gr){
+      try{ const row=await window.psCont.criar({nome:"Contagem do dia "+gdBr2(dia), tipo:"end", arm:ARM_EST, escopo:"sem", origem:"guardiao", skus:g.l.map(x=>x.p.sku), motivos:Object.fromEntries(g.l.map(x=>[x.p.sku,x.ms])), para:g.id, dia, criado_por:ME.id||null});
+        CT.cs.set(row.id,row); row.skus.forEach(s=>foi.add(s)); ok++; }
+      catch(e){ erro=/contagens_guardiao_dia|duplicate/.test(e.message||"") ? "Uma das pessoas já tem a lista de hoje" : "Não foi possível enviar: "+(e.message||e); } }
+    if(ok){ Object.assign(gdS(),{fora:[], vez:0, ab:""}); const f=Object.fromEntries(Object.entries(GD.fila).filter(([s])=>!foi.has(s))); if(Object.keys(f).length!==Object.keys(GD.fila).length){ GD.fila=f; await gdSalva("fila",f); } }
+    GD.env=false; toast(erro ? (ok?`${ok} de ${gr.length} enviadas. `:"")+erro : ok>1 ? `${ok} listas enviadas` : "Lista enviada"); },
   async fecha(v){ GD.fech={...GD.fech,[v]:new Date().toISOString()}; gdS().ab=""; if(await gdSalva("indicios",GD.fech)) toast("Indício resolvido"); },
   async reabre(v){ const f={...GD.fech}; delete f[v]; GD.fech=f; await gdSalva("indicios",f); },
   async sw(v){ const i=v.indexOf("."), g=v.slice(0,i), k=v.slice(i+1); GD.cfg[g][k]=GD.cfg[g][k]?0:1; gdS().vez=0; await gdSalva("config",GD.cfg); },
-  async st(v){ const [k,d]=v.split("."), lim={qtd:[2,60,2],gir:[2,40,1],mes:[1,24,1]}[k]; GD.cfg[k]=Math.min(lim[1],Math.max(lim[0],GD.cfg[k]+ +d*lim[2])); await gdSalva("config",GD.cfg); },
+  async st(v){ const [k,d]=v.split("."), lim={pes:[1,Math.max(1,gdPodem().length),1],qtd:[2,60,2],gir:[2,40,1],mes:[1,24,1]}[k]; GD.cfg[k]=Math.min(lim[1],Math.max(lim[0],GD.cfg[k]+ +d*lim[2])); await gdSalva("config",GD.cfg); },
   async explicada(v){ const d=CT.divs.get(+v), c=d&&gdCausa(d); if(!c) return; try{ const x=await window.psCont.atualizarDiv(d.id,{status:"resolvido", resolvido_por:ME.id||null, resolvido_em:new Date().toISOString(), obs:c.ca}); if(x) CT.divs.set(x.id,x); toast("Divergência resolvida"); }catch(e){ toast("Não foi possível gravar: "+(e.message||e)); } },
   info(v){ const [t,l]=GD_INFO[v], ov=document.createElement("div"); ov.className="modal"; ov.innerHTML=`<div class="mbox" role="dialog" aria-modal="true" aria-label="${t}"><h2>${t}</h2>${l.map(x=>`<p>${x}</p>`).join("")}<div class="mact"><button class="btn primary">Entendi</button></div></div>`; document.body.appendChild(ov);
     const fim=()=>{ ov.remove(); render(); }, b=ov.querySelector("button"); b.onclick=fim; ov.onclick=e=>{ if(e.target===ov) fim(); }; ov.onkeydown=e=>{ if(e.key==="Escape") fim(); }; b.focus(); return false; }
