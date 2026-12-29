@@ -356,6 +356,7 @@ button:focus-visible{outline:3px solid var(--route);outline-offset:2px}
 .order.urg-retira{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok) inset;border-left-color:var(--ok)}
 .retirabar{background:var(--bad);color:#fff;font-weight:800;font-size:12px;letter-spacing:.08em;border-radius:6px;padding:4px 8px;align-self:flex-start}
 .retirabar.rb-green{background:var(--ok)}
+.chip.mostr{background:#103f50;color:#f5e3bd;font-weight:800;letter-spacing:.02em}
 .chip.envtag{background:#7a3fd1;color:#fff;font-weight:800;letter-spacing:.02em}
 .desmt td.d{color:var(--bad);font-weight:700}.desmt td.ok{color:var(--ok);font-weight:700}
 .desmbox{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:14px}.desmbox.bad{border-color:var(--bad)}
@@ -1877,7 +1878,7 @@ function vincNote(o, cls=""){
   else if(juntarRef(o)){ const d=juntaDest(o); h=`Amarrada com a pré-venda <b>#${esc(juntarRef(o).num)}</b>${d?.colmeia?` (colmeia ${esc(d.colmeia.slice(3))})`:""}: guardar junto e sair junto.`; }
   return h ? `<div class="vincnote ${esc(cls)}">${h}</div>` : "";
 }
-const envTag = o => remTag(o) + (o?.envio1De ? ` <span class="chip envtag" title="Pré-venda desmembrada da #${esc(o.envio1Num||"")}: itens da loja. A encomenda segue na #${esc(o.envio1Num||"")}.">Com Encomenda - 1° Envio</span> <span class="chip vinc">#${esc(o.envio1Num||"")} - Original</span>`
+const envTag = o => (isMostruario(o) ? ` <span class="chip mostr">Mostruário</span>` : "") + remTag(o) + (o?.envio1De ? ` <span class="chip envtag" title="Pré-venda desmembrada da #${esc(o.envio1Num||"")}: itens da loja. A encomenda segue na #${esc(o.envio1Num||"")}.">Com Encomenda - 1° Envio</span> <span class="chip vinc">#${esc(o.envio1Num||"")} - Original</span>`
   : o?.envio1 ? ` <span class="chip vinc">Original</span> <span class="chip vinc" title="Pré-venda do 1º envio, desmembrada desta">#${esc(o.envio1.num)} - 1° Envio</span>` : "") + (juntarRef(o) ? ` <span class="chip enc" title="Na separação, guarde junto com a #${esc(juntarRef(o).num)} na colmeia dela">Juntar com #${esc(juntarRef(o).num)}${juntaDest(o)?" · "+esc(juntaDest(o).colmeia.slice(3)):""}</span>` : "");
 function parsePresale(raw){
   // raw: lista de textos de uma página, ou lista de páginas (PDF com mais de uma página)
@@ -2787,7 +2788,7 @@ function askTransferMode(o, canal){
 }
 function openOrderEdit(id){
   const o=ORDERS.find(x=>x.id===id); if(!o || !hasRole("admin")) return;
-  const f={ canal:isEco(o)?"ecommerce":"consultiva", sep:sepOf(o), mode:o.mode||"total", ret: o.naLoja?"naLoja":o.retira?"retira":"", transp: transpOf(o)||"", status:o.status, tray:o.tray||"", colmeia:o.colmeia||"", obs:o.obs||"" };
+  const f={ canal:isEco(o)?"ecommerce":isMostruario(o)?"mostruario":"consultiva", sep:sepOf(o), mode:o.mode||"total", ret: o.naLoja?"naLoja":o.retira?"retira":"", transp: transpOf(o)||"", status:o.status, tray:o.tray||"", colmeia:o.colmeia||"", obs:o.obs||"" };
   // quem ocupa cada colmeia (mesmo cliente pode dividir; cliente diferente bloqueia)
   const occ={}; ORDERS.forEach(x=>{ if(x.id!==o.id && x.colmeia && !["enviado","excluido"].includes(x.status)) (occ[x.colmeia] ||= []).push(x); });
   const sameCli = x => hvNorm(x.client||"").trim()===hvNorm(o.client||"").trim();
@@ -2797,9 +2798,9 @@ function openOrderEdit(id){
   const close=()=>{ ov.remove(); render(); };
   const opt=(v,t,cur,dis)=>`<option value="${esc(v)}" ${v===cur?"selected":""} ${dis?"disabled":""}>${esc(t)}</option>`;
   ov.innerHTML=`<div class="mbox wide oedit" role="dialog" aria-modal="true" aria-label="Editar pedido ${esc(o.num)}"><h2>Editar pedido #${esc(o.num)}</h2>
-    <p>${esc(o.client)} · ${isEco(o)?"E-commerce":"Venda Consultiva"} · situação atual: <b>${esc(statusInfo(o).t)}</b></p>
+    <p>${esc(o.client)} · ${isEco(o)?"E-commerce":isMostruario(o)?"Mostruário":"Venda Consultiva"} · situação atual: <b>${esc(statusInfo(o).t)}</b></p>
     <div class="oegrid">
-      <label><span>Canal</span><select class="tin" id="oeCanal">${opt("consultiva","Venda Consultiva",f.canal)}${opt("ecommerce","E-commerce",f.canal)}</select></label>
+      <label><span>Canal</span><select class="tin" id="oeCanal">${isMostruario(o)?opt("mostruario","Mostruário",f.canal):opt("consultiva","Venda Consultiva",f.canal)+opt("ecommerce","E-commerce",f.canal)}</select></label>
       <label><span>Separador</span><select class="tin" id="oeSep">${opt("","Nenhum · qualquer separador pega na fila",f.sep)}${sepUsers(f.sep).map(([id,u])=>opt(id, (u.name||u.login||"Usuário")+" · "+[u.consultiva!==false&&"Consultiva",u.ecommerce&&"E-commerce"].filter(Boolean).join(" e ")+(u.active===false?" · inativo":""), f.sep)).join("")}</select></label>
       <label><span>Tipo de envio</span><select class="tin" id="oeMode">${Object.entries(MODES).map(([k,m])=>opt(k,m.t,f.mode)).join("")}</select></label>
       <label><span>Retirada</span><select class="tin" id="oeRet">${opt("","Transportadora / entrega",f.ret)}${opt("retira","Retira na Loja",f.ret)}${opt("naLoja","Cliente está na loja",f.ret)}</select></label>
@@ -5017,7 +5018,7 @@ function orderTimeline(o){
   const sepIts = r => (Array.isArray(r)?r:[]).map((x,i)=>{ const it=(o.items||[])[i], g=+x?.got||0; return it && g>0 ? {code:it.code, name:it.name||"", qty:g} : null; }).filter(Boolean); // produtos coletados (res da separação)
   const lastFull = (o.etapas||[]).map(e=>!e.parcial).lastIndexOf(true);
   const how = x => x==="retirou" ? "Retirado pelo cliente" : x==="entregue" ? "Entregue ao cliente" : "Enviado";
-  add(o.createdAt, isEco(o) ? `Pedido importado da Magazord · ${o.origem||"Site"}${isManual(o)?" · manual":""}` : (o.hiveManual ? "Pré-venda cadastrada direto na colmeia" : "Pré-venda integrada pelo Comercial"), o.createdBy, "start");
+  add(o.createdAt, isEco(o) ? `Pedido importado da Magazord · ${o.origem||"Site"}${isManual(o)?" · manual":""}` : isMostruario(o) ? "Mostruário aprovado na Carteira de Criadores" : (o.hiveManual ? "Pré-venda cadastrada direto na colmeia" : "Pré-venda integrada pelo Comercial"), o.createdBy, "start");
   if(o.decidedAt) add(o.decidedAt, `Compras decidiu · ${MODES[o.mode]?.t||o.mode}`, o.decidedBy);
   (o.restarts||[]).forEach(r=>add(r.at, `Separação reiniciada${r.done?` (${r.done} item(ns) já coletados voltaram a zero)`:""}`, r.by, "warn"));
   if(o.startedAt) add(o.startedAt, "Separação iniciada", o.startedBy);
@@ -5203,7 +5204,7 @@ function renderOrders(){
         const acts = (can("coleta") ? (o.status==="separando"?2:1) : 0) + (hasRole("admin")?1:0);
         return `<div class="ordwrap acts${acts}"><button class="order ${o.mode==="aguarda"||urgKind(o)?"urgent":""} ${o.naLoja?"urg-loja":o.retira?"urg-retira":""} ${isManual(o)?"manual":""}" data-oid="${esc(o.id)}">
           ${urgBar(o)}
-          <div class="row"><span class="num">#${esc(o.num)}${newIds.has(o.id)&&o.status==="aguardando"?` <span class="chip newc">Novo</span>`:""}${isManual(o)?" "+manualTag(o):""}${reenvioTag(o)}</span>${o.status==="separando"?`<span class="chip prog">Em separação</span>`:o.fase2?`${(()=>{ const m=[...new Set((o.items||[]).map(i=>i.recMesa).filter(Boolean))]; return m.length?`<span class="chip enc">${m.map(mesaName).join(", ")}</span>`:""; })()}<span class="chip done">${o.encParcial?"Parte da encomenda · guardar na colmeia":"Encomenda recebida"}</span>`:isEco(o)?`<span class="chip eco">${esc(o.origem||"Site")}</span>`:`<span class="chip ${MODES[o.mode].c}">${MODES[o.mode].t}</span>`}</div>
+          <div class="row"><span class="num">#${esc(o.num)}${newIds.has(o.id)&&o.status==="aguardando"?` <span class="chip newc">Novo</span>`:""}${isManual(o)?" "+manualTag(o):""}${reenvioTag(o)}</span>${o.status==="separando"?`<span class="chip prog">Em separação</span>`:o.fase2?`${(()=>{ const m=[...new Set((o.items||[]).map(i=>i.recMesa).filter(Boolean))]; return m.length?`<span class="chip enc">${m.map(mesaName).join(", ")}</span>`:""; })()}<span class="chip done">${o.encParcial?"Parte da encomenda · guardar na colmeia":"Encomenda recebida"}</span>`:isEco(o)?`<span class="chip eco">${esc(o.origem||"Site")}</span>`:isMostruario(o)?"":`<span class="chip ${MODES[o.mode].c}">${MODES[o.mode].t}</span>`}</div>
           ${o.mzCancelado?`<div class="mzcancel">CANCELADO na Magazord · não enviar</div>`:o.mzMudou?`<div class="mzcancel warn">Situação mudou na Magazord: ${esc(o.mzSituacaoDesc||o.mzSituacao)} · confirme antes de enviar</div>`:""}
           <div class="client">${esc(o.client)}</div>
           <div class="meta tnum">${prazoChip(o)}<span>${pl.length} ref. · ${pl.reduce((a,x)=>a+x.need,0)} pç</span>${aisles?`<span>Ruas ${aisles}</span>`:""}${semLoc?`<span style="color:var(--bad)">${semLoc} sem local</span>`:""}${o.status==="separando"&&o.startedAt?`<span>Separando há ${since(o.startedAt)}</span>`:`<span>Na fila há ${since(o.createdAt)}</span>`}${o.tray&&o.status==="separando"?`<span>Bandeja ${esc(o.tray)}</span>`:""}${isEco(o)?transpBadge(o.transportadora):`${transpOf(o)?transpBadge(transpOf(o)):""}`+(o.mode==="aguarda"?`<span>Colmeia ${esc(o.colmeia)}</span>`:`<span>Destino: mesa de expedição</span>`)}${enc?`<span>${enc} ref. sob encomenda</span>`:""}${sepOf(o)?`<span class="sepby">Separador: <b>${esc(USERS[sepOf(o)]?.name||USERS[sepOf(o)]?.login||"—")}</b></span>`:""}</div>
@@ -5780,7 +5781,7 @@ function tvPrazoTag(o){
 }
 function tvColumn(canal, title){
   const today=new Date().toDateString(), isToday=t=>t && new Date(t).toDateString()===today, now=Date.now();
-  const mine = ORDERS.filter(o=>(o.canal||"consultiva")===canal);
+  const mine = ORDERS.filter(o=>(isMostruario(o) ? "consultiva" : o.canal||"consultiva")===canal);
   const queue = mine.filter(o=>o.status==="aguardando" && nfReadyForPicking(o) && pickList(o).length).sort(byUrg);
   const doing = mine.filter(o=>o.status==="separando").sort((a,b)=>(a.startedAt||0)-(b.startedAt||0));
   const done = mine.filter(o=>isToday(o.pickedAt) && !o.semPecas).sort((a,b)=>(b.pickedAt||0)-(a.pickedAt||0));
@@ -8624,6 +8625,9 @@ function canEco(){ if(!db) return true; if(state.viewAs) return false; if(myRole
 /* Venda Consultiva: idem, com a opção "Venda Consultiva" em Usuários */
 function canCons(){ if(!db) return true; if(state.viewAs) return true; if(myRole()==="admin") return true; return !!(ME.id && USERS[ME.id]?.consultiva); }
 const isEco = o => o.canal==="ecommerce";
+/* Mostruário de creator (MC-00001): entra pela Carteira de Criadores, corre na fila da Venda Consultiva e não é venda */
+const MOSTRUARIO_SKU = "MOSTRUARIO-ORION";
+const isMostruario = o => o?.canal==="mostruario";
 // Pedidos aprovados continuam integrados, mas só entram na fila após emissão da NF.
 const nfReadyForPicking = o => !isEco(o) || o.status==="separando" || o.nfEmitida===true;
 const isManual = o => isEco(o) && Number(o.mzOrigem)===3; // Magazord: origem 1 = site, 2 = marketplace, 3 = pedido manual (painel)
@@ -9376,7 +9380,7 @@ function ctRt(t,p){
 function ctIdx(){
   if(CT._ix && CT._p===PRODUCTS && CT._b===BLOCKS) return CT._ix;
   const at={}, ean={}, semEnd=[];
-  Object.values(PRODUCTS).forEach(p=>{ const c=String(p.code); const l=parseLoc(p.loc); if(l) (at[code(l)] ||= []).push(c); else semEnd.push(c);
+  Object.values(PRODUCTS).forEach(p=>{ const c=String(p.code); if(c===MOSTRUARIO_SKU) return; const l=parseLoc(p.loc); if(l) (at[code(l)] ||= []).push(c); else semEnd.push(c);
     if(p.ean) ean[String(p.ean)]=c; });
   const locs=allLocs().map(cod=>{ const x=parseCode(cod); return {cod, arm:locArm(x), rua:String(x.r), lado:x.l}; });
   const endsOf={}; Object.entries(at).forEach(([cod,l])=>l.forEach(s=>(endsOf[s] ||= []).push(cod)));

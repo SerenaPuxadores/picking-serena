@@ -54,7 +54,7 @@ async function cria(b: B, hoje: string) {
   await marca("enviando");
   try {
     const desde = new Date(Date.now() - 90 * 864e5).toISOString();
-    const [prod, bl, itens, and] = await Promise.all([tudo(() => sb.from("products").select("id,nome:data->>name,loc:data->>loc").neq("data->>loc", "").order("id")), ok(sb.from("blocks").select("data")), tudo(() => sb.from("contagem_itens").select("sku,em,por").gte("em", desde).neq("sku", "").order("em").order("contagem_id").order("endereco").order("sku")), ok(sb.from("contagens").select("agora_por,agora_em").eq("status", "and"))]);
+    const [prod, bl, itens, and] = await Promise.all([tudo(() => sb.from("products").select("id,nome:data->>name,loc:data->>loc").neq("data->>loc", "").neq("id", "MOSTRUARIO-ORION").order("id")), ok(sb.from("blocks").select("data")), tudo(() => sb.from("contagem_itens").select("sku,em,por").gte("em", desde).neq("sku", "").order("em").order("contagem_id").order("endereco").order("sku")), ok(sb.from("contagens").select("agora_por,agora_em").eq("status", "and"))]);
     const r = sugere({ hoje, produtos: prod, blocos: bl.map((x: any) => x.data), itens, radar: G.radar, cfg, fila: G.fila, fech: G.indicios, proxima: G.proxima, ordens, pessoas: b.pessoas, ocupados: new Set(and.filter((c: any) => c.agora_por && Date.now() - Date.parse(c.agora_em || 0) < 15 * 60e3).map((c: any) => c.agora_por)) });
     if (!r.grupos.length) { if (r.falta && !r.vez.length && !ordens.length) await avisa(b, `ninguem:${hoje}`, dono(b), "*Guardião do Estoque*\n\nA lista de hoje não saiu: ninguém está ligado para contar.\n\nLigue em Estoque, Guardião, Ajustes, Quem conta.", "Você"); return await marca("enviado"); }
     const foi: string[] = [];

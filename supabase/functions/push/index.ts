@@ -110,9 +110,9 @@ Deno.serve(async (req) => {
       // só avisa quem está liberado para separar aquele canal (Administrador recebe os dois)
       const ids = (people || []).filter((p) => p.role === "admin" || (eco ? p.ecommerce : p.consultiva)).map((p) => p.id as string).filter((id) => id !== o.createdBy);
       const r = await sendTo(ids, {
-        title: eco ? `Novo pedido e-commerce · ${o.origem || "Site"}` : "Novo pedido para separar",
+        title: eco ? `Novo pedido e-commerce · ${o.origem || "Site"}` : o.canal === "mostruario" ? "Novo mostruário para separar" : "Novo pedido para separar",
         body: eco ? `#${o.num}${o.transportadora ? ` · ${o.transportadora}` : ""}${o.refs ? ` · ${o.refs} ref.` : ""}`
-                  : `#${o.num} · ${o.client}${o.refs ? ` · ${o.refs} ref.` : ""}${MODES[o.mode] ? ` · ${MODES[o.mode]}` : ""}`,
+                  : `#${o.num} · ${o.client}${o.refs ? ` · ${o.refs} ref.` : ""}${o.canal !== "mostruario" && MODES[o.mode] ? ` · ${MODES[o.mode]}` : ""}`,
         tag: `pedido-${o.id}`, url: "/#expedicao",
       });
       return json(r);

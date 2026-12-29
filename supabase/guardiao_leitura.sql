@@ -15,7 +15,7 @@ begin
   create temp table gd_p on commit drop as
     select p.id sku, coalesce(p.data->>'ean','') ean, s.fisico, s.reservado, s.ult
       from public.products p left join private.gd_saldos s on s.sku = p.id
-     where coalesce(p.data->>'loc','') <> '';
+     where coalesce(p.data->>'loc','') <> '' and p.id <> 'MOSTRUARIO-ORION'; -- a caixa de mostruário não existe na AdSomos
 
   with i as (
     -- ajuste manual e, em até 3 dias, uma saída da mesma quantidade: a peça foi baixada duas vezes
