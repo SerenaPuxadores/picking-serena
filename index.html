@@ -56,6 +56,7 @@
   window.CentralErros = { capture: function (err, extra) { send("manual", (err && err.message) || String(err), err && err.stack, null, extra); } };
 })();
 </script>
+<script src="/js/borrar-dados.js"></script>
 <script>try{var t=localStorage.getItem("ps-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1375,6 +1376,7 @@ body.pda .keyhint{display:block}
 .bell{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--muted);display:grid;place-items:center;cursor:pointer;padding:0;flex:none}
 .bell.on{color:var(--accent);border-color:var(--accent)}
 .bell.busy{opacity:.6;pointer-events:none}
+.borrar .bd-t{display:none}.borrar[aria-pressed="true"]{color:var(--accent);border-color:var(--accent)}
 .sync.local i{background:var(--accent)}
 .app.wide{max-width:1240px}
 .qgrid{display:flex;flex-direction:column;gap:10px}
@@ -2421,7 +2423,7 @@ function topnav(){
   return `<nav class="topnav" aria-label="Setores">
     <button class="navburger ${state.navOpen?"x":""}" id="navBurger" aria-label="Menu" aria-expanded="${!!state.navOpen}" aria-controls="navDrawer"><i></i><i></i><i></i></button>
     <div class="brand">Picking <span>Serena</span></div>
-    <div class="navright"><div class="sync ${synced?"":"local"}" title="${synced?"Dados sincronizados entre os setores":"Sem sincronização: os dados ficam só nesta tela"}"><i></i>${synced?"Sincronizado":"Modo local"}</div>${themeBtnHTML()}${bellHTML()}</div>
+    <div class="navright"><div class="sync ${synced?"":"local"}" title="${synced?"Dados sincronizados entre os setores":"Sem sincronização: os dados ficam só nesta tela"}"><i></i>${synced?"Sincronizado":"Modo local"}</div>${borrarBtnHTML()}${themeBtnHTML()}${bellHTML()}</div>
     <div class="navshade ${state.navOpen?"open":""}" id="navShade"></div>
     <div class="navdrawer ${state.navOpen?"open":""}" id="navDrawer"><div class="dhead">Menu</div>
     <div class="seg mainnav" role="group">${navGruposHTML()}</div>
@@ -9192,6 +9194,13 @@ function applyTheme(t){
   try{ t==="auto" ? localStorage.removeItem("ps-theme") : localStorage.setItem("ps-theme", t); }catch(e){}
   const dark = t==="dark" || (t==="auto" && matchMedia("(prefers-color-scheme: dark)").matches);
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0F151C" : "#EDF0F3");
+}
+/* Modo gravação: só o Administrador (também enquanto simula outro nível). O borrão fica em js/borrar-dados.js */
+function borrarBtnHTML(){
+  const B=window.BorrarDados; if(!B) return "";
+  const adm = !db || ME.isOwner || !!(ME.id && USERS[ME.id] && USERS[ME.id].active!==false && userRoles(USERS[ME.id]).includes("admin"));
+  if(adm || (ME.id && USERS[ME.id])) B.admin(adm);
+  return adm ? `<button class="bell borrar" type="button" data-borrar-botao title="Borrar dados" aria-label="Borrar dados">${B.html}</button>` : "";
 }
 function themeBtnHTML(){
   const t=curTheme(), icon = t==="dark" ? '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'
